@@ -10,6 +10,7 @@
 [![Release](https://img.shields.io/github/v/release/nucleusv/linux-mcp-daemon)](https://github.com/nucleusv/linux-mcp-daemon/releases)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Linux MCP daemon MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/nucleusv/linux-mcp-daemon/badges/score.svg)](https://glama.ai/mcp/servers/nucleusv/linux-mcp-daemon)
+[![Linux MCP daemon (mcpd) on mcprush](https://mcprush.com/badge/linux-mcp-daemon-mcpd/score.svg)](https://mcprush.com/to/linux-mcp-daemon-mcpd?ref=badge)
 
 A high-performance, Go-based Model Context Protocol (MCP) daemon (`mcpd`) designed to securely bridge AI agents directly with the Linux operating system.
 
