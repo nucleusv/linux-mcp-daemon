@@ -12,28 +12,25 @@
 [![Linux MCP daemon MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/nucleusv/linux-mcp-daemon/badges/score.svg)](https://glama.ai/mcp/servers/nucleusv/linux-mcp-daemon)
 [![Linux MCP daemon (mcpd) on mcprush](https://mcprush.com/badge/linux-mcp-daemon-mcpd/score.svg)](https://mcprush.com/to/linux-mcp-daemon-mcpd?ref=badge)
 
-`mcpd` is an MCP server, written in Go, that gives AI agents typed, permission-controlled access to a Linux host instead of a shell.
-
-It is kernel-first: it reads `/proc`, `/sys` and systemd over D-Bus natively and needs only a handful of Go libraries. A few tools call host programs (such as `journalctl`, `crontab` or `smartctl`) where a native version isn't practical.
-
-Agents connect over HTTPS (Server-Sent Events and JSON-RPC, port 9091, with a self-signed certificate generated on first start), or start `mcpd stdio` as a local process.
+`mcpd` lets an AI agent look after a Linux server without handing it a shell. It is an MCP server, written in Go, that offers the agent a set of clearly defined tools and lets the server's administrator decide what each agent is allowed to do.
 
 ## Why
 
-An AI agent that helps run a server needs to see it - load, memory, disks, processes, services, logs, the network - and sometimes to act on it. The usual way is an SSH shell, and a shell is everything at once: any command, any file the account can reach, with `sudo` all of root, and hard to tell afterwards what was done. `mcpd` gives the agent typed tools instead of a shell:
+The quickest way to let an AI agent work on a server is to give it SSH access. It is also a risky one. The agent can run any command its account can run. With `sudo`, that means anything at all. And afterwards, working out what it actually did can be hard.
 
-- **Diagnose without a shell.** "Why is the site slow?" - `processes/top`, `memory/usage`, `disks/usage`, `logs/journal-control`, `logs/dmesg`, `network/connections`, `services/list`, `timers/list` answer it, with structured output (`json`/`yaml`) the agent doesn't have to scrape from `top` or `df`.
-- **Root per tool, not per session.** A user runs every tool as its own OS account; root is granted per tool in `mcp-sudo.yaml` and limited by paths, network destinations and sysctl keys - "may read `/var/log` as root and restart services" rather than "is root".
-- **One agent, one account, one token.** Each agent gets its own user, and every call is logged with the user, tool, arguments (secrets redacted) and result - an audit trail of what the agent did.
-- **Destructive calls are labelled.** Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, ...), so a client can decide what needs a confirmation.
-- **Rate-limited, with hashed tokens.** Calls are limited per user, and bearer tokens are stored salted and hashed.
-- **Small and self-contained.** One static Go binary, reading `/proc`, `/sys` and systemd over D-Bus itself; it runs on a bare host, in Docker or in Kubernetes, and `linuxctl` gives people the same tools as a kubectl-like CLI.
+`mcpd` takes a narrower approach. Ask an agent why a website is slow, and it can check processes, memory, disk space, logs, network connections, services and timers, one tool at a time. It can request the answers as JSON instead of picking through the output of `top` or `df`.
 
-> **Grant carefully.** A root grant is root for an agent that follows instructions found in what it reads. Some grants that look narrow are full root (writes to `/etc`, `services/manage`, sysctl writes). Read [Permissions and Risks](https://nucleusv.github.io/linux-mcp-daemon/configuration/permissions-and-risks) before granting anything.
+Each agent gets its own user and token, and its calls run under the Linux account of the same name. Root access is the exception: the administrator grants it tool by tool in a file called `mcp-sudo.yaml`, and some grants can be narrowed further, for example to files under `/var/log`.
+
+There is a paper trail, too. The log records who called which tool, with what arguments (secrets are hidden), and whether the call worked. Requests are rate-limited per user, and tokens are stored only as salted hashes. Tools are also marked as read-only or destructive, so an MCP client can ask a person for approval before anything risky.
+
+The whole thing is a single program. It runs directly on a host, in Docker or in Kubernetes, and a companion command-line tool, `linuxctl`, puts the same tools in human hands.
+
+> **A warning about root.** AI agents can be fooled by text they read, such as a line in a log or on a web page. Whatever an agent has been allowed to do as root, a fooled agent may do too. Some permissions that look small amount to full root: writing to `/etc`, managing services or changing kernel settings. Read [Permissions and Risks](https://nucleusv.github.io/linux-mcp-daemon/configuration/permissions-and-risks) before granting anything.
 
 ## What it covers
 
-48 tools, plus resources and resource templates for reading by URI. Full reference: [MCP API docs](https://nucleusv.github.io/linux-mcp-daemon/mcp-api/overview).
+There are 48 tools, plus "resources" that can be read by address, such as `os://uname`. The full list is in the [MCP API docs](https://nucleusv.github.io/linux-mcp-daemon/mcp-api/overview).
 
 | Group | Tools | What for |
 |---|---|---|
@@ -45,13 +42,13 @@ An AI agent that helps run a server needs to see it - load, memory, disks, proce
 | `processes` | 3 | list, top, signal |
 | `services`, `timers`, `cron` | 4 | systemd services and timers, crontabs |
 | `system`, `cpu`, `memory`, `kernel` | 6 | OS release, packages, load, memory, sysctl |
-| `users`, `auth`, `daemon` | 3 | accounts, your own grants, config reload |
+| `users`, `auth`, `daemon` | 3 | accounts, the user's own grants, config reload |
 
 ## Get started
 
 ### Try it with no daemon
 
-With `mcpd` on the machine, an MCP client can start it as a process - no port, token or TLS. Calls run as your own OS user, never as root:
+`mcpd` can be tried without setting up a server process. Once the program is on the machine, an MCP client can start it itself, with no network port, token or certificate. It then runs as the person's own user, never as root:
 
 ```bash
 claude mcp add linux -- mcpd stdio                       # this machine
@@ -66,7 +63,9 @@ More in [Stdio mode](https://nucleusv.github.io/linux-mcp-daemon/configuration/s
 curl -fsSL https://raw.githubusercontent.com/nucleusv/linux-mcp-daemon/main/scripts/install.sh | sudo bash
 ```
 
-Needs `sudo` and `curl` on an amd64/arm64 host (in a bare `ubuntu`/`debian` container: `apt update && apt install -y curl ca-certificates`, then pipe to `bash` as root). This downloads the latest release for your architecture (amd64/arm64), **verifies its sha256 checksum**, installs `mcpd` and `linuxctl` to `/usr/local/bin`, writes clean configs to `/etc/mcpd/configs` (no default users or tokens), creates a first user `mcp` and **prints its token once**, and starts the `mcpd` systemd service. Then:
+Installation requires an amd64 or arm64 machine with `sudo` and `curl`. (Bare `ubuntu` and `debian` containers have neither: as root, run `apt update && apt install -y curl ca-certificates`, then pipe the script to plain `bash`.)
+
+The installer downloads the latest release and **checks its sha256 checksum**. It installs `mcpd` and `linuxctl` in `/usr/local/bin`, writes fresh config files to `/etc/mcpd/configs`, creates a first user called `mcp` and starts the service. It **shows that user's token only once**, so it should be saved straight away. A first test looks like this:
 
 ```bash
 export MCP_SERVER=https://127.0.0.1:9091
@@ -84,17 +83,17 @@ linuxctl get processes top
 - **Container image:** `ghcr.io/nucleusv/linux-mcp-daemon` (amd64/arm64) - setup steps in the [installation docs](https://nucleusv.github.io/linux-mcp-daemon/installation/).
 - **macOS (CLI only):** the same script installs just `linuxctl` - `curl -fsSL .../install.sh | bash -s -- --bin-dir ~/.local/bin`, then `export PATH="$HOME/.local/bin:$PATH"` (not on macOS's default PATH) - to drive a remote mcpd.
 
-> mcpd listens on all interfaces over **TLS** (a self-signed certificate it creates on first start; clients pin its fingerprint). Plain HTTP is off by default - bearer tokens would travel in clear text. Root access for tools is granted per user and per tool in `mcp-sudo.yaml`.
+> **Network security.** `mcpd` listens on all network interfaces and encrypts traffic with TLS. On first start it creates its own certificate, which clients recognise by its fingerprint. Unencrypted HTTP is switched off, because tokens would travel in plain text.
 
 Full guide: [Installation](https://nucleusv.github.io/linux-mcp-daemon/installation/) · [mcp-sudo.yaml](https://nucleusv.github.io/linux-mcp-daemon/configuration/mcp-sudo/)
 
 ## Connect an AI agent
 
-Copy the daemon's certificate to the machine the agent runs on, then add the server (Claude Code shown):
+An agent running on another computer needs a copy of the server's certificate before the server can be added. In Claude Code it looks like this:
 
 ```bash
 scp root@my-host:/etc/mcpd/configs/tls/mcpd.crt ~/.config/mcpd/my-host.crt
-export NODE_EXTRA_CA_CERTS=~/.config/mcpd/my-host.crt    # also needed whenever you launch claude
+export NODE_EXTRA_CA_CERTS=~/.config/mcpd/my-host.crt    # also needed each time claude is launched
 claude mcp add --transport sse linux-my-host https://my-host:9091/sse \
   --header "Authorization: Bearer <token>"
 ```
@@ -103,7 +102,7 @@ Claude Desktop, other clients and CA-signed certificates: [Connect an AI agent](
 
 ## Usage with `linuxctl`
 
-`linuxctl` is a kubectl-like CLI over the same tools: `linuxctl <verb> <group> [keyword] [args]`. It discovers tools and resources from the running daemon, so a new server-side tool works with no client change. Full reference: [linuxctl docs](https://nucleusv.github.io/linux-mcp-daemon/linuxctl/overview) or `man linuxctl`.
+`linuxctl` will feel familiar to anyone who has used `kubectl`. Commands follow one pattern, `linuxctl <verb> <group> [keyword] [args]`. The program asks the server what it offers, so new tools work without updating the client. See the [linuxctl docs](https://nucleusv.github.io/linux-mcp-daemon/linuxctl/overview) or `man linuxctl`.
 
 ```bash
 linuxctl ping
@@ -132,7 +131,7 @@ linuxctl get mcp-api tools                             # also: info, resources, 
 
 ### Docker
 
-Talks to the Docker Engine API over its socket - no `docker` CLI needed. Every `docker/*` tool needs its own grant in `mcp-sudo.yaml`; the ones that name a container also need a `containers:` list, so an agent only touches the containers you list.
+`mcpd` talks to Docker directly, so the `docker` command isn't needed. Each Docker tool must be granted in `mcp-sudo.yaml`. Tools that act on a particular container also need a list of allowed containers, so an agent can touch only those.
 
 ```bash
 linuxctl get docker containers --all true          # running and stopped
@@ -150,22 +149,22 @@ linuxctl exec docker web-1 -- ls --color /etc      # after `--` everything goes 
 
 ### Crontabs
 
-Read, list and replace crontabs with the `crontab` command's own rules (`cron.allow`/`cron.deny` still apply). **Writing a crontab schedules commands as that user, and the job survives the end of the session and the revocation of the token** - read the [crontab risks](https://nucleusv.github.io/linux-mcp-daemon/configuration/permissions-and-risks#crontabs) before you grant it.
+Agents can read and replace crontabs, the lists of scheduled jobs, and the system's usual `cron.allow` and `cron.deny` rules still apply. Allowing changes deserves a second thought: **a scheduled job runs as that user, and it keeps running after the session ends and even after the token is revoked.** The [crontab risks](https://nucleusv.github.io/linux-mcp-daemon/configuration/permissions-and-risks#crontabs) are worth reading first.
 
 ```bash
-linuxctl get crontabs                                  # my own crontab, exactly as `crontab -l` prints it
-linuxctl update crontabs --content "$(cat mycron.txt)" # replace my whole crontab
+linuxctl get crontabs                                  # the caller's own crontab, exactly as `crontab -l` prints it
+linuxctl update crontabs --content "$(cat mycron.txt)" # replace that whole crontab
 linuxctl edit crontabs                                 # open it in $EDITOR, write back if unchanged meanwhile
 
 # another user's crontab: sudo plus a rule naming that account in mcp-sudo.yaml
-linuxctl get crontabs --privileged true                # the users you may view that have a crontab
+linuxctl get crontabs --privileged true                # the users the caller may view that have a crontab
 linuxctl get crontabs test_user --privileged true
 linuxctl update crontabs test_user --privileged true --content "$(cat test_user.cron)"
 ```
 
 ### Users and tokens
 
-Local only, on the host - these commands edit the config files and are deliberately not reachable over the network ([why](https://nucleusv.github.io/linux-mcp-daemon/linuxctl/mcpd-admin)).
+Users are managed only on the server itself. These commands edit the config files, and by design [they cannot be run over the network](https://nucleusv.github.io/linux-mcp-daemon/linuxctl/mcpd-admin).
 
 ```bash
 linuxctl create mcpd user alice   # generates a token and prints it once
@@ -174,7 +173,7 @@ linuxctl list mcpd users
 
 ## Calling the API with curl
 
-`mcpd` speaks JSON-RPC 2.0 over HTTP + SSE: open a stream to get a one-time POST endpoint, POST the request there, and read the result from the stream. `mcpd.crt` is the daemon's certificate (`/etc/mcpd/configs/tls/mcpd.crt` on its host).
+`mcpd` can also be called by hand. It takes two steps: a client opens a stream, which returns a one-time address, and then sends its request there. The answer arrives on the stream. In the example, `mcpd.crt` is a copy of the server's certificate, found at `/etc/mcpd/configs/tls/mcpd.crt`.
 
 ```bash
 MCP_SERVER=https://localhost:9091
@@ -188,16 +187,17 @@ curl -s --cacert mcpd.crt -X POST "$ENDPOINT" -H "Authorization: Bearer $MCP_TOK
 sleep 1; cat sse.log; kill %1
 ```
 
-Resources use `"method":"resources/read","params":{"uri":"os://uname"}`. Every tool and resource page in the [MCP API docs](https://nucleusv.github.io/linux-mcp-daemon/mcp-api/overview) shows the `linuxctl` and raw JSON-RPC forms.
+A request to read a resource uses `"method":"resources/read","params":{"uri":"os://uname"}` instead. Each page in the [MCP API docs](https://nucleusv.github.io/linux-mcp-daemon/mcp-api/overview) shows both the `linuxctl` command and the raw request.
 
 ## How it works
 
 ![linux-mcp-daemon architecture: clients call the mcpd master over JSON-RPC; the master authenticates, rate-limits, routes and checks mcp-sudo.yaml, then spawns an ephemeral worker under the caller's OS user that acts on /proc, /sys, DBus/systemd and the filesystem; or a client starts mcpd stdio as a process - no daemon, token or TLS, never root - with the same workers](https://raw.githubusercontent.com/nucleusv/linux-mcp-daemon/main/docs/imgs/linux-mcp-daemon-architecture.svg)
 
-- **A fresh worker per call.** The daemon re-runs its own binary in worker mode under the caller's OS account (or root), and the worker exits when the call ends. The isolation is a real Linux UID, not a config flag.
-- **Root is opt-in, per user and per tool.** `mcp-sudo.yaml` decides whether `privileged: true` is honored. A privileged resource read has its own grants: see [mcp-sudo.yaml](https://nucleusv.github.io/linux-mcp-daemon/configuration/mcp-sudo/).
-- **Containerized, root means the host.** With `worker.containerized: true`, a privileged worker joins the host's mount namespace.
-- **No tool edits users or grants.** That happens on the host with `linuxctl`; `daemon/reload-config` only re-reads the files and rejects invalid ones.
+- **Every call gets a fresh process.** The main service starts a short-lived "worker" under the user's own Linux account, or as root if that is allowed. The worker does one job and exits. The separation is enforced by Linux itself, not by a setting.
+- **Root is off until the administrator turns it on,** user by user and tool by tool. Reading some resources as root needs its own permission; see [mcp-sudo.yaml](https://nucleusv.github.io/linux-mcp-daemon/configuration/mcp-sudo/).
+- **In a container, root means the real machine.** With `worker.containerized: true`, a root call reaches the host's files, not just the container's.
+- **No tool can change users or permissions.** That is done on the server with `linuxctl`. The `daemon/reload-config` tool only re-reads the files, and rejects broken ones.
+- **Close to the system.** `mcpd` reads Linux's own files (`/proc`, `/sys`) and talks to systemd directly. For a few jobs it calls standard programs such as `journalctl`, `crontab` or `smartctl`.
 
 Internals: [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -205,7 +205,7 @@ Internals: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ```bash
 ./scripts/build.sh                      # build the server's Docker image
-./scripts/deploy.sh                     # deploy to your local Kubernetes cluster
+./scripts/deploy.sh                     # deploy to the local Kubernetes cluster
 ./scripts/build-cli.sh                  # build the client: executables/linuxctl (works on macOS)
 export PATH="$PWD/executables:$PATH"
 ```
