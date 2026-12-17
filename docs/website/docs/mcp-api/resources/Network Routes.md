@@ -2,11 +2,11 @@
 
 **URI**: `network://routes`
 
-IPv4 Routing Table (/proc/net/route). Hint: Use network/ping to test reachability.
+See the host’s IPv4 routes from `/proc/net/route`. To check whether a TCP port is reachable, use [network/ping](../tools/network/ping.md).
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

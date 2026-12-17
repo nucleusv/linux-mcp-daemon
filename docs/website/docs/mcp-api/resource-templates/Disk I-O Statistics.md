@@ -2,11 +2,11 @@
 
 **URI Template**: `disks://{name}/stats`
 
-Real-time I/O statistics for a specific block device (e.g. sda). Returns JSON.
+Use a device name such as `sda` to read its I/O counters. The response is JSON.
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

@@ -2,7 +2,7 @@
 
 **URI Template**: `docker-volume://{name}/inspect`
 
-Driver, mountpoint, options and labels of one Docker volume. Hint: list volumes - with the containers mounting each - using the docker/volumes tool.
+Read a Docker volume’s driver, mount path, options, and labels. To find a volume and see which containers use it, use [docker/volumes](../tools/docker/volumes.md).
 
 A read needs two grants in [mcp-sudo.yaml](../../configuration/mcp-sudo.md): the template itself (`docker-volume://{name}/inspect`) and the internal worker it spawns (`docker/inspect`). A volume name is a single identifier, so a slash in it is refused rather than cleaned - the name can never address another Engine API endpoint.
 
@@ -10,7 +10,7 @@ Which container mounts a volume is not in this answer; Docker keeps only a refco
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

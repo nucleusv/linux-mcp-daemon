@@ -7,6 +7,29 @@ sidebar_label: 'Release Notes'
 
 What changed in each release, and what to do when upgrading. Every release, with its binaries, packages and the full commit list, is on [GitHub Releases](https://github.com/nucleusv/linux-mcp-daemon/releases).
 
+## Unreleased
+
+### Streamable HTTP
+
+A client can connect to `/mcp` over HTTPS and send JSON-RPC requests using Streamable HTTP. The endpoint shares the daemon's token and grant checks. Codex can connect with a bearer token in `config.toml`. The existing SSE and stdio transports remain available, and `linuxctl` continues to use SSE for network connections. See [AI Agent Configuration](./ai-agent-configuration).
+
+### Disk and memory reporting
+
+- `disks/free` excludes reserved free blocks from used space. It calculates usage percent from used bytes and the space available to ordinary users. JSON field names and units stay the same.
+- `memory/usage` calculates used RAM as total RAM minus `MemAvailable`, as current versions of `free` do. When that field is missing or exceeds total RAM, mcpd estimates available memory from free memory, buffers, and reclaimable cache.
+
+### Crontab commands in `linuxctl`
+
+`explain crontabs` lists the read and write commands. `describe crontabs` requires an account name and reports a usage error before connecting if the name is missing. A plain `get crontabs` with no crontab prints a note on stderr and leaves stdout empty. `edit crontabs` keeps the edited file when a save is refused or cannot be confirmed. See [the crontab command reference](./linuxctl/command-reference#crontabs).
+
+### Compatibility checks
+
+A test now checks the published tool, resource, and template catalog against the daemon registry. The test includes the commands used to reach each entry from `linuxctl`.
+
+### Documentation
+
+The introduction, installation guide, configuration pages, and tool and resource reference use simpler language. The Tools page now includes links for common tasks. Search on the documentation site uses the pages for the version you are reading.
+
 ## 0.5.1
 
 A bug-fix release; upgrading from 0.5.0 needs no changes to your configs.

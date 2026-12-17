@@ -2,13 +2,13 @@
 
 **URI Template**: `docker-image://{name}/inspect`
 
-Full configuration of one Docker image (layers, env, entrypoint, labels, digests). The name may be a tag (nginx:alpine), a repository path (ghcr.io/org/api:v1) or an image ID. Hint: list images with the docker/images tool.
+Read the configuration of one image, including layers, environment settings, entrypoint, labels, and digests. Use a tag such as `nginx:alpine`, a registry reference, or an image ID. To find an image, use [docker/images](../tools/docker/images.md).
 
 A read needs two grants in [mcp-sudo.yaml](../../configuration/mcp-sudo.md): the template itself (`docker-image://{name}/inspect`) and the internal worker it spawns (`docker/inspect`). There is no `containers:` list here - an image is not a container - so the grant is all or nothing. A registry path with slashes is fine; `..` in a reference is refused rather than cleaned, so a name can never address another Engine API endpoint.
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

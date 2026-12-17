@@ -2,7 +2,11 @@
 
 **Tool Name**: `docker/networks`
 
-Lists Docker networks (not the host's: for host interfaces and routes use the `network://` resources and `network/*` tools) with driver, scope, subnet, gateway and the containers attached with their addresses. Read-only. `pattern` is a glob on the name; `driver` an exact driver (bridge, host, none, overlay, macvlan). Text shows `Attached: (nothing)` for an empty network; `output_format: json` (also yaml/table/wide) returns an array of objects (name, id, full_id, driver, scope, created, internal, attachable, ingress, ipam_driver, subnets, gateways, containers, options, labels). Removing unused networks is `docker/prune` (target `networks`); one network's full detail is the `docker-network://<name>/inspect` resource. Always runs as root: no `privileged` argument, refused unless the grant has `allowed: true`.
+List Docker networks and the containers attached to them. It reports the driver, scope, subnet, gateway, and attached container addresses. For host interfaces and routes, use the `network://` resources.
+
+`pattern` is a glob on the name; `driver` an exact driver (bridge, host, none, overlay, macvlan). Text shows `Attached: (nothing)` for an empty network; `output_format: json` (also yaml/table/wide) returns an array of objects (name, id, full_id, driver, scope, created, internal, attachable, ingress, ipam_driver, subnets, gateways, containers, options, labels).
+
+Removing unused networks is `docker/prune` (target `networks`); one network's full detail is the `docker-network://<name>/inspect` resource. Always runs as root: no `privileged` argument, refused unless the grant has `allowed: true`.
 
 `Attached` is computed from the container list, not from the network listing: `GET /networks` leaves its `Containers` map empty however many containers are on the network - only an inspect fills it. So the names here include stopped containers, which appear without an address (a stopped container keeps its network membership but not its IP). This is the same cross-reference `docker/volumes` makes for `In use by`.
 
@@ -18,7 +22,7 @@ Only the flags that are set are printed - `internal`, `attachable`, `ingress`, `
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

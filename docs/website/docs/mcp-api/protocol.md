@@ -5,7 +5,9 @@ sidebar_position: 1.5
 
 # Protocol Methods
 
-Before an AI agent calls a single tool, it asks the daemon what it offers: `initialize`, then `tools/list`, `resources/list` and `resources/templates/list`. Their answers are what the agent sees of mcpd - the tool names, what each does and which arguments it takes - so this page shows them in full, captured live on an Ubuntu 24.04 host. They are sent like any other request, over the SSE session described in the [Overview](./overview); `linuxctl` reads them on every run (`linuxctl get mcp-api tools|resources|info` prints them).
+Start with `initialize` to learn the server's protocol version and capabilities. Then use `tools/list`, `resources/list`, or `resources/templates/list` to find the tool names, arguments, and resource URIs.
+
+The responses below were captured on Ubuntu 24.04 over legacy SSE. For connection steps for SSE or Streamable HTTP, see [MCP API Overview](./overview).
 
 ## `initialize`
 
@@ -59,7 +61,7 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
     "readOnlyHint": true,
     "title": "Filesystem free space"
   },
-  "description": "Reports space on the ONE filesystem holding `path` (statfs, like `df` for a single path): total, used and free bytes and use percent (`human_readable` for GiB). Read-only; `path` must be absolute. It does not name the device or mount point: use `disks/mounts` for that, `disks/list` for block devices, `disks/usage` to see which folders use the space. There is no all-filesystems mode; call it once per mount point. `free` is what non-root users can use, and `used` is total minus that. `inodes: true` returns inode counts as plain text and ignores `output_format` and `human_readable`. Text output is three lines; `output_format: json` returns an object (path, total_bytes, used_bytes, free_bytes, use_percent, plus total_human, used_human, free_human with `human_readable`). `privileged: true` (a grant, and a `paths:` entry for root) only for paths you cannot stat.",
+  "description": "Reports space on the ONE filesystem holding `path` (statfs, like `df` for a single path): total, used and free bytes and use percent (`human_readable` for GiB). Read-only; `path` must be absolute. It does not name the device or mount point: use `disks/mounts` for that, `disks/list` for block devices, `disks/usage` to see which folders use the space. There is no all-filesystems mode; call it once per mount point. `free_bytes` is available to non-root users. `used_bytes` excludes all free blocks, including reserved ones. `use_percent` is 100 × used / (used + available), with fractional precision. `inodes: true` returns inode counts as plain text and ignores `output_format` and `human_readable`. Text output is three lines; `output_format: json` returns an object (path, total_bytes, used_bytes, free_bytes, use_percent, plus total_human, used_human, free_human with `human_readable`). `privileged: true` (a grant, and a `paths:` entry for root) only for paths you cannot stat.",
   "inputSchema": {
     "properties": {
       "human_readable": {
@@ -469,7 +471,7 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
           "readOnlyHint": true,
           "title": "Filesystem free space"
         },
-        "description": "Reports space on the ONE filesystem holding `path` (statfs, like `df` for a single path): total, used and free bytes and use percent (`human_readable` for GiB). Read-only; `path` must be absolute. It does not name the device or mount point: use `disks/mounts` for that, `disks/list` for block devices, `disks/usage` to see which folders use the space. There is no all-filesystems mode; call it once per mount point. `free` is what non-root users can use, and `used` is total minus that. `inodes: true` returns inode counts as plain text and ignores `output_format` and `human_readable`. Text output is three lines; `output_format: json` returns an object (path, total_bytes, used_bytes, free_bytes, use_percent, plus total_human, used_human, free_human with `human_readable`). `privileged: true` (a grant, and a `paths:` entry for root) only for paths you cannot stat.",
+        "description": "Reports space on the ONE filesystem holding `path` (statfs, like `df` for a single path): total, used and free bytes and use percent (`human_readable` for GiB). Read-only; `path` must be absolute. It does not name the device or mount point: use `disks/mounts` for that, `disks/list` for block devices, `disks/usage` to see which folders use the space. There is no all-filesystems mode; call it once per mount point. `free_bytes` is available to non-root users. `used_bytes` excludes all free blocks, including reserved ones. `use_percent` is 100 × used / (used + available), with fractional precision. `inodes: true` returns inode counts as plain text and ignores `output_format` and `human_readable`. Text output is three lines; `output_format: json` returns an object (path, total_bytes, used_bytes, free_bytes, use_percent, plus total_human, used_human, free_human with `human_readable`). `privileged: true` (a grant, and a `paths:` entry for root) only for paths you cannot stat.",
         "inputSchema": {
           "properties": {
             "human_readable": {
@@ -884,7 +886,7 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
           "readOnlyHint": true,
           "title": "Memory and swap usage"
         },
-        "description": "Reports memory and swap use from /proc/meminfo. Read-only. `used` is total - free - (buffers + cached + reclaimable slab); `available` is the kernel's MemAvailable. Text output is a `free`-like table with Mem: and Swap: rows (bytes, or e.g. `1.8Gi` with `human_readable`); `detailed: true` returns the raw /proc/meminfo instead, but only for text output (it is ignored with `output_format: json`). JSON (also yaml/table/wide) returns an object (total, used, free, shared, buffCache, available, swap_total, swap_used, swap_free) in bytes; `human_readable` is ignored there. For per-process memory use `processes/top` or `processes/list`, for CPU load `cpu/load-average`.",
+        "description": "Reports memory and swap use from /proc/meminfo. Read-only. `used` is total minus `available` (MemAvailable). If MemAvailable is missing or exceeds total, available is estimated as free + buffers + cached + reclaimable slab, capped at total. Text output is a `free`-like table with Mem: and Swap: rows (bytes, or e.g. `1.8Gi` with `human_readable`); `detailed: true` returns the raw /proc/meminfo instead, but only for text output (it is ignored with `output_format: json`). JSON (also yaml/table/wide) returns an object (total, used, free, shared, buffCache, available, swap_total, swap_used, swap_free) in bytes; `human_readable` is ignored there. For per-process memory use `processes/top` or `processes/list`, for CPU load `cpu/load-average`.",
         "inputSchema": {
           "properties": {
             "detailed": {

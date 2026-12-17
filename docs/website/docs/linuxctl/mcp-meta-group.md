@@ -5,7 +5,7 @@ sidebar_position: 3
 
 # The `mcp-api` meta-group
 
-`get mcp-api <tools|resources|prompts|info>` is a reserved meta-group for the MCP protocol's own top-level catalog concepts - not a real `tools_group`, and distinct from `tool <name>`/`resource <uri>` (which invoke one specific item). It exists to answer "what can we get from this daemon over the MCP standard itself," straight from the protocol:
+Use `linuxctl get mcp-api` to see what the connected daemon offers. Choose `tools`, `resources`, `prompts`, or `info`. To run one tool or read one resource, use `linuxctl tool NAME` or `linuxctl resource URI`.
 
 ```bash
 $ linuxctl get mcp-api tools
@@ -32,7 +32,7 @@ $ linuxctl get mcp-api info
   "protocolVersion": "2024-11-05",
   "serverInfo": {
     "name": "linux-mcp-daemon",
-    "version": "1.0.0"
+    "version": "<mcpd version>"
   }
 }
 ```

@@ -2,7 +2,11 @@
 
 **Tool Name**: `logs/logins`
 
-Lists login history (wraps `last`) or failed login attempts (`type: "failed"`, wraps `lastb`). Read-only; returns raw text, not JSON. `limit` keeps the N most recent entries and `user` filters by username; the trailing `wtmp begins...` summary line is dropped and an empty history returns an empty line. `last`/`lastb` must be installed on the host. For account details use `users/list`, for authentication messages `logs/journal-control`.
+Check login history. It runs `last` by default or `lastb` when `type: failed`.
+
+Read-only; returns raw text, not JSON. `limit` keeps the N most recent entries and `user` filters by username; the trailing `wtmp begins...` summary line is dropped and an empty history returns an empty line.
+
+`last`/`lastb` must be installed on the host. For account details use `users/list`, for authentication messages `logs/journal-control`.
 
 `type: "failed"` typically requires `privileged: true`, since `btmp` is usually root-only readable. When `mcpd` runs containerized, `privileged: true` also automatically reads the real host's login history - see [Master Daemon Configuration](../../../configuration/daemon.md)'s `worker.containerized` setting.
 
@@ -17,7 +21,7 @@ Lists login history (wraps `last`) or failed login attempts (`type: "failed"`, w
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

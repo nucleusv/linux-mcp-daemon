@@ -2,7 +2,13 @@
 
 **Tool Name**: `files/list`
 
-Lists the entries of ONE directory like `ls -l` (dotfiles, `.` and `..` are hidden unless `all: true`): type and permissions, link count, owner, group, size, modification time and symlink targets (symlinks are shown, never followed). Read-only, not recursive, no entry cap; `path` must be absolute. For a recursive or filtered search use `files/find`, for a directory's total size `disks/usage`, for a file's MIME type `files/filetype`. On permission denied retry with `privileged: true` if granted (root calls also need a `paths:` entry covering the path). Text output is `ls -l` lines (`Directory is empty.` when empty; `long: false` gives names only, directories suffixed `/`). `output_format: json` returns an array of objects (name, type, mode, mode_octal, links, owner, group, uid, gid, size, modified, is_dir, target), `[]` when empty. Permission strings show setuid/setgid/sticky as `s`/`S`/`t`/`T`; device sizes appear as `major, minor`; the date shows the time for the last six months and the year otherwise.
+Inspect one directory. The result includes file types, permissions, owners, sizes, modification times, and symbolic link targets. Set `all: true` to include hidden entries, `.`, and `..`.
+
+Read-only, not recursive, no entry cap; `path` must be absolute. For a recursive or filtered search use `files/find`, for a directory's total size `disks/usage`, for a file's MIME type `files/filetype`.
+
+On permission denied retry with `privileged: true` if granted (root calls also need a `paths:` entry covering the path). Text output is `ls -l` lines (`Directory is empty.` when empty; `long: false` gives names only, directories suffixed `/`).
+
+`output_format: json` returns an array of objects (name, type, mode, mode_octal, links, owner, group, uid, gid, size, modified, is_dir, target), `[]` when empty. Permission strings show setuid/setgid/sticky as `s`/`S`/`t`/`T`; device sizes appear as `major, minor`; the date shows the time for the last six months and the year otherwise.
 
 ## Arguments
 
@@ -21,7 +27,7 @@ Lists the entries of ONE directory like `ls -l` (dotfiles, `.` and `..` are hidd
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

@@ -2,11 +2,11 @@
 
 **URI**: `network://interfaces`
 
-Network interfaces, assigned IP addresses, and detailed RX/TX traffic statistics for all interfaces.
+Find the network interfaces on the host. The response includes assigned IP addresses and transmit and receive counters for each interface.
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

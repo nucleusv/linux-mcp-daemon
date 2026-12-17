@@ -4,7 +4,7 @@ sidebar_position: 6
 ---
 # Shell Autocompletion (bash & zsh)
 
-`linuxctl completion <bash|zsh>` prints a completion script for your shell. Once loaded, `Tab` completes every part of a command:
+Load the completion script for Bash or Zsh, then press Tab as you type a `linuxctl` command. The suggestions depend on where you are in the command.
 
 | Position | Example | Completes |
 |---|---|---|

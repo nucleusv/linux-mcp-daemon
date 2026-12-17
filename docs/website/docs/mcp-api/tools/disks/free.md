@@ -2,9 +2,20 @@
 
 **Tool Name**: `disks/free`
 
-Reports space on the ONE filesystem holding `path` (statfs, like `df` for a single path): total, used and free bytes and use percent (`human_readable` for GiB). Read-only; `path` must be absolute. It does not name the device or mount point: use `disks/mounts` for that, `disks/list` for block devices, `disks/usage` to see which folders use the space. There is no all-filesystems mode; call it once per mount point. `free` is what non-root users can use, and `used` is total minus that. `inodes: true` returns inode counts as plain text and ignores `output_format` and `human_readable`. Text output is three lines; `output_format: json` returns an object (path, total_bytes, used_bytes, free_bytes, use_percent, plus total_human, used_human, free_human with `human_readable`). `privileged: true` (a grant, and a `paths:` entry for root) only for paths you cannot stat.
+Check the free space on the filesystem that contains an absolute `path`. The tool reports one filesystem per call. Use `disks/mounts` to find mount points, or `disks/usage` to see how much space a directory uses.
 
-Sizes are in **bytes** by default; `human_readable: true` prints them in powers of 1024.
+| JSON field | Meaning |
+|---|---|
+| `total_bytes` | Filesystem size in bytes |
+| `used_bytes` | Bytes in use, excluding all free blocks |
+| `free_bytes` | Free bytes available to ordinary users |
+| `use_percent` | Used bytes divided by used plus available bytes, expressed as a percentage |
+
+When a filesystem reserves free blocks, they do not count as used or as available to ordinary users. The percentage keeps its fractional precision.
+
+Set `human_readable: true` for sizes in units such as GiB. With JSON output it adds readable sizes alongside the raw byte counts. Set `inodes: true` for inode counts. That view returns plain text and ignores `output_format` and `human_readable`.
+
+Use `privileged: true` only if your account cannot inspect the path and your grant covers it.
 
 ## Arguments
 
@@ -18,7 +29,7 @@ Sizes are in **bytes** by default; `human_readable: true` prints them in powers 
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

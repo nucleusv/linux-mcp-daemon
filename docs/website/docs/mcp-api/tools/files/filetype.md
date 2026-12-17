@@ -2,7 +2,13 @@
 
 **Tool Name**: `files/filetype`
 
-Returns a file's MIME type, like `file -b --mime-type`, detected natively from its first 8 KiB (no file(1) needed); read-only, `path` must be absolute. A symlink is reported as `inode/symlink` (never followed); directories, devices, fifos and sockets as `inode/...`. Use it before `files/read`, which refuses binary files. For size, permissions or ownership use `files/list`; for contents `files/read`. The reply is always one plain-text line (no `output_format`). `privileged: true` (a grant, and for root a `paths:` entry) reads files your account cannot.
+Check a file's type before reading it. It detects the MIME type from the first 8 KiB. Give it an absolute path.
+
+A symlink is reported as `inode/symlink` (never followed); directories, devices, fifos and sockets as `inode/...`. Use it before `files/read`, which refuses binary files.
+
+For size, permissions or ownership use `files/list`; for contents `files/read`. The reply is always one plain-text line (no `output_format`).
+
+`privileged: true` (a grant, and for root a `paths:` entry) reads files your account cannot.
 
 - Directories, devices, FIFOs, sockets and empty files get `file`'s `inode/*` types; a **symlink is reported as `inode/symlink`, not followed** (as `file` does).
 - ELF binaries: `application/x-executable`, `application/x-pie-executable`, `application/x-sharedlib`, `application/x-object`, `application/x-coredump`.
@@ -19,7 +25,7 @@ Returns a file's MIME type, like `file -b --mime-type`, detected natively from i
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 Output captured live on an Ubuntu 24.04 host - every answer below matches `file -b --mime-type` there.
 

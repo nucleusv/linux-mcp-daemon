@@ -2,11 +2,11 @@
 
 **URI**: `devices://pci`
 
-Connected PCI devices (lspci equivalent). Includes network cards, GPUs, and controllers.
+List PCI devices, including network cards, GPUs, and controllers. The result is similar to `lspci`.
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

@@ -2,7 +2,13 @@
 
 **Tool Name**: `cron/manage`
 
-Reads or replaces a user's crontab, the list of commands cron runs for that account on a schedule, and lists which accounts have one. Without `content` it reads: your own crontab as raw text exactly as `crontab -l` prints it (empty when you have none), or with `privileged: true` and no `user`, a table of the accounts that have a crontab and that your grant lets you view. With `content` it writes: the WHOLE crontab is replaced (an empty string clears it); the `crontab` command rejects a file it cannot parse and then the old crontab is unchanged; a missing final newline is added; the limit is 64 KiB. For systemd timers use [`timers/list`](../timers/list). Needs the `crontab` command on the host; inside a container a call sees the container's own crontabs.
+Read or replace a crontab, or to find accounts with a crontab. A crontab contains commands that cron runs on a schedule.
+
+Omit `content` to read your crontab. With `privileged: true` and no `user`, the tool lists accounts with a crontab that you have permission to view.
+
+To replace a crontab, provide the full text in `content`. An empty string clears it. The limit is 64 KiB, and the tool adds a final newline if needed. If `crontab` rejects the text, the old file stays in place.
+
+For systemd timers use [`timers/list`](../timers/list). Needs the `crontab` command on the host; inside a container a call sees the container's own crontabs.
 
 :::danger[Writing a crontab schedules commands as that user]
 The job outlives the session and the revocation of the token. Every write is audit-logged (size, lines, hash, never the content). Read the [crontab risks](../../../configuration/permissions-and-risks#crontabs) before you grant `edit` on any account.
@@ -32,15 +38,18 @@ Rules name accounts one by one; there are no wildcards. `edit` implies `view`. `
 ```yaml
 users:
   ops:
-    tools:
-      cron/manage:
-        allowed: true
-        users:
-          root:      {view: true}
-          test_user: {view: true, edit: true}
+    privileged:
+      tools:
+        cron/manage:
+          allowed: true
+          users:
+            root: {view: true}
+            test_user: {view: true, edit: true}
 ```
 
 ## Example
+
+For CLI examples such as `describe crontabs <user>` and `edit crontabs`, see the [crontab command reference](../../../linuxctl/command-reference#crontabs).
 
 The same data is available as the [`crontab://{user}/{view}`](../../resource-templates/Crontab) resource template, under the same rules.
 

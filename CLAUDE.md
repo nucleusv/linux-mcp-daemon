@@ -14,6 +14,9 @@ This is a **Linux-only** binary (raw `syscall.Utsname`, `syscall.Sysinfo_t`, etc
 - `internal/config/sudo.go` + `configs/mcp-sudo.yaml` — per-user, per-tool root authorization.
 - `internal/tools/<group>/<command>/` — one package per tool, entrypoint `func X([]byte) (string, error)`.
 
+## Writing and editing
+Follow the [writing and editing instructions in AGENTS.md](AGENTS.md) when working on project text or documentation.
+
 ## Tasks go through backlog/
 Every idea or task from the owner becomes a ticket `backlog/<status>/FR-NNN-name.md` (description, acceptance criteria, a test set written up front, dated comments) before work starts - rules and template in `backlog/README.md`. The folder is the status (`new`, `in-progress`, `blocked`, `review`, `closed`, `rejected`); change it with `git mv` plus a dated comment. Each test's run is recorded in the ticket with date, target and result, with the real output as evidence. Move to `review/` only with every criterion met and every test passing; never move anything to `closed/` - only the owner closes a ticket.
 
@@ -38,6 +41,12 @@ Before giving any ops instruction (install, users, tokens, grants, TLS, reload),
 - TLS: `linuxctl describe mcpd tls --config-path DIR` prints the fingerprint and a ready `export MCP_SERVER=… MCP_TLS_FINGERPRINT=…` line. As root on the mcpd host no fingerprint is needed - linuxctl trusts the cert file directly.
 - Client env: `MCP_SERVER`, `MCP_TOKEN`, `MCP_TLS_FINGERPRINT` (or `MCP_CA_CERT`); shell completion: `linuxctl completion bash|zsh`.
 - Install: `scripts/install.sh` (`--uninstall` keeps configs), `.deb`/`.rpm` (postinstall prints the next steps; `apt purge` deletes `/etc/mcpd`). Details: `docs/website/docs/installation.md`, `docs/website/docs/linuxctl/`.
+
+## Keeping documentation in sync
+
+- When a CLI command changes, update its website command reference, man page, and Unreleased notes. Verify the commands and their success and failure behavior.
+- When the MCP API changes, update the tool or resource page and example, the API overview, the reference grant if needed, and the CLI catalog fixture. Follow the tool checklist above for the exact files.
+- Run `bash scripts/check_docs.sh`, `bash scripts/check_readmes.sh`, and the Docusaurus build before publishing. The docs workflow builds from the Markdown and MDX sources in `docs/website/docs/`.
 
 ## Releasing vX.Y.Z - in this order
 1. Every fix tested and redeployed to local k8s, VPS systemd (9091) and VPS Docker (9092).

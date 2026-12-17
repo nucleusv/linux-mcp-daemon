@@ -2,7 +2,14 @@
 
 **Tool Name**: `files/read`
 
-Reads a text file and returns its contents as raw text (no line numbers or metadata). Read-only; `path` must be absolute. To find a file use `files/find`, for size or mode `files/list`, to check whether it is binary `files/filetype` (binary files are refused with `cannot read binary file`). Selection: `start_line`/`end_line` (1-indexed, inclusive; `start_line` alone reads to the end, `end_line` alone starts at line 1) take precedence over the byte range `offset`/`limit`. With no selection, or `offset` without `limit`, at most 10240 bytes come back followed by a `[WARNING: File truncated ...]` line, so page large files with `start_line`/`end_line` or pass `limit`. There is no streaming: one call reads into memory, and a line over 64 KiB fails line mode. A `start_line` past the end is an error; an empty file returns an empty string. `privileged: true` (needs a grant, and a `paths:` entry for root) reads files your account cannot.
+Read a text file at an absolute path. The result contains the selected text. For a binary file, the tool returns `cannot read binary file`. Use `files/filetype` if you need to check its type first.
+
+- To select lines, use `start_line` and `end_line`. Both are inclusive, and numbering begins at 1. With only `start_line`, the selection runs to the end. With only `end_line`, it starts at line 1.
+- To select bytes, use `offset` and `limit`. If the request includes a line selection, it takes priority. With no selection or an offset without a limit, the read is capped at 10,240 bytes and includes a warning if truncated.
+
+Each call reads its result into memory. A line longer than 64 KiB fails in line mode. An empty file returns an empty string. A starting line beyond the end returns an error.
+
+For a file your Linux account cannot read, use `privileged: true` with a grant that covers the path.
 
 ## Arguments
 
@@ -17,7 +24,7 @@ Reads a text file and returns its contents as raw text (no line numbers or metad
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

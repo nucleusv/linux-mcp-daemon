@@ -2,7 +2,7 @@
 
 **URI Template**: `docker-network://{name}/inspect`
 
-Full configuration of one Docker network: driver, scope, IPAM (subnets, gateways, IP ranges), options, labels and every attached container's name, IPv4/IPv6 address and MAC. Read-only - nothing here connects, disconnects or removes. Hint: list networks with the [docker/networks](../tools/docker/networks.md) tool.
+Read a Docker network’s driver, scope, IP settings, labels, and attached containers with their addresses. To find a network, use [docker/networks](../tools/docker/networks.md).
 
 The scheme is deliberately prefixed. `network://` is already the **host's own** networking - `network://interfaces`, `network://routes`, `network://interfaces/{name}` - so a Docker network cannot have the bare noun the way a container, image or volume does. That asymmetry with `docker-container://`, `docker-image://` and `docker-volume://` is the whole reason for the `docker-` prefix; inside the docker group the keyword is still the plain noun (`linuxctl get docker network appnet`).
 
@@ -12,7 +12,7 @@ Only an inspect fills `Containers`. The network **listing** (`GET /networks`, wh
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

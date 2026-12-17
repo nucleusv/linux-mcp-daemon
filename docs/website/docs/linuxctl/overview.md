@@ -5,11 +5,9 @@ sidebar_position: 1
 
 # linuxctl CLI
 
-The `linuxctl` command-line interface allows users and AI agents to seamlessly interact with the Linux Model Context Protocol (MCP) Daemon (`mcpd`) running in the background.
+Use `linuxctl` to query a Linux host or run an operation through mcpd. Start with a verb and a group. For example, `linuxctl get memory usage` reports the server's memory and swap use.
 
-`linuxctl` speaks a small, uniform verb/group grammar (design rationale: `plan/linuxctl-redesign.md`) instead of a flat, one-off command per tool - every tool, resource, and resource template `mcpd` exposes is reachable through the same handful of words, discovered dynamically from the daemon's live schema on every invocation. Adding a new tool server-side makes it usable via `linuxctl` immediately, with no client code changes.
-
-This section is split into a few focused pages so every way of using `linuxctl` is easy to find:
+The CLI reads the server's list of tools and their arguments when it connects. Use `linuxctl explain <group>` to see what the server offers for that group.
 
 - **[Grammar & Commands](./grammar)** - the `<verb> <group> [target-keyword]` grammar itself, plus every standalone command (`ping`, `explain`, `resource`, `tool`).
 - **[MCP Meta-Group](./mcp-meta-group)** - `get mcp-api tools/resources/prompts/info`, for introspecting the MCP protocol itself (what this daemon does and doesn't implement).

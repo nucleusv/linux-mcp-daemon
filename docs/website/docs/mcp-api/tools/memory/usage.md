@@ -2,7 +2,13 @@
 
 **Tool Name**: `memory/usage`
 
-Reports memory and swap use from /proc/meminfo. Read-only. `used` is total - free - (buffers + cached + reclaimable slab); `available` is the kernel's MemAvailable. Text output is a `free`-like table with Mem: and Swap: rows (bytes, or e.g. `1.8Gi` with `human_readable`); `detailed: true` returns the raw /proc/meminfo instead, but only for text output (it is ignored with `output_format: json`). JSON (also yaml/table/wide) returns an object (total, used, free, shared, buffCache, available, swap_total, swap_used, swap_free) in bytes; `human_readable` is ignored there. For per-process memory use `processes/top` or `processes/list`, for CPU load `cpu/load-average`.
+Check the host's memory and swap usage. It reads `/proc/meminfo`.
+
+`used` is total minus `available` (MemAvailable). If MemAvailable is missing or exceeds total, available is estimated as free + buffers + cached + reclaimable slab, capped at total.
+
+Text output is a `free`-like table with Mem: and Swap: rows (bytes, or e.g. `1.8Gi` with `human_readable`); `detailed: true` returns the raw /proc/meminfo instead, but only for text output (it is ignored with `output_format: json`). JSON (also yaml/table/wide) returns an object (total, used, free, shared, buffCache, available, swap_total, swap_used, swap_free) in bytes; `human_readable` is ignored there.
+
+For per-process memory use `processes/top` or `processes/list`, for CPU load `cpu/load-average`.
 
 Sizes are in **bytes** by default, laid out like `free -b` with a `Swap` row; `human_readable: true` gives `free -h`. Structured output (`json`/`yaml`) is always in bytes.
 
@@ -16,7 +22,7 @@ Sizes are in **bytes** by default, laid out like `free -b` with a `Swap` row; `h
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -28,7 +34,7 @@ linuxctl get memory usage
 Output (Ubuntu 24.04 VPS, 2 GB RAM):
 ```text
               total         used         free       shared   buff/cache    available
-Mem:     1984503808    346693632    366071808      4481024   1271738368   1432211456
+Mem:     1984503808    552292352    366071808      4481024   1271738368   1432211456
 Swap:    3955224576            0   3955224576
 ```
 
@@ -44,7 +50,7 @@ linuxctl get memory usage --human_readable true
 Output:
 ```text
               total         used         free       shared   buff/cache    available
-Mem:          1.8Gi        323Mi        357Mi        4.3Mi        1.2Gi        1.3Gi
+Mem:          1.8Gi        527Mi        357Mi        4.3Mi        1.2Gi        1.3Gi
 Swap:         3.7Gi           0B        3.7Gi
 ```
 
@@ -68,7 +74,7 @@ Output:
   "swap_total": 3955224576,
   "swap_used": 0,
   "total": 1984503808,
-  "used": 328654848
+  "used": 534245376
 }
 ```
 
@@ -100,7 +106,7 @@ Response:
     "content": [
       {
         "type": "text",
-        "text": "              total         used         free       shared   buff/cache    available\nMem:     1984503808    346693632    366071808      4481024   1271738368   1432211456\nSwap:    3955224576            0   3955224576\n"
+        "text": "              total         used         free       shared   buff/cache    available\nMem:     1984503808    552292352    366071808      4481024   1271738368   1432211456\nSwap:    3955224576            0   3955224576\n"
       }
     ]
   }

@@ -2,7 +2,7 @@
 
 **URI Template**: `docker-container://{name}/{view}`
 
-One Docker container's own view of itself, chosen with `{view}`:
+Choose a container and a view. The view determines how much information the response contains.
 
 | View | Shows |
 |---|---|
@@ -17,7 +17,7 @@ A read of this template needs two grants in [mcp-sudo.yaml](../../configuration/
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

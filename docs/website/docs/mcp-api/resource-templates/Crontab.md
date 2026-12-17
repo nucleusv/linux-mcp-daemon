@@ -2,9 +2,9 @@
 
 **URI Template**: `crontab://{user}/{view}`
 
-A user's crontab: `crontab://<user>/text` is the raw text exactly as `crontab -l` prints it, `crontab://<user>/info` is the metadata as JSON (`user`, `exists`, `lines`, `jobs`, `bytes`, `sha256`, without the content). With no view it defaults to `text`. It is read-only; to change a crontab use the [`cron/manage`](../tools/cron/manage) tool.
+Read a user’s crontab or check its metadata. Use `crontab://<user>/text` for the text returned by `crontab -l`, or `crontab://<user>/info` for JSON with `user`, `exists`, `lines`, `jobs`, `bytes`, and `sha256`. The default view is `text`. To write a crontab, use [cron/manage](../tools/cron/manage.md).
 
-There is **no separate `resources:` grant**. A read goes through the same preparation as the tool, so one rule set decides who sees whose crontab: your own needs nothing; another account's needs `privileged` access and a `users: {name: {view: true}}` rule in your `cron/manage` grant ([mcp-sudo.yaml](../../configuration/mcp-sudo)). Another account's crontab is read by a root worker acting for that rule. Crontabs can hold secrets (passwords typed into commands); `view` is a real permission.
+The same rules govern this resource and `cron/manage`. The caller can read their own crontab under their Linux account. For another account, grant `view: true` for that account in the [`cron/manage` grant](../../configuration/mcp-sudo). Treat read access as sensitive because job commands can contain credentials.
 
 ## Example
 

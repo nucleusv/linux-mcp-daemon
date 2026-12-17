@@ -2,11 +2,11 @@
 
 **URI Template**: `devices://{type}`
 
-Hardware device metadata. Valid types: usb, pci, dmi. Useful for inspecting attached physical hardware.
+Choose `usb`, `pci`, or `dmi` to read the corresponding hardware inventory.
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

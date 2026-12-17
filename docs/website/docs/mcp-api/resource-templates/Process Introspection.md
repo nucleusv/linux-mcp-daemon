@@ -2,11 +2,11 @@
 
 **URI Template**: `process://{pid}/{target}`
 
-Reads process metadata from procfs. Valid targets: `status` (state, memory, uid/gid, threads, capabilities), `cmdline` (argv as a JSON array), `environ` (environment as a JSON object), `limits` (rlimits - max open files, max processes, etc. - as a JSON array of `{name, soft, hard, units}`), `open_files` (the process's fd table - files, sockets, pipes - as a JSON array of `{fd, target}`). Hint: Find PIDs using the processes/list tool first.
+Use a PID and a view to read process information from `/proc`. Choose `status` for state, memory, IDs, threads, and capabilities. Choose `cmdline` for arguments, `environ` for environment variables, `limits` for resource limits, or `open_files` for file descriptors and their targets. Find PIDs with [processes/list](../tools/processes/list.md).
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>

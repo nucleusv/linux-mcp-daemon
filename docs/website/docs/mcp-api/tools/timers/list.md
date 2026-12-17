@@ -2,7 +2,13 @@
 
 **Tool Name**: `timers/list`
 
-Lists the systemd timers of the host - systemd's scheduler, the modern counterpart of cron - each with the unit it starts, its schedule (`OnCalendar=` and monotonic settings such as `OnBootSec=`), its next and last run, whether it is `Persistent` (catches up runs missed while the host was off) and its last result. Read-only. On many hosts timers are the only scheduler in use (the Ubuntu test VPS has 18 timers and no user crontab), and `services/list` does not show them because it keeps only `.service` units. To inspect the unit a timer starts, use `linuxctl describe system <name>` or the `service://<name>/status` resource. Times are RFC 3339 UTC and `never` means systemd reports none (a timer that has not fired yet, or one with no upcoming trigger). `pattern` accepts a leading and/or trailing `*` (`apt*`, `*.timer`, `*daily*`); the name includes `.timer`. Unprivileged calls need the host's systemd bus (a bare-metal or VM host); inside a container use `privileged: true`, which joins the host. Starting, stopping or enabling a timer is not offered by this tool.
+See what systemd timers run and when. Each entry includes the unit it starts, calendar or monotonic schedule, last and next run, and whether missed runs can be caught up.
+
+On many hosts timers are the only scheduler in use (the Ubuntu test VPS has 18 timers and no user crontab), and `services/list` does not show them because it keeps only `.service` units. To inspect the unit a timer starts, use `linuxctl describe system <name>` or the `service://<name>/status` resource.
+
+Times are RFC 3339 UTC and `never` means systemd reports none (a timer that has not fired yet, or one with no upcoming trigger). `pattern` accepts a leading and/or trailing `*` (`apt*`, `*.timer`, `*daily*`); the name includes `.timer`.
+
+Unprivileged calls need the host's systemd bus (a bare-metal or VM host); inside a container use `privileged: true`, which joins the host. Starting, stopping or enabling a timer is not offered by this tool.
 
 ## Arguments
 
@@ -15,7 +21,7 @@ Lists the systemd timers of the host - systemd's scheduler, the modern counterpa
 
 ## Example
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
