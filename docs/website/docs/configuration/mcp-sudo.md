@@ -4,51 +4,50 @@ sidebar_position: 3
 
 # Sudo Privileges
 
-Unlike traditional API servers, the Linux MCP Daemon implements a secure Privilege Escalation mechanism similar to Unix `sudoers`. This is controlled entirely by `configs/mcp-sudo.yaml`.
+Most tools run as the Linux account associated with the caller's token. When a client requests `privileged: true`, mcpd checks that account's grant in `mcp-sudo.yaml`. If the grant allows the request, the worker runs as UID 0. If the grant denies it, mcpd refuses the request before starting a worker.
 
-:::warning[Some narrow-looking grants are full root]
-Some grants that look narrow amount to full root on the host (writes to `/etc`, `services/manage`, sysctl writes without `write_keys`). Before granting anything, read [Permissions and Risks](./permissions-and-risks): what a user can do with no grant, what each grant adds, and least-privilege recipes.
-:::
+## Give a user access to one directory
 
-## How it works
+Suppose `alice` needs to list protected log directories under `/var/log`. On a standard systemd installation, open the sudo configuration on the host.
 
-When an AI sends a tool execution request (e.g., `files/list`), it can optionally attach `"privileged": true` to the JSON-RPC arguments.
+```bash
+sudo -E /usr/local/bin/linuxctl edit mcpd config sudo --config-path /etc/mcpd/configs
+```
 
-If the AI attempts to run a tool as root, the Master daemon intercepts the request and checks the `mcp-sudo.yaml` file to see if the authenticated user (bound by their session token) is authorized to elevate privileges for that specific tool.
-
-If authorized, the Ephemeral Worker spawns natively as UID 0. If denied, the request is blocked before a worker is ever spawned.
-
-## Example `mcp-sudo.yaml`
+Add the rule under the existing `users:` section. If `alice` already has grants, add `files/list` alongside them.
 
 ```yaml
 users:
   alice:
     privileged:
       tools:
-        disks/free:
-          allowed: true
-          paths: ["/"]
         files/list:
           allowed: true
-          paths:
-            - "/var/log"
-            - "/root"
-      resources:
-        devices://usb:
-          - "*"
-  bob:
-    privileged:
-      tools:
-        files/list:
-          allowed: true
-          paths:
-            - "/var/www"
-        disks/usage:
-          allowed: true
-          paths: ["/"]
+          paths: [/var/log]
 ```
 
-In this example, if the AI is authenticated as `alice`, it can list protected root directories, but it cannot run expensive `disks/usage` tree traversals as root!
+The editor validates the file and requests a reload when you save. Use an operator token with the reload grant for that step. See [Applying config changes](#applying-config-changes-daemonreload-config) if the reload fails or you saved with `--no-reload`.
+
+Check both sides of the rule using Alice's token. The first request should list `/var/log`. If this is Alice's only `files/list` grant, the second should be refused.
+
+```bash
+linuxctl get files list /var/log --privileged true
+linuxctl get files list /etc --privileged true
+```
+
+:::warning[Some grants can give full control of the host]
+Write access under `/etc`, service management, and unrestricted sysctl writes can give a user control of the host. Review [Permissions and Risks](./permissions-and-risks) before granting write access.
+:::
+
+## Choose the right restriction
+
+| Setting | What to check |
+|---|---|
+| [`paths:`](#limiting-paths-paths) | Which filesystem paths a tool can access as root. Calls made as the user's own Linux account use that account's permissions. |
+| [`network:`](#restricting-network-destinations-networkcurl-networkping) | Which destinations `network/curl` and `network/ping` can reach. The rule applies to ordinary and privileged calls alike. |
+| [`sysctl.write_keys:`](#restricting-kernel-parameter-writes-kernelsystem-control) | Which kernel parameters a privileged call can change. |
+| [`containers:`](#limiting-containers-containers) and [`prune:`](#limiting-what-may-be-reclaimed-prune) | Which containers a per-container tool can target and which kinds of unused objects `docker/prune` can delete. |
+| [`daemon/reload-config`](#applying-config-changes-daemonreload-config) | Who can apply pending config changes. For this tool, `allowed: true` grants permission to call it. |
 
 ## Limiting paths (`paths:`)
 
@@ -60,7 +59,9 @@ In this example, if the AI is authenticated as `alice`, it can list protected ro
 
 There is no implicit "anywhere": to allow the whole filesystem, say so - `paths: ["/"]` - so it's visible to whoever reads the config.
 
-**Symlinks.** The path check is on the path as written, and a symlink under an allowed directory could lead anywhere (`/var/www/x -> /etc/shadow`). So when a root call is limited by `paths:` - any list that doesn't include `/` - the tool doesn't follow symlinks in **any** component of the path: `files/read`, `files/create`, `files/update`, `files/list`, `files/filetype`, `files/find` and `disks/usage` open the path one component at a time with `O_NOFOLLOW` and refuse (`refusing to follow a symbolic link`) instead of escaping. A symlink as the last component is still *reported* by `files/list` and `files/filetype` (`inode/symlink`), just never followed. `files/chmod` and `files/chown` never follow symlinks at all. With `paths: ["/"]` symlinks are followed as usual: the refusal exists so a link can't carry a root call *outside* the allowed paths, and with the whole filesystem allowed there's no outside - wherever a link points is allowed already. Refusing them there would protect nothing and only break ordinary reads: `/etc/resolv.conf`, for one, is a link to `/run/systemd/resolve/stub-resolv.conf` on Ubuntu.
+**Symbolic links.** A root request scoped to a directory must stay inside it. For example, if `/var/www/upload` points outside `/var/www`, a scoped read refuses to follow it.
+
+For restricted root calls, `files/read`, `files/create`, `files/update`, `files/list`, `files/filetype`, `files/find`, and `disks/usage` open path components with `O_NOFOLLOW`. The error is `refusing to follow a symbolic link`. When the last component is a symlink, `files/list` and `files/filetype` can report the link itself. A grant that includes `/` lets these tools follow symlinks as usual. `files/chmod` and `files/chown` refuse symlinks even with a grant that covers the whole filesystem.
 
 Calls without `privileged: true` aren't limited by `paths:` - they run as the user's own OS account, which the kernel limits. `paths:` on any other tool is an error when the file is checked (`linuxctl edit`, `daemon/reload-config`): it would look like a restriction while restricting nothing. (At startup it's only a warning, so an upgrade can't stop the daemon.)
 
