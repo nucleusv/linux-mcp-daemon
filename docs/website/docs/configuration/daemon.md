@@ -4,15 +4,19 @@ sidebar_position: 1
 
 # Master Daemon Configuration
 
-The core settings for the Linux MCP Daemon are defined in `daemon.yaml`, in the config directory: `/etc/mcpd/configs` for both the systemd install and the container image. mcpd takes it from `--config-dir DIR`, else `$MCPD_CONFIG_DIR` (set in the image), else `configs/` under its working directory (the systemd unit runs in `/etc/mcpd`). `linuxctl`'s `mcpd` commands default their `--config-path` to `$MCPD_CONFIG_DIR` as well.
+Use `daemon.yaml` to set the ports, certificates, request limits, worker timeouts, and logging. A standard systemd or container installation keeps the file in `/etc/mcpd/configs`.
 
-This file controls the global web server configuration, connection timeouts and rate limiting. The config directory holds three files:
+mcpd looks for its configuration directory in this order.
 
-| File | What it holds |
+1. The directory passed to `--config-dir`.
+2. The directory named by `MCPD_CONFIG_DIR`. The container image sets this variable.
+3. The `configs/` directory under the current working directory. The systemd service runs in `/etc/mcpd`.
+
+| File | What it controls |
 |---|---|
-| `daemon.yaml` | server, worker, rate limits, tool timeouts (this page) |
-| [`users.yaml`](./users) | who may connect: usernames and salted token hashes (mode `0600`) |
-| [`mcp-sudo.yaml`](./mcp-sudo) | what each user may do as root |
+| `daemon.yaml` | Server and worker settings |
+| [`users.yaml`](./users) | Who can connect with a bearer token |
+| [`mcp-sudo.yaml`](./mcp-sudo) | Grants and restrictions for individual users and tools |
 
 ## Example `daemon.yaml`
 
@@ -45,16 +49,26 @@ tools:
 
 ## Settings breakdown
 
-- **`server.tls`** (on by default): HTTPS on `tls.port` (9091) with `cert_file`/`key_file` (relative paths are in the config directory). With `generate: true`, mcpd creates a self-signed ECDSA certificate there on its first start if neither file exists - covering the host name, `localhost`, every address of the machine and `tls.hosts` - valid 5 years, and logs its SHA-256 fingerprint (also `linuxctl describe mcpd tls`). Clients pin that fingerprint (`MCP_TLS_FINGERPRINT`) or trust the file (`MCP_CA_CERT`, `NODE_EXTRA_CA_CERTS`) - see [AI Agent Configuration](../ai-agent-configuration). To use a CA-issued certificate, put its files at those paths. To replace a generated one, delete both files and restart.
-- **`server.http`** (off by default): plain HTTP on `http.port` (9090). Bearer tokens then cross the network in clear text - only for a trusted network, or behind a proxy that terminates TLS. mcpd logs a warning whenever it serves plain HTTP.
-- **`server.port`**: the setting of configs from before v0.3.3, which have no `server.http` block - they keep serving plain HTTP on `server.port` (and HTTPS on `tls.port`, default 9443, if `tls.enabled`), with the warning. Move to the `tls`/`http` blocks above; the two layouts can't be mixed.
-- **`worker.timeout_seconds`**: The global maximum time an Ephemeral Worker is allowed to run before the Master daemon sends a `SIGKILL`. This prevents runaway processes.
-- **`worker.containerized`**: Set to `true` when `mcpd` itself runs inside a container (e.g. Kubernetes, Docker) with its own private root filesystem, as this daemon's own deployment does (see `k8s/deployment.yaml`). When true, every `privileged: true` tool call also joins the real host's mount namespace before running, so tools like `system/packages` or `services/manage` administer the actual host rather than the daemon's own container image. Set `false` when `mcpd` runs directly on the host with no container boundary to cross - `mcpd` also self-checks this at startup and logs a warning if the configured value doesn't match what it detects about its own environment.
-- **`worker.docker_socket`**: The Docker Engine API socket the [`docker/*` tools](../mcp-api/overview) and the `docker-container://`/`docker-image://`/`docker-volume://` templates dial, default `/var/run/docker.sock`. Set it for a non-standard path (a rootless `/run/user/1000/docker.sock`, a socket mounted somewhere else) - if it doesn't exist, those tools say so instead of failing obscurely. Write the path as the *host* sees it even with `containerized: true`: a privileged worker joins the host mount namespace and the client resolves the socket through `/proc/1/root` itself. Like `worker.containerized`, changing it needs a restart, not a reload.
-- **`server.sse_keepalive_seconds`**: How often an idle SSE stream (`/sse`) gets a `: ping` comment line, default `20`. Clients ignore comment lines, but they keep the connection from looking dead: some bridges (`mcp-remote`, which Claude Desktop uses) drop a stream that is silent for 300 seconds, reconnect with a new session and lose whatever was in flight - for example while the agent waits for a human's approval. Keep it well under the shortest idle limit in front of mcpd (a reverse proxy's read timeout counts too). Like the other `server.*` settings it is read at startup: a reload reports it as needing a restart.
-- **`rate_limits`**: Global rate limits applied to every authenticated user to prevent an AI from spamming the server and saturating your I/O.
-- **`tools.<name>.timeout_seconds`**: Tool-specific overrides, keyed by the tool's full `<group>/<command>` name. Heavy tools like `disks/usage` can be granted longer execution windows than lightweight tools.
-- **`users`**: no longer here - users and tokens live in [`users.yaml`](./users). Configs from before it that still list `users:` in `daemon.yaml` keep working (mcpd logs a warning); `linuxctl` moves the list to `users.yaml` on its next user change. Users in both files is an error.
+### Listeners
+
+HTTPS is on port 9091 by default. The sample uses `generate: true` to create a self-signed certificate and key when neither file exists. Relative paths are resolved inside the configuration directory. Use `server.tls.hosts` to add DNS names to the generated certificate. It already covers `localhost`, the host name, and the machine's addresses.
+
+To use a certificate issued by a CA, set `cert_file` and `key_file` to its files. To regenerate a self-signed pair, move the old pair aside and restart. Verify the new fingerprint with `linuxctl describe mcpd tls` and update client trust settings. See [AI Agent Configuration](../ai-agent-configuration).
+
+Plain HTTP is disabled by default. Enable `server.http.enabled` only on a trusted link or behind a TLS-terminating proxy. With plain HTTP, requests carry the bearer token in clear text. Legacy configurations with `server.port` use that port for HTTP. Move to the `server.tls` and `server.http` blocks when updating an older file.
+
+### Workers and limits
+
+| Setting | What it does |
+|---|---|
+| `worker.timeout_seconds` | Sets the time limit for a worker. mcpd terminates it when the deadline is reached. |
+| `tools.<name>.timeout_seconds` | Overrides the worker timeout for one tool. Use the full name, such as `disks/usage`. |
+| `worker.containerized` | Enables host access for approved root calls from a container set up for host access. Set it to `false` on a direct systemd installation. |
+| `worker.docker_socket` | Selects the Docker Engine socket. The default is `/var/run/docker.sock`. Use the host path with `worker.containerized: true`. |
+| `rate_limits.default_rps`, `rate_limits.default_burst` | Set the request rate and burst size for each authenticated user. |
+| `server.sse_keepalive_seconds` | Sends a keepalive comment on an idle legacy SSE connection every 20 seconds by default. Set the interval below the proxy's idle timeout if the connection passes through one. |
+
+The example sets `worker.containerized: true` for a deployment that needs host access from a container. For requirements and expected behavior, see [Host filesystem access](./mcp-sudo#host-filesystem-access-containers).
 
 ## Logging
 
@@ -85,20 +99,18 @@ mcpd logs to stderr (the systemd journal, `docker logs`, `kubectl logs`) with Go
 | `error` | failures to start or listen |
 | `warn` | denied privileged calls, rate limiting, a session used by another user, UID-pin mismatches, rejected config reloads, startup warnings |
 | `info` (default) | startup, one line per tool call (`user`, `session`, `tool`, `privileged`, `duration_ms`, `ok`, redacted `args`, `error`), config reloads, UID pins |
-| `debug` | every JSON-RPC request and response (method, id, size), SSE sessions opening and closing |
+| `debug` | RPC details such as method, ID and response size, and SSE sessions opening and closing |
 
-Two kinds of lines are written at **any** level:
-- **audit** (`audit=true`): every call that changes the host - `files/create`, `files/update`, `files/chmod`, `files/chown`, `processes/delete`, `services/manage`, `kernel/system-control` with a value - and every config reload with its list of changes. Turning detail down never hides who changed what.
-- **access**: one line per HTTP request (`INFO  access client=... user=... method=... uri=... status=... duration_ms=...`), while `access_log` is on.
+Audit lines record operations such as changes to files, services, or configuration. They are written at every log level. With `access_log: true`, mcpd also logs a line for each HTTP request.
 
-Nothing is logged that could leak: arguments are redacted (`content`, `token`, `value`, headers, ...), tool output is never logged (responses by size only, at debug), and tokens appear nowhere. The level, format and access log can be changed without a restart - edit `daemon.yaml` and reload (see below).
+mcpd redacts recognized sensitive fields in logged arguments and leaves out tool response bodies. Protect access to the logs and keep tokens out of request URLs. You can reload changes to the logging level, format, and access log setting.
 
 ## Applying changes
 
-mcpd reads its config files at startup. To apply changes to a running daemon without a restart, call the [`daemon/reload-config`](../mcp-api/tools/daemon/reload-config) tool - `linuxctl reload daemon`, or let `linuxctl` do it: every `linuxctl create|update|delete mcpd user` and `linuxctl edit mcpd config` ends with a reload. It re-reads all three files and applies everything except `server.*` and `worker.containerized`, which need a restart (the reload says so when they changed).
+Use `linuxctl reload daemon` with a token that has the reload grant. The local `linuxctl mcpd` commands also try to reload after a config edit or user change.
 
-Open SSE sessions survive a reload. Only the sessions of users that were removed, or whose token changed, are closed (the reload reports how many); everyone else keeps their session and their in-flight calls.
+The daemon validates all three files before applying a change. If validation fails, the current settings stay active. On success, the response lists what changed and which settings still need a restart. Changes to `server.*`, `worker.containerized`, and `worker.docker_socket` need a restart.
 
-Files are validated before anything changes: if one is invalid, the daemon keeps running on the config it has. Validation is **strict** - a key mcpd doesn't know (`path:` instead of `paths:`, `alowed:`) is an error, not a silently ignored line. At startup unknown keys are only warned about, so an upgrade never stops the daemon over a key an older version accepted.
+Reload closes open SSE sessions for removed users and users whose tokens changed. Other SSE sessions stay open. On builds with `/mcp`, Streamable HTTP checks the current token on each request.
 
-To edit a file safely, use `linuxctl edit mcpd config daemon|users|sudo` - like `visudo`, it opens a copy in `$VISUAL`/`$EDITOR`, checks it with the same strict parser when you save, and replaces the real file only if it passes (otherwise: edit again, or discard).
+Use `linuxctl edit mcpd config daemon`, `linuxctl edit mcpd config users`, or `linuxctl edit mcpd config sudo` to edit a file with validation before saving. See [Applying config changes](./mcp-sudo#applying-config-changes-daemonreload-config).

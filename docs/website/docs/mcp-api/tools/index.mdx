@@ -1,0 +1,29 @@
+---
+title: Tools
+slug: /category/tools
+description: Find a Linux MCP Daemon tool by task and see how to call it.
+---
+
+import DocCardList from '@theme/DocCardList';
+
+Use a tool to inspect the Linux host or make a change. Pick a task below, or browse the tool groups. Each tool page shows its arguments, a `linuxctl` command, and a JSON-RPC example.
+
+## Common tasks
+
+| If you want to | Use |
+|---|---|
+| Check memory and swap | [Memory usage](./memory/usage.md) |
+| Check free space on the filesystem that holds a path | [Disk free space](./disks/free.md) |
+| See which processes use the most CPU or memory | [Process snapshot](./processes/top.md) |
+| List files and directories | [List files](./files/list.md) |
+| Read recent entries from the systemd journal | [Systemd journal](./logs/journal-control.md) |
+
+## Before you run a tool
+
+Start with a read-only call to check the connection. For example, run `linuxctl get memory usage`. You should see memory and swap totals from the server.
+
+The tool list shows what the server offers. The account associated with your token and its grants determine which calls may succeed. If a call is denied, check [Permissions and Risks](../../configuration/permissions-and-risks.md).
+
+## Browse by group
+
+<DocCardList />

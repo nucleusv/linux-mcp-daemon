@@ -4,25 +4,13 @@ sidebar_position: 2
 
 # Users and Tokens
 
-`configs/users.yaml` lists who may connect to mcpd and with which bearer token. It's the one config file holding secrets (token hashes), so it's kept apart from [`daemon.yaml`](./daemon), readable by root only (`0600`), and written by `linuxctl` rather than by hand.
+Each network client connects with a bearer token. In `users.yaml`, the token belongs to an MCP user with the same name as an existing Linux account. For example, a request authenticated as `alice` normally runs under the Linux account `alice`. Root grants for that user are stored separately in [`mcp-sudo.yaml`](./mcp-sudo).
 
-```yaml
-users:
-  - username: "alice"
-    token_salt: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4"
-    token_hash: "9f8e7d6c5b4a...  # sha256(salt + plaintext token), hex"
-    created_at: "2026-09-23T00:28:15Z"
-    pinned_uid: "1001"   # written by mcpd itself - see below
-    os_uid: "1001"
-  - username: "bob"
-    token: "secret456"   # legacy plaintext form - still supported; `linuxctl update mcpd user bob` migrates it
-```
-
-- **`username`** binds the token to the user's grants in [`mcp-sudo.yaml`](./mcp-sudo), **and** must be a real OS account: every tool call runs as that account (`SpawnWorker` resolves it with `user.Lookup()`). A user without grants can still call every tool - as their own OS account, never as root. The account must not be root: a user whose OS account has uid 0 would be root on every call, so it's a config error - mcpd won't start with it, and a reload or `linuxctl edit` rejects it. Use a dedicated, unprivileged account per agent (see [Permissions and Risks](./permissions-and-risks)).
-- **`token_salt` + `token_hash`**: `sha256(salt + token)`, hex. The token itself is stored nowhere - it's printed once when created or rotated. **Don't hand-write a `token_hash`**: the salt must be freshly random per user, and a hash that doesn't exactly match simply never authenticates. The daemon also accepts the legacy plaintext `token` field so existing accounts don't need a hard cutover.
-- **`pinned_uid` / `os_uid`**: trust-on-first-use OS identity pinning, written by mcpd on a user's first successful call. If the username later resolves to a different UID (the OS account was deleted and recreated), mcpd refuses that user's calls until `linuxctl update mcpd user <name>` re-provisions it. Never set these by hand.
+Use a dedicated non-root Linux account for each agent. An account with UID 0 is invalid. For the permissions the agent gets through its OS account and groups, see [Permissions and Risks](./permissions-and-risks).
 
 ## Managing users
+
+Run these commands on the server. Pass `--config-path /etc/mcpd/configs` for a standard systemd installation if the CLI is using another directory.
 
 ```bash
 linuxctl create   mcpd user alice [--grant TOOL,...]   # random token, printed once
@@ -32,10 +20,24 @@ linuxctl list     mcpd users
 linuxctl edit     mcpd config users                    # hand edit, validated before saving
 ```
 
-Each of these edits the files locally (`--config-path`, default `./configs`) and then applies the change to the running daemon through [`daemon/reload-config`](../mcp-api/tools/daemon/reload-config): the new user can connect at once, and a rotated or deleted token stops working at once (its open sessions are closed). Full reference: [Daemon User Administration](../linuxctl/mcpd-admin).
+The create and update commands print the token once. Save it in the client's private configuration. Keep `users.yaml` readable only by its owner (`0600`). Use `linuxctl` to generate and rotate tokens.
+
+User changes and edits try to reload the daemon. The token used for that reload must have the [`daemon/reload-config`](../mcp-api/tools/daemon/reload-config) grant. After a successful reload, a new user can connect, a revoked token stops working, and the daemon closes SSE sessions tied to removed users or changed tokens. See [Daemon User Administration](../linuxctl/mcpd-admin) for commands and output.
+
+## Fields in `users.yaml`
+
+| Field | Meaning |
+|---|---|
+| `username` | Linux account name and the key used for grants in `mcp-sudo.yaml`. |
+| `token_salt`, `token_hash` | The random salt and the hex SHA-256 hash of the salt followed by the token. `linuxctl` writes both. |
+| `created_at` | When the account record was created. |
+| `pinned_uid`, `os_uid` | Linux identity fields written by mcpd after successful authentication. |
+| `token` | Legacy plaintext token field. Rotating the token with `linuxctl update mcpd user` replaces it with a salted hash. |
+
+If a username later resolves to a different Linux UID, mcpd refuses its requests. Use `linuxctl update mcpd user NAME` to provision the user again and issue a new token.
 
 ## Upgrading from `users:` in `daemon.yaml`
 
-Older configs list users in `daemon.yaml`. mcpd still reads them from there (and logs a warning) as long as there is no `users.yaml`. The next `linuxctl create|update|delete mcpd user` - or `linuxctl edit mcpd config users` - moves the list to a new `users.yaml` (mode `0600`) and removes it from `daemon.yaml`. Users in both files is an error.
+Older installations can still use an inline `users:` list. If you manage a user with `linuxctl`, it moves that list to `users.yaml`. Keep the list in one file. If both files contain users, mcpd reports an error.
 
-Configs that old also grant [`daemon/reload-config`](../mcp-api/tools/daemon/reload-config) to nobody, so these commands can't apply their change until mcpd restarts. Grant it once to your admin user and restart mcpd - see [Upgrading from v0.1.0](../installation#upgrading).
+Older installations may have no user with the reload grant. Grant it to your operator account and restart mcpd once. See [Upgrading](../installation#upgrading).

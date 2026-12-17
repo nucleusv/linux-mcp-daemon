@@ -5,56 +5,87 @@ sidebar_position: 1
 
 # MCP API Overview
 
-This section documents every **tool**, **resource**, and **resource template** `mcpd` exposes over the Model Context Protocol - grouped in the sidebar as **Tools**, **Resources**, and **Resource Templates**. Every page has a runnable example, foldable between the `linuxctl` form and the raw `curl` JSON-RPC call it resolves to.
-
-## Calling the API directly with curl
-
-`mcpd` speaks JSON-RPC 2.0 over HTTP + Server-Sent Events (SSE), not plain request/response HTTP. Every call is a two-step handshake:
-
-1. **Open an SSE stream** (`GET /sse`, with your bearer token) and keep it open. The server immediately sends back a one-time POST endpoint:
-   ```
-   event: endpoint
-   data: /message?session_id=8cea78ac1229e03d-179
-   ```
-2. **POST your JSON-RPC request** to that exact endpoint (same bearer token, `Content-Type: application/json`). The HTTP response to this POST is just an acknowledgement (`202 Accepted`) - **the actual result streams back on the SSE connection from step 1**, not in the POST's own response body.
-
-```bash
-# 1. Open the SSE stream in the background and capture the endpoint
-curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
-
-# 2. POST a request to the endpoint printed by step 1
-curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
-  -H "Authorization: Bearer $MCP_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/list"}'
-
-# 3. Watch the SSE stream from step 1 for the matching "id": "1" response
-```
-
-`mcpd.crt` is mcpd's certificate - by default the self-signed one it generated, `/etc/mcpd/configs/tls/mcpd.crt` on its host (copy it to where you run `curl`). The examples on every tool and resource page use the same form.
-
-This is exactly what `linuxctl` does under the hood for every single command - it's a thin, schema-driven client over this same protocol, not a separate API. Each tool/resource/template page in this section shows both forms side by side.
-
-What the daemon offers - the tool list with each tool's arguments, the resources, the server's protocol version - comes from `initialize`, `tools/list`, `resources/list` and `resources/templates/list`; see [Protocol Methods](./protocol) for their full responses.
+Use the MCP API to find tools and resources on a Linux host and send requests to mcpd. The examples in this reference show both the `linuxctl` command and the JSON-RPC message it sends.
 
 ## The two JSON-RPC methods you'll use most
 
-- **`tools/call`** - `{"name": "<group>/<command>", "arguments": {...}}`. Used by every page under **Tools**.
-- **`resources/read`** - `{"uri": "scheme://path"}`. Used by every page under **Resources** and **Resource Templates** (templates just have a filled-in `{placeholder}` in the URI).
+| To | Send | Parameters |
+|---|---|---|
+| Run an operation, such as checking memory | `tools/call` | A tool `name` and its `arguments` |
+| Read a named item, such as the host name | `resources/read` | A resource `uri` |
 
-For the friendlier, schema-discovered `linuxctl <verb> <group>` grammar shown alongside each raw call here, see the [linuxctl CLI](../linuxctl/overview) section - in particular the [Full Command Reference](../linuxctl/command-reference) for every command grouped by tool group with real captured output.
+A resource template describes a URI with a parameter. For example, fill in the process ID and the kind of information you want before reading a process resource.
+
+To see what the server offers, use `tools/list`, `resources/list`, and `resources/templates/list`. See [Protocol Methods](./protocol) for the message format and [Tools](/category/tools) for examples by task. Tool discovery lists available operations. Your token and grants determine which calls may succeed.
+
+## Calling the API directly with curl
+
+Use the endpoint that your server provides. Builds with Streamable HTTP accept JSON-RPC POSTs at `/mcp` and return the result on the same request, as JSON or SSE. With legacy SSE, open `/sse` first and send requests to the endpoint it returns. Current `linuxctl` and the raw examples on the tool and resource pages use legacy SSE.
+
+For either transport, have the mcpd bearer token and a certificate the client trusts. The commands below use `--cacert mcpd.crt` for a generated self-signed certificate. See [AI Agent Configuration](../ai-agent-configuration) for other certificate setups.
+
+### Streamable HTTP
+
+On a build with `/mcp`, send `initialize` first and note the `protocolVersion` in the response. Set `MCP_TOKEN` to your token before running these curl examples.
+
+```bash
+curl --cacert mcpd.crt https://localhost:9091/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
+```
+
+Send `notifications/initialized`, then use the negotiated version in the headers of later requests. The notification returns HTTP 202 with no body. This example uses `2025-06-18`.
+
+```bash
+curl --cacert mcpd.crt https://localhost:9091/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-06-18' \
+  --data '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+
+curl --cacert mcpd.crt https://localhost:9091/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-06-18' \
+  --data '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+```
+
+The response to the second POST contains the tool list and the ID `2`.
+
+### Legacy SSE
+
+In one terminal, open the stream and keep it running.
+
+```bash
+curl -N --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse
+```
+
+The first event gives you a URL path such as `/message?session_id=abc`. Use the exact path printed by your server. In another terminal with the same token, send the request.
+
+```bash
+curl --cacert mcpd.crt 'https://localhost:9091/message?session_id=<session-id>' \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H 'Content-Type: application/json' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+The POST returns HTTP 202. The response with ID `1` appears in the first terminal.
 
 ## Full Catalog
 
-Every resource, tool, and resource template, grouped exactly as the sidebar groups them, for a quick-reference index.
+Use this list to look up a tool name, a resource URI, or the parameters in a resource template.
 
 ### Resources, by group
 
 **system**
-- [`os://uname`](./resources/OS Uname) - Native system uname information (kernel version, node name).
-- [`os://release`](./resources/OS Release) - /etc/os-release information (distribution, version).
-- [`system://hostname`](./resources/System Hostname) - Native system network hostname.
-- [`system://timezone`](./resources/System Timezone) - Configured IANA timezone (e.
+- [`os://uname`](./resources/OS Uname) - Reports kernel and node information.
+- [`os://release`](./resources/OS Release) - Reports the distribution and version from `/etc/os-release`.
+- [`system://hostname`](./resources/System Hostname) - Reports the system hostname.
+- [`system://timezone`](./resources/System Timezone) - Reports the configured IANA time zone.
 - [`system://locale`](./resources/System Locale) - Configured locale settings (LANG, LC_*).
 
 **network**
@@ -75,19 +106,19 @@ Every resource, tool, and resource template, grouped exactly as the sidebar grou
 - [`files/list`](./tools/files/list) - Lists one directory like `ls -l` (permissions, owner, size, dates, symlink targets; dotfiles with `all`).
 - [`files/read`](./tools/files/read) - Reads a text file as raw text: by line range or byte range, default cap 10 KiB, binary refused.
 - [`files/create`](./tools/files/create) - Writes a whole file (creates parents, replaces existing content; empty content only touches).
-- [`files/update`](./tools/files/update) - Programmatically edit a file by appending text or replacing specific line ranges.
+- [`files/update`](./tools/files/update) - Appends text to a file or replaces specified lines.
 - [`files/find`](./tools/files/find) - Searches a directory tree by name, type, age or size (no result cap, so narrow it).
 - [`files/filetype`](./tools/files/filetype) - Determines a file's MIME type natively (what `file -b --mime-type` answers).
 - [`files/chmod`](./tools/files/chmod) - Changes permission bits (octal or symbolic); never follows symlinks.
 - [`files/chown`](./tools/files/chown) - Changes owner and/or group; never follows symlinks.
 
 **disks**
-- [`disks/free`](./tools/disks/free) - Returns disk space statistics of the filesystem holding a path, like df - in bytes, or like df -h with human_readable.
-- [`disks/usage`](./tools/disks/usage) - Calculates the disk space used by a directory, like du -s - in bytes, or like du -sh with human_readable.
+- [`disks/free`](./tools/disks/free) - Reports free and used space on the filesystem that contains a path.
+- [`disks/usage`](./tools/disks/usage) - Measures the disk space used by a directory tree.
 - [`disks/list`](./tools/disks/list) - Lists block devices and partitions.
 - [`disks/mounts`](./tools/disks/mounts) - Lists mounted filesystems (device, mount point, type, options) - equivalent to `mount`/`findmnt`'s basic view.
-- [`disks/performance`](./tools/disks/performance) - Retrieves granular block device I/O performance metrics (equivalent to iostat).
-- [`disks/health`](./tools/disks/health) - Retrieves detailed SMART health data for a drive (equivalent to smartctl -j -a).
+- [`disks/performance`](./tools/disks/performance) - Reports I/O statistics for block devices.
+- [`disks/health`](./tools/disks/health) - Reports SMART health data for a drive.
 - [`disks/partitions`](./tools/disks/partitions) - Retrieves partition boundaries for a drive (start/size, in sectors and bytes), parsed natively from /sys/class/block - no fdisk dependency.
 
 **processes**
@@ -97,8 +128,8 @@ Every resource, tool, and resource template, grouped exactly as the sidebar grou
 
 **network**
 - [`network/nslookup`](./tools/network/nslookup) - Resolves A, AAAA, CNAME, TXT, MX, NS records through the host's resolver.
-- [`network/curl`](./tools/network/curl) - Transfer data from a URL using native HTTP client.
-- [`network/arp`](./tools/network/arp) - View the system ARP cache (IP to MAC address mappings).
+- [`network/curl`](./tools/network/curl) - Fetches a URL from the server.
+- [`network/arp`](./tools/network/arp) - Lists IPv4-to-MAC mappings in the ARP cache.
 - [`network/ping`](./tools/network/ping) - Measure TCP reachability and latency to a host.
 - [`network/connections`](./tools/network/connections) - TCP and UDP sockets with their owning processes, like `ss -tuanp`, read natively from /proc.
 - [`network/trace-path`](./tools/network/trace-path) - Traces the network path to a host (equivalent to traceroute).
@@ -110,7 +141,7 @@ Every resource, tool, and resource template, grouped exactly as the sidebar grou
 - [`timers/list`](./tools/timers/list) - Lists systemd timers with the unit they start, schedule, and next and last run (read-only).
 
 **memory**
-- [`memory/usage`](./tools/memory/usage) - Returns memory and swap utilization information.
+- [`memory/usage`](./tools/memory/usage) - Reports memory and swap usage.
 
 **system**
 - [`services/manage`](./tools/services/manage) - Control systemd services (start, stop, restart, enable, disable).
@@ -134,12 +165,12 @@ Every resource, tool, and resource template, grouped exactly as the sidebar grou
 - [`users/list`](./tools/users/list) - Lists user accounts from /etc/passwd (uid, gid, home, shell, group memberships).
 
 **auth**
-- [`auth/sudo-rules`](./tools/auth/sudo-rules) - Returns your authorized tools and privileges from mcp-sudo.
+- [`auth/sudo-rules`](./tools/auth/sudo-rules) - Shows your root grants and their restrictions.
 
 **docker**
 - [`docker/containers`](./tools/docker/containers) - Lists Docker containers with image, state, status and ports, read straight from the Engine API socket.
-- [`docker/manage`](./tools/docker/manage) - Container lifecycle: start, stop, restart, kill, pause, unpause, remove - what services/manage is for systemd units.
-- [`docker/logs`](./tools/docker/logs) - Reads one container's logs - the shape logs/journal-control has for systemd units.
+- [`docker/manage`](./tools/docker/manage) - Starts, stops, restarts, pauses, unpauses, kills, or removes a container.
+- [`docker/logs`](./tools/docker/logs) - Reads recent logs from one container.
 - [`docker/exec`](./tools/docker/exec) - Runs one command inside a running container and returns its stdout, stderr and exit code.
 - [`docker/images`](./tools/docker/images) - Lists Docker images with tags, size and creation time. Read-only by construction: no pull, no build, no remove.
 - [`docker/volumes`](./tools/docker/volumes) - Lists Docker volumes with driver, mountpoint and the containers currently mounting each.
@@ -152,7 +183,7 @@ Every resource, tool, and resource template, grouped exactly as the sidebar grou
 ### Resource templates, by group
 
 **files**
-- [`file:///{path}`](./resource-templates/File Reader) - Reads any file on the system.
+- [`file:///{path}`](./resource-templates/File Reader) - Reads a file the caller can access.
 
 **devices**
 - [`devices://{type}`](./resource-templates/Hardware Devices) - Hardware device metadata.
@@ -164,7 +195,7 @@ Every resource, tool, and resource template, grouped exactly as the sidebar grou
 - [`service://{name}/status`](./resource-templates/Service Status) - Exposes DBus service properties (ActiveState, LoadState, SubState).
 
 **disks**
-- [`disks://{name}/stats`](./resource-templates/Disk I-O Statistics) - Real-time I/O statistics for a specific block device (e.
+- [`disks://{name}/stats`](./resource-templates/Disk I-O Statistics) - Reports I/O counters for a block device.
 
 **processes**
 - [`process://{pid}/{target}`](./resource-templates/Process Introspection) - Reads process metadata from procfs.

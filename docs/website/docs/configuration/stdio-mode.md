@@ -4,7 +4,7 @@ sidebar_position: 5
 
 # Stdio mode (`mcpd stdio`)
 
-Use stdio when your MCP client can start a process on the Linux machine you want to inspect. The client sends JSON-RPC over that process's stdin and reads replies from stdout. Stdio opens no listening port and requires no MCP token or TLS certificate. Logs go to stderr.
+Use stdio when the client can start `mcpd` on the Linux machine you want to inspect. The client writes requests to the process and reads its replies. No listening port, MCP token, or TLS certificate is needed. Logs go to stderr.
 
 ```text
 mcpd stdio [--user NAME] [--config-dir DIR]
@@ -27,7 +27,7 @@ claude mcp add web1 -- ssh admin@web1 mcpd stdio
 claude mcp add app -- docker exec -i app mcpd stdio --user app
 ```
 
-In Kubernetes, use `kubectl exec -i pod -- mcpd stdio --user app` if the process starts as root and the pod has an `app` account. Keep stdin open with `-i` and omit `-t` so the client can exchange JSON-RPC messages without a terminal.
+In Kubernetes, use `kubectl exec -i pod -- mcpd stdio --user app` if the process starts as root and the pod has an `app` account. Use `-i` to keep stdin open. Skip `-t` so the client can exchange JSON-RPC messages without a terminal.
 
 For Claude Desktop and other clients that use an `mcpServers` JSON object, the SSH example looks like this.
 
@@ -65,7 +65,7 @@ If the process starts as root, pass `--user NAME` with an existing non-root acco
 started as root: pass --user NAME (an unprivileged account) - mcpd stdio never runs tools as root
 ```
 
-Stdio refuses requests for `privileged: true` and does not load `mcp-sudo.yaml`. That also means the network rules in that file do not apply to `network/curl` over stdio. The worker's network environment determines what it can reach.
+Stdio refuses requests for `privileged: true` and does not load `mcp-sudo.yaml`. The worker uses the network access of its environment. Network limits from `mcp-sudo.yaml` apply only in daemon mode.
 
 ## Configuration
 
