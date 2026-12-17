@@ -1,5 +1,6 @@
 {
   "label": "Tools",
+  "description": "48 tools in 16 groups",
   "position": 2,
   "link": {
     "type": "doc",
