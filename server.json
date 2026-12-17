@@ -8,8 +8,26 @@
     "source": "github"
   },
   "websiteUrl": "https://nucleusv.github.io/linux-mcp-daemon/",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://{host}:9091/mcp",
+      "variables": {
+        "host": {
+          "description": "Hostname or IP address of your own mcpd server",
+          "isRequired": true
+        }
+      },
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer <token> printed by `linuxctl create mcpd user`",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    },
     {
       "type": "sse",
       "url": "https://{host}:9091/sse",

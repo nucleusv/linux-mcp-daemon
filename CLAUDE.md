@@ -3,12 +3,12 @@
 Agent context for `linux-mcp-daemon`. Full detail lives in [ARCHITECTURE.md](ARCHITECTURE.md) (tool/resource notes, known gotchas) and [GUIDELINES.md](GUIDELINES.md) (naming, code structure, checklists) — read those before non-trivial changes. This file is the condensed, always-loaded version.
 
 ## What this is
-Go daemon bridging AI agents to a Linux host via MCP (HTTP/SSE + JSON-RPC, port 9091 — changed from the default 9090 to avoid colliding with a sibling deployment; see `configs/daemon.yaml`). Zero-dependency, kernel-first: parse `/proc`, `/sys`, DBus natively instead of wrapping CLI tools, unless a native implementation is impractical (see ARCHITECTURE.md for documented exceptions like `smartctl`, `traceroute`).
+`mcpd` gives MCP clients access to Linux tools and resources. The daemon serves Streamable HTTP at `/mcp` and legacy SSE at `/sse` with POSTs to `/message`. It uses HTTPS on port 9091 by default. Clients can also start `mcpd stdio`.
 
-This is a **Linux-only** binary (raw `syscall.Utsname`, `syscall.Sysinfo_t`, etc.) — `go build ./...` will fail natively on macOS. Verify with `GOOS=linux go build ./...` instead.
+Build the daemon for Linux with `GOOS=linux go build ./...`. The `linuxctl` client also runs on macOS and uses legacy SSE for network calls.
 
 ## Architecture
-- `cmd/mcpd/main.go` is dual-mode: `mcpd worker <tool> <json-args>` executes one tool and exits; default mode runs the master HTTP/SSE daemon.
+- `cmd/mcpd/main.go` is dual-mode: `mcpd worker <tool> <json-args>` executes one tool and exits; default mode runs the network daemon with Streamable HTTP and SSE.
 - `internal/worker/spawner.go` re-execs the binary in worker mode with `syscall.Credential{Uid: targetUID}` — this is the actual privilege isolation. **The master daemon loop must never read `/proc`/`/sys` or exec external binaries directly.**
 - `internal/rpc/tools.go` / `resources.go` — JSON-RPC schema registry (what `tools/list` returns).
 - `internal/config/sudo.go` + `configs/mcp-sudo.yaml` — per-user, per-tool root authorization.
@@ -36,6 +36,8 @@ Every idea or task from the owner becomes a ticket `backlog/<status>/FR-NNN-name
 ## Operating mcpd - use the project's own commands
 Before giving any ops instruction (install, users, tokens, grants, TLS, reload), use what already exists - never a `journalctl | grep` / hand-edited-YAML workaround:
 - mcpd itself: `mcpd [--config-dir DIR]` (default `configs/` relative to the working dir; systemd unit: `WorkingDirectory=/etc/mcpd`), `mcpd --version`, `mcpd worker <tool> <json>` (internal - spawned per call, never run by hand), `mcpd stdio [--user NAME] [--config-dir DIR]` (MCP over stdin/stdout for local, `ssh host mcpd stdio` or `docker exec -i` clients; runs as the caller, never root - `privileged` refused, mcp-sudo.yaml unused; see `docs/website/docs/configuration/stdio-mode.md`). Configs: `daemon.yaml` (listen, TLS, `server.sse_keepalive_seconds`, logging, `worker.containerized`), `users.yaml`, `mcp-sudo.yaml`; live reload via the `daemon/reload-config` tool. It logs its version, listen address and TLS fingerprint at startup.
+- Network clients: use HTTPS with a bearer token. For Codex, set the full `/mcp` URL and the `Authorization` header in `config.toml`. For legacy SSE clients, use `/sse`. See the [client setup guide](docs/website/docs/ai-agent-configuration.md).
+- Crontabs: `linuxctl explain crontabs` lists the commands. Use `get crontabs` for your own crontab, `describe crontabs <user>` for metadata and text, and `edit crontabs [user]` or `update crontabs [user] --content <text>` to write. Other accounts require the matching view or edit grant.
 - Users & grants: `linuxctl create|delete|update mcpd user <name> [--grant TOOL,...] [--set-token V] [--config-path DIR]`, `linuxctl list mcpd users`, `linuxctl describe mcpd user <name>` - they edit `users.yaml`/`mcp-sudo.yaml` atomically and reload the daemon.
 - Config by hand: `linuxctl edit mcpd config sudo|users|daemon` (validates, then reloads); apply: `linuxctl reload daemon`.
 - TLS: `linuxctl describe mcpd tls --config-path DIR` prints the fingerprint and a ready `export MCP_SERVER=… MCP_TLS_FINGERPRINT=…` line. As root on the mcpd host no fingerprint is needed - linuxctl trusts the cert file directly.
@@ -52,7 +54,7 @@ Before giving any ops instruction (install, users, tokens, grants, TLS, reload),
 1. Every fix tested and redeployed to local k8s, VPS systemd (9091) and VPS Docker (9092).
 2. Docs current for everything since the last tag (`git log <last-tag>..HEAD`): tool pages with live output, `configuration/*`, `linuxctl/*`, man pages, README, ARCHITECTURE.md; `bash scripts/check_docs.sh` and `bash scripts/check_readmes.sh` pass.
 3. Version bumped everywhere it's written by hand: install commands in `docs/website/docs/installation.md`, `"version"` in `server.json`. Release notes written twice: `docs/release-notes/vX.Y.Z.md` (becomes the GitHub release text) and a new `## X.Y.Z` section at the top of `docs/website/docs/release-notes.md` (the docs site's Release Notes page).
-4. Push to main; verify https://nucleusv.github.io/linux-mcp-daemon/next/ live.
+4. Push the checked release commit to main and verify the [Next site](https://nucleusv.github.io/linux-mcp-daemon/next/). Confirm that the comparison with the previous tag contains only the intended changes.
 5. Tag `vX.Y.Z` and push the tag (release.yml: GoReleaser binaries, .deb/.rpm, GHCR image). Verify the release assets, the docs root, `/vX.Y.Z/` and `versions.json`.
 6. Publish to the official MCP Registry: `mcp-publisher publish` from the repo root (log in first with `mcp-publisher login github` if the token expired - the owner confirms the device code). Verify: `curl "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.nucleusv/linux-mcp-daemon"` shows the new version, status active. Glama, PulseMCP and others pick it up from the registry/repo.
 

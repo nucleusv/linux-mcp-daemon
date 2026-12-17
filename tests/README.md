@@ -48,3 +48,13 @@ You can optionally override environment variables:
 ```bash
 DAEMON_URL="http://localhost:9091" TOKEN="my-test-token-123" ./test_mcp.sh
 ```
+
+### `test_free.py`
+
+Run `python3 tests/test_free.py` with Python 3, `MCP_SERVER`, `MCP_TOKEN` and the usual TLS settings for linuxctl. Set `LINUXCTL` to override the binary path. The test checks each response independently so concurrent activity between calls does not affect the result.
+
+For the full disk regression check, set `EXPECTED_RESERVED_BYTES` to the difference between all free and user-available bytes on the target filesystem. On Linux run the following in the same mount namespace as the worker and use the resulting value on the client.
+
+```sh
+stat -f -c '%f %a %S' / | awk '{printf "%.0f\n", ($1 - $2) * $3}'
+```

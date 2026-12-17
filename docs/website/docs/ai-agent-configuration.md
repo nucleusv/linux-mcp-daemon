@@ -10,7 +10,7 @@ Choose a connection based on where your MCP client runs and which transports it 
 |---|---|---|
 | HTTPS with SSE | Connect to a running daemon from a client that supports the existing MCP SSE transport. | Set the URL to `https://<host>:9091/sse` and send `Authorization: Bearer <token>`. |
 | [Stdio](./configuration/stdio-mode) | Let the client start `mcpd` on the Linux host, through SSH, or inside a container. | Configure a command such as `mcpd stdio` or `ssh host mcpd stdio`. Stdio uses the Linux account and needs no MCP token. |
-| Streamable HTTP (development builds) | Connect directly from a Streamable HTTP client, such as Codex. | Set the URL to `https://<host>:9091/mcp` and send `Authorization: Bearer <token>`. |
+| Streamable HTTP | Connect directly from a Streamable HTTP client, such as Codex. | Set the URL to `https://<host>:9091/mcp` and send `Authorization: Bearer <token>`. |
 
 Create a token for each network client’s MCP user with `linuxctl create mcpd user`. See [Installation](./installation) for setup steps.
 
@@ -57,7 +57,7 @@ claude mcp add --transport sse linux-my-host https://my-host:9091/sse \
 
 ## Streamable HTTP
 
-Use `/mcp` on builds that include Streamable HTTP. This endpoint uses the same TLS settings, bearer tokens, and tool permissions as the existing SSE endpoint. Keep using `/sse` for clients configured for the older transport.
+Use `/mcp` with mcpd 0.6.0 or later. This endpoint uses the same TLS settings, bearer tokens, and tool permissions as the existing SSE endpoint. Keep using `/sse` for clients configured for the older transport.
 
 For Codex, set the full URL and the bearer token in your local `~/.codex/config.toml`. Replace `<mcpd-token>` with a token issued by mcpd for this client.
 

@@ -272,6 +272,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/sse", handleSSE)
 	mux.HandleFunc("/message", handleMessage)
+	mux.HandleFunc("/mcp", handleStreamableHTTP)
 
 	handler := loggingMiddleware(mux)
 

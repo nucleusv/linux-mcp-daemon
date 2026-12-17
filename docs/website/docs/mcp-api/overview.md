@@ -20,13 +20,13 @@ To see what the server offers, use `tools/list`, `resources/list`, and `resource
 
 ## Calling the API directly with curl
 
-Use the endpoint that your server provides. Builds with Streamable HTTP accept JSON-RPC POSTs at `/mcp` and return the result on the same request, as JSON or SSE. With legacy SSE, open `/sse` first and send requests to the endpoint it returns. Current `linuxctl` and the raw examples on the tool and resource pages use legacy SSE.
+Use the endpoint that your server provides. mcpd 0.6.0 and later accept JSON-RPC POSTs at `/mcp` and return the result on the same request, as JSON or SSE. With legacy SSE, open `/sse` first and send requests to the endpoint it returns. Current `linuxctl` and the raw examples on the tool and resource pages use legacy SSE.
 
 For either transport, have the mcpd bearer token and a certificate the client trusts. The commands below use `--cacert mcpd.crt` for a generated self-signed certificate. See [AI Agent Configuration](../ai-agent-configuration) for other certificate setups.
 
 ### Streamable HTTP
 
-On a build with `/mcp`, send `initialize` first and note the `protocolVersion` in the response. Set `MCP_TOKEN` to your token before running these curl examples.
+On mcpd 0.6.0 or later, send `initialize` first and note the `protocolVersion` in the response. Set `MCP_TOKEN` to your token before running these curl examples.
 
 ```bash
 curl --cacert mcpd.crt https://localhost:9091/mcp \

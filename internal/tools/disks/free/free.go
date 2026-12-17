@@ -32,6 +32,10 @@ func Free(argsJSON []byte) (string, error) {
 		return "", fmt.Errorf("failed to get disk space for path %s: %v", args.Path, err)
 	}
 
+	return renderFree(args, stat)
+}
+
+func renderFree(args GetFreeArgs, stat syscall.Statfs_t) (string, error) {
 	if args.Inodes {
 		totalInodes := stat.Files
 		freeInodes := stat.Ffree
@@ -47,14 +51,14 @@ func Free(argsJSON []byte) (string, error) {
 		return result, nil
 	}
 
-	// Calculate sizes in bytes
+	// Like df, exclude reserved free blocks from both used and available.
 	totalBytes := stat.Blocks * uint64(stat.Bsize)
 	freeBytes := stat.Bavail * uint64(stat.Bsize)
-	usedBytes := totalBytes - freeBytes
+	usedBytes := (stat.Blocks - stat.Bfree) * uint64(stat.Bsize)
 
 	usePercent := float64(0)
-	if totalBytes > 0 {
-		usePercent = float64(usedBytes) / float64(totalBytes) * 100
+	if usable := usedBytes + freeBytes; usable > 0 {
+		usePercent = float64(usedBytes) / float64(usable) * 100
 	}
 
 	if args.OutputFormat == "json" || args.OutputFormat == "yaml" || args.OutputFormat == "table" || args.OutputFormat == "wide" {

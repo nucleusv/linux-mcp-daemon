@@ -237,8 +237,7 @@ func (h *RPCHandler) HandleResourcesRead(session *Session, req JSONRPCRequest, r
 		if strings.HasPrefix(params.URI, "devices://") || strings.HasPrefix(params.URI, "kernel://") {
 			if !sudoCfg.CanReadResourceAsRoot(session.User, params.URI, "*") {
 				resp.Error = map[string]interface{}{"code": -32603, "message": fmt.Sprintf("resource %s is strictly accessible only in privileged mode", params.URI)}
-				data, _ := json.Marshal(resp)
-				session.Event <- string(data)
+
 				return
 			}
 		}
@@ -254,8 +253,7 @@ func (h *RPCHandler) HandleResourcesRead(session *Session, req JSONRPCRequest, r
 					},
 				},
 			}
-			data, _ := json.Marshal(resp)
-			session.Event <- string(data)
+
 			return
 		}
 

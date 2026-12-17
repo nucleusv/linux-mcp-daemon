@@ -123,6 +123,11 @@ func main() {
 		return
 	}
 
+	if err := validateCrontabCommand(rawArgs); err != nil {
+		fmt.Fprintln(os.Stderr, "Error:", err)
+		os.Exit(1)
+	}
+
 	// 1. Get auth token
 	authToken := *token
 	if authToken == "" {
@@ -260,8 +265,11 @@ func main() {
 	// "edit crontabs [user]": read, $EDITOR, write back only if unchanged
 	// meanwhile - built from the same tool, so it lives on the client.
 	if verb == "edit" && group == "crontabs" && groupExists(reg, "crontabs") {
-		editCrontab(authToken, positional, flagArgs)
-		os.Exit(0)
+		if err := editCrontab(authToken, positional, flagArgs); err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		return
 	}
 
 	action, err := Resolve(reg, verb, group, positional)
@@ -284,12 +292,18 @@ func main() {
 		if len(remaining) > 0 {
 			fmt.Fprintf(os.Stderr, "Warning: %d extra argument(s) ignored: %s\n", len(remaining), strings.Join(remaining, " "))
 		}
+		if action.Tool.Name == "cron/manage" && verb == "update" && toolArgs["content"] == nil {
+			fmt.Fprintln(os.Stderr, "Error: update crontabs requires --content (use edit crontabs to edit interactively)")
+			os.Exit(1)
+		}
 		respRPC := callMethod(authToken, nextID(), "tools/call", map[string]interface{}{
 			"name":      action.Tool.Name,
 			"arguments": toolArgs,
 		})
-		if action.Tool.Name == "cron/manage" && outputFormat == "" {
-			renderRawText(respRPC) // the crontab exactly as it is: no added newline
+		if action.Tool.Name == "cron/manage" && (outputFormat == "" || outputFormat == "text") {
+			ownRead := verb == "get" && toolArgs["user"] == nil && toolArgs["privileged"] != true && toolArgs["content"] == nil
+			format := toolArgs["output_format"]
+			renderRawText(respRPC, ownRead && (format == nil || format == "text"))
 			return
 		}
 		renderResponse(respRPC, outputFormat, "content")
@@ -460,6 +474,10 @@ func runExplain(reg Registry, args []string) {
 			continue
 		}
 		switch {
+		case t.Name == "cron/manage" && group == "crontabs":
+			line("get crontabs [user]", "tool", t.Name, "Read a crontab. Use --privileged true without a user to list accounts.")
+			line("update crontabs [user] --content <text>", "tool", t.Name, "Replace a crontab. Pass --if_match to check for intervening changes.")
+			line("edit crontabs [user]", "client", t.Name, "Open a crontab in your editor and save if it has not changed.")
 		case isMutationOnly(t):
 			line("<action> "+group, "tool", t.Name, t.Description)
 		case t.LinuxctlVerb == "get" || t.LinuxctlVerb == "":
@@ -481,7 +499,9 @@ func runExplain(reg Registry, args []string) {
 	for _, tpl := range reg.Templates {
 		if tpl.Group == group {
 			kw := tpl.LinuxctlVerb
-			if kw == "" {
+			if tpl.URITemplate == crontabTemplate {
+				kw = "<user>"
+			} else if kw == "" {
 				kw = "<name>"
 			}
 			line("describe "+group+" "+kw, "template", tpl.URITemplate, tpl.Description)

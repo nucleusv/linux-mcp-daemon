@@ -28,6 +28,10 @@ func Usage(argsJSON []byte) (string, error) {
 		return "", fmt.Errorf("failed to read /proc/meminfo: %v", err)
 	}
 
+	return renderUsage(args, content)
+}
+
+func renderUsage(args GetUsageArgs, content []byte) (string, error) {
 	if args.Detailed && (args.OutputFormat == "" || args.OutputFormat == "text") {
 		return string(content), nil
 	}
@@ -47,13 +51,17 @@ func Usage(argsJSON []byte) (string, error) {
 	// Calculate standard "free" metrics
 	total := mem["MemTotal"]
 	free := mem["MemFree"]
-	available := mem["MemAvailable"]
+	available, hasAvailable := mem["MemAvailable"]
 	buffers := mem["Buffers"]
 	cached := mem["Cached"]
 	sReclaimable := mem["SReclaimable"]
 
 	buffCache := buffers + cached + sReclaimable
-	used := total - free - buffCache
+	// Older kernels lack MemAvailable. Keep the former estimate in that case.
+	if !hasAvailable || available > total {
+		available = min(total, free+buffCache)
+	}
+	used := total - available
 
 	swapTotal, swapFree := mem["SwapTotal"], mem["SwapFree"]
 	swapUsed := swapTotal - swapFree
