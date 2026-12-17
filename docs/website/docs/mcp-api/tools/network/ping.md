@@ -1,6 +1,6 @@
 # Ping
 
-**Tool Name**: `ping`
+**Tool Name**: `network/ping`
 
 Check whether the worker can open a TCP connection to a host and port. The tool opens one connection and closes it.
 

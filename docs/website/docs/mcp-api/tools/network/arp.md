@@ -1,6 +1,6 @@
 # Arp
 
-**Tool Name**: `arp`
+**Tool Name**: `network/arp`
 
 Look up IPv4 addresses and MAC addresses in the kernel's ARP cache. It reads `/proc/net/arp` in the daemon's network namespace.
 

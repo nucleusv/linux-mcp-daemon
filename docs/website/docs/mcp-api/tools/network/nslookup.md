@@ -1,6 +1,6 @@
 # Nslookup
 
-**Tool Name**: `nslookup`
+**Tool Name**: `network/nslookup`
 
 Look up DNS records through the host resolver. It uses `/etc/resolv.conf`, and the resolver may return a cached answer.
 

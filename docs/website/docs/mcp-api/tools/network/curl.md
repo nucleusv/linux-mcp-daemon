@@ -1,6 +1,6 @@
 # Curl
 
-**Tool Name**: `curl`
+**Tool Name**: `network/curl`
 
 Send one HTTP or HTTPS request from the worker. It returns the response status, headers, and body.
 
