@@ -18,7 +18,7 @@ function HomepageHeader() {
         <div className={styles.buttons}>
           <Link
             className={clsx('button button--lg', styles.cta)}
-            to="/intro">
+            to="/introduction">
             Read the Documentation
           </Link>
         </div>

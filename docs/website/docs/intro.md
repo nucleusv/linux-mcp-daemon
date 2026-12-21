@@ -1,4 +1,6 @@
 ---
+title: Introduction
+slug: /introduction
 sidebar_position: 1
 ---
 

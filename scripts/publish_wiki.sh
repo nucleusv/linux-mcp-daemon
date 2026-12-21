@@ -83,7 +83,7 @@ The docs site is built from [`docs/website`](https://github.com/nucleusv/linux-m
 
 ## Quick links
 
-- [Introduction](https://nucleusv.github.io/linux-mcp-daemon/intro/)
+- [Introduction](https://nucleusv.github.io/linux-mcp-daemon/introduction/)
 - [Architecture: ephemeral workers](https://nucleusv.github.io/linux-mcp-daemon/architecture/ephemeral-workers/)
 - [AI agent configuration](https://nucleusv.github.io/linux-mcp-daemon/ai-agent-configuration/)
 - Configuration: [daemon](https://nucleusv.github.io/linux-mcp-daemon/configuration/daemon/) · [mcp-sudo](https://nucleusv.github.io/linux-mcp-daemon/configuration/mcp-sudo/)
