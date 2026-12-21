@@ -2,9 +2,9 @@
 sidebar_position: 1
 ---
 
-# Introduction
-
 <p align="center"><img src={require('@site/static/img/mcpd-badge.png').default} alt="mcpd: a penguin in sunglasses" width="240" /></p>
+
+# Introduction
 
 `mcpd` runs on the Linux machine you want to inspect. A client such as Codex or `linuxctl` connects to it and calls tools. For example, `memory/usage` reports how much memory the host is using, and `services/list` shows systemd services and their states.
 
