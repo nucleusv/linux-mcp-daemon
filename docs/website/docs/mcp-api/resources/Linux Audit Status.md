@@ -31,6 +31,6 @@ If MCPd reports `auditctl not found`, install the package in the environment whe
 
 Retry `linuxctl get security audit-status` after installation. If the error says access is denied, check the resource grant and the worker's access to the kernel audit interface.
 
-Use `services/list` to check the `auditd` systemd unit and [`security://audit/rules`](./Linux Audit Rules) to list rules loaded into the kernel. On a host that writes audit logs, `ausearch` searches records already written to disk. [Ubuntu auditd guide](https://ubuntu.com/os/docs/latest/how-to/system-management/system-services/auditd/)
+Use `services/list` to check the `auditd` systemd unit and [`security://audit/rules`](./Linux%20Audit%20Rules.md) to list rules loaded into the kernel. On a host that writes audit logs, `ausearch` searches records already written to disk. [Ubuntu auditd guide](https://ubuntu.com/os/docs/latest/how-to/system-management/system-services/auditd/)
 
 To read the resource over MCP, call `resources/read` with `{"uri":"security://audit/status"}`.

@@ -82,31 +82,31 @@ Look up the 63 tools, 17 fixed resources and 14 resource templates in this refer
 ### Resources, by group
 
 **system**
-- [`os://uname`](./resources/OS Uname) - Reports kernel and node information.
-- [`os://release`](./resources/OS Release) - Reports the distribution and version from `/etc/os-release`.
-- [`system://hostname`](./resources/System Hostname) - Reports the system hostname.
-- [`system://time-sync`](./resources/Time Synchronization) - Shows clock synchronization and measurements from chrony or systemd-timesyncd.
-- [`system://reboot-required`](./resources/System Reboot Required) - Checks the distribution’s reboot marker.
-- [`system://pressure`](./resources/System Pressure) - Reports current kernel pressure stall metrics.
-- [`system://timezone`](./resources/System Timezone) - Reports the configured IANA time zone.
-- [`system://locale`](./resources/System Locale) - Configured locale settings (LANG, LC_*).
+- [`os://uname`](./resources/OS%20Uname.md) - Reports kernel and node information.
+- [`os://release`](./resources/OS%20Release.md) - Reports the distribution and version from `/etc/os-release`.
+- [`system://hostname`](./resources/System%20Hostname.md) - Reports the system hostname.
+- [`system://time-sync`](./resources/Time%20Synchronization.md) - Shows clock synchronization and measurements from chrony or systemd-timesyncd.
+- [`system://reboot-required`](./resources/System%20Reboot%20Required.md) - Checks the distribution’s reboot marker.
+- [`system://pressure`](./resources/System%20Pressure.md) - Reports current kernel pressure stall metrics.
+- [`system://timezone`](./resources/System%20Timezone.md) - Reports the configured IANA time zone.
+- [`system://locale`](./resources/System%20Locale.md) - Configured locale settings (LANG, LC_*).
 
 **network**
-- [`network://interfaces`](./resources/Network Interfaces) - Network interfaces, assigned IP addresses, and detailed RX/TX traffic statistics for all interfaces.
-- [`network://routes`](./resources/Network Routes) - IPv4 Routing Table (/proc/net/route).
+- [`network://interfaces`](./resources/Network%20Interfaces.md) - Network interfaces, assigned IP addresses, and detailed RX/TX traffic statistics for all interfaces.
+- [`network://routes`](./resources/Network%20Routes.md) - IPv4 Routing Table (/proc/net/route).
 
 **devices**
-- [`devices://usb`](./resources/USB Devices) - Connected USB devices (lsusb equivalent).
-- [`devices://pci`](./resources/PCI Devices) - Connected PCI devices (lspci equivalent).
-- [`devices://dmi`](./resources/DMI Hardware Info) - Desktop Management Interface info (lshw/hwinfo equivalent).
+- [`devices://usb`](./resources/USB%20Devices.md) - Connected USB devices (lsusb equivalent).
+- [`devices://pci`](./resources/PCI%20Devices.md) - Connected PCI devices (lspci equivalent).
+- [`devices://dmi`](./resources/DMI%20Hardware%20Info.md) - Desktop Management Interface info (lshw/hwinfo equivalent).
 
 **kernel**
-- [`kernel://modules`](./resources/Kernel Modules) - Loaded kernel drivers (lsmod equivalent).
+- [`kernel://modules`](./resources/Kernel%20Modules.md) - Loaded kernel drivers (lsmod equivalent).
 
 **security**
-- [`security://lsm`](./resources/Linux Security Modules) - Reports visible AppArmor profiles and SELinux enforcement.
-- [`security://audit/status`](./resources/Linux Audit Status) - Reports kernel audit state, backlog and lost records.
-- [`security://audit/rules`](./resources/Linux Audit Rules) - Lists active kernel audit rules in order.
+- [`security://lsm`](./resources/Linux%20Security%20Modules.md) - Reports visible AppArmor profiles and SELinux enforcement.
+- [`security://audit/status`](./resources/Linux%20Audit%20Status.md) - Reports kernel audit state, backlog and lost records.
+- [`security://audit/rules`](./resources/Linux%20Audit%20Rules.md) - Lists active kernel audit rules in order.
 
 ### Tools, by group
 
@@ -208,29 +208,29 @@ Look up the 63 tools, 17 fixed resources and 14 resource templates in this refer
 ### Resource templates, by group
 
 **files**
-- [`file:///{path}`](./resource-templates/File Reader) - Reads a file the caller can access.
+- [`file:///{path}`](./resource-templates/File%20Reader.md) - Reads a file the caller can access.
 
 **devices**
-- [`devices://{type}`](./resource-templates/Hardware Devices) - Hardware device metadata.
+- [`devices://{type}`](./resource-templates/Hardware%20Devices.md) - Hardware device metadata.
 
 **network**
-- [`network://interfaces/{name}`](./resource-templates/Network Interface Detail) - Detailed properties and RX/TX traffic statistics of a specific network interface.
+- [`network://interfaces/{name}`](./resource-templates/Network%20Interface%20Detail.md) - Detailed properties and RX/TX traffic statistics of a specific network interface.
 
 **system**
-- [`service://{name}/status`](./resource-templates/Service Status) - Exposes DBus service properties (ActiveState, LoadState, SubState).
+- [`service://{name}/status`](./resource-templates/Service%20Status.md) - Exposes DBus service properties (ActiveState, LoadState, SubState).
 
 **disks**
-- [`disks://{name}/stats`](./resource-templates/Disk I-O Statistics) - Reports I/O counters for a block device.
+- [`disks://{name}/stats`](./resource-templates/Disk%20I-O%20Statistics.md) - Reports I/O counters for a block device.
 
 **processes**
-- [`process://{pid}/{target}`](./resource-templates/Process Introspection) - Reads process metadata from procfs.
-- [`process://{pid}/fd-usage`](./resource-templates/Process File Descriptor Usage) - Counts a process’s open descriptors and reports its NOFILE limits.
-- [`process://{pid}/env/{name}`](./resource-templates/Process Environment Variable) - Reads one exact variable from a process’s initial environment.
-- [`process://{pid}/env-names`](./resource-templates/Process Environment Names) - Lists the variable names in a process’s initial environment.
+- [`process://{pid}/{target}`](./resource-templates/Process%20Introspection.md) - Reads process metadata from procfs.
+- [`process://{pid}/fd-usage`](./resource-templates/Process%20File%20Descriptor%20Usage.md) - Counts a process’s open descriptors and reports its NOFILE limits.
+- [`process://{pid}/env/{name}`](./resource-templates/Process%20Environment%20Variable.md) - Reads one exact variable from a process’s initial environment.
+- [`process://{pid}/env-names`](./resource-templates/Process%20Environment%20Names.md) - Lists the variable names in a process’s initial environment.
 
 **docker**
-- [`docker-container://{name}/{view}`](./resource-templates/Docker Container Introspection) - One Docker container's own view of itself (status, inspect, stats, top).
-- [`docker-image://{name}/inspect`](./resource-templates/Docker Image Inspect) - Full configuration of one Docker image (layers, env, entrypoint, labels, digests).
-- [`docker-volume://{name}/inspect`](./resource-templates/Docker Volume Inspect) - Driver, mountpoint, options and labels of one Docker volume.
+- [`docker-container://{name}/{view}`](./resource-templates/Docker%20Container%20Introspection.md) - One Docker container's own view of itself (status, inspect, stats, top).
+- [`docker-image://{name}/inspect`](./resource-templates/Docker%20Image%20Inspect.md) - Full configuration of one Docker image (layers, env, entrypoint, labels, digests).
+- [`docker-volume://{name}/inspect`](./resource-templates/Docker%20Volume%20Inspect.md) - Driver, mountpoint, options and labels of one Docker volume.
 - [`crontab://{user}/{view}`](./resource-templates/Crontab) - A user's crontab as raw text or metadata (read-only; the same rules as `cron/manage`).
-- [`docker-network://{name}/inspect`](./resource-templates/Docker Network Inspect) - IPAM, options, labels and every attached container's address and MAC for one Docker network. Prefixed on purpose: `network://` is the host's own networking.
+- [`docker-network://{name}/inspect`](./resource-templates/Docker%20Network%20Inspect.md) - IPAM, options, labels and every attached container's address and MAC for one Docker network. Prefixed on purpose: `network://` is the host's own networking.
