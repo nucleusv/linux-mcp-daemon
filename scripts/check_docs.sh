@@ -81,9 +81,18 @@ grep -o '\[`[a-z-]*/[a-z-]*`\](\./tools/' "$OV" | grep -o '`[^`]*`' | tr -d '`' 
 grep -o '\[`[^`]*`\](\./resources/' "$OV" | grep -o '`[^`]*`' | tr -d '`' | sort -u > "$tmp/ov_res"
 grep -o '\[`[^`]*`\](\./resource-templates/' "$OV" | grep -o '`[^`]*`' | tr -d '`' | sort -u > "$tmp/ov_tpl"
 
-# Every overview link must point at a page that exists.
+# Every overview link must point at a page that exists. Docusaurus links can
+# name the Markdown file explicitly and encode spaces in its name.
 grep -o '](\./\(tools\|resources\|resource-templates\)/[^)]*)' "$OV" | sed -E 's/^\]\(\.\/(.*)\)$/\1/' | sort -u \
-    | while IFS= read -r link; do [ -f "$DOCS/$link.md" ] || echo "$link"; done > "$tmp/x"
+    | while IFS= read -r link; do
+        path="${link%%#*}"
+        path="${path//%20/ }"
+        case "$path" in
+            *.md|*.mdx) ;;
+            *) path="$path.md" ;;
+        esac
+        [ -f "$DOCS/$path" ] || echo "$link"
+    done > "$tmp/x"
 report "overview links to pages that don't exist" "$tmp/x"
 
 # ---------------------------------------------------------- mcp-sudo.yaml
