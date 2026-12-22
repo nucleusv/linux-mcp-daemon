@@ -25,6 +25,34 @@ For DNS use `network/nslookup`, for TCP reachability `network/ping`, for local f
 | `max_body` | integer | no | Return at most this many bytes of the response body (default 1048576 = 1 MiB, max 10 MiB); a cut body has truncated: true |
 | `method` | string | no | HTTP method, default GET; any method is sent as given |
 | `timeout` | number | no | Whole seconds (default 10; the 30 s worker limit caps it) |
+| `timings` | boolean | no | Return a timing row for each HTTP response, including redirects. Defaults to false. |
+
+## Measure HTTP response times
+
+Pass `--timings true` to see where the request spends time. Replace the example URL with the service you want to check.
+
+```bash
+linuxctl get network curl http://127.0.0.1:8080/health --timings true -o json
+```
+
+This `timings` array came from a Linux test server that waited 60 ms before responding. Connecting took about 1 ms. The first response byte arrived after about 63 ms.
+
+```json
+[
+  {
+    "status_code": 200,
+    "dns_ms": null,
+    "connect_ms": 0.959638,
+    "tls_ms": null,
+    "first_byte_ms": 62.934612,
+    "total_ms": 63.439194
+  }
+]
+```
+
+The DNS, TCP and TLS fields are durations for those phases. A skipped phase is `null`. For example, an IP address needs no DNS lookup, plain HTTP needs no TLS, and a reused connection needs none of the three.
+
+`first_byte_ms` starts at the beginning of that request. For a redirect, `total_ms` ends when the client receives the redirect response headers. For the final response, it includes reading the body up to the tool's size limit.
 
 ## Example
 

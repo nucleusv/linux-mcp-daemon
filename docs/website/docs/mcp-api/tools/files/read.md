@@ -7,7 +7,7 @@ Read a text file at an absolute path. The result contains the selected text. For
 - To select lines, use `start_line` and `end_line`. Both are inclusive, and numbering begins at 1. With only `start_line`, the selection runs to the end. With only `end_line`, it starts at line 1.
 - To select bytes, use `offset` and `limit`. If the request includes a line selection, it takes priority. With no selection or an offset without a limit, the read is capped at 10,240 bytes and includes a warning if truncated.
 
-Each call reads its result into memory. A line longer than 64 KiB fails in line mode. An empty file returns an empty string. A starting line beyond the end returns an error.
+Plain-text reads load the result into memory. A line longer than 64 KiB can fail when selecting lines. A byte read of an empty file returns an empty string. A starting line beyond the end returns an error.
 
 For a file your Linux account cannot read, use `privileged: true` with a grant that covers the path.
 
@@ -16,11 +16,28 @@ For a file your Linux account cannot read, use `privileged: true` with a grant t
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
 | `path` | string | yes | Absolute path of the file to read |
-| `end_line` | integer | no | Last line to return (inclusive); alone it starts at line 1. Ignored if below start_line |
+| `compression` | string | no | Use line search with `plain` text or `gzip` input. |
+| `contains` | string | no | Return lines containing this literal text. |
+| `ignore_case` | boolean | no | Match `contains` without regard to case. |
+| `max_matches` | integer | no | Return the latest matching lines, from 1 to 1,000. The default is 100. |
+| `tail_lines` | integer | no | Return the last lines scanned, from 1 to 1,000. Omit `contains` and `max_matches` when using this option. |
+| `end_line` | integer | no | Last line to return, inclusive. The range starts at line 1 if `start_line` is absent. |
 | `limit` | integer | no | Number of bytes to return (no upper cap). With no selection at all, the first 10240 bytes are returned |
 | `offset` | integer | no | Byte offset to start at; ignored when start_line/end_line is given. Without limit at most 10240 bytes are returned |
 | `privileged` | boolean | no | Run as root. Needs a grant for this tool in mcp-sudo.yaml and a `paths:` entry covering the path, otherwise refused |
 | `start_line` | integer | no | First line to return (1-indexed). With or without end_line it takes precedence over offset/limit; alone it reads to the end of the file |
+
+## Search a rotated log
+
+To find the latest ten lines that contain `upstream timed out`, call `files/read` with these arguments.
+
+```json
+{"path":"/var/log/nginx/error.log.1.gz","compression":"gzip","contains":"upstream timed out","max_matches":10}
+```
+
+This mode returns a JSON object with the matching lines and their original line numbers. Use `start_line` and `end_line` to limit the search to a valid line range. Byte ranges are available in plain-text reads. Use `ignore_case: true` for a case-insensitive search. For plain text, omit `compression`. To read the last lines regardless of their content, use `tail_lines` on its own or with a compression setting.
+
+The search scans up to 8 MiB of decompressed input. If `scan_limit` is `scan_bytes`, the result covers only the beginning of the file. Check `scanned_through_line` for the last complete line examined. The default is 100 matches. Both `max_matches` and `tail_lines` accept 1 through 1,000. The tool keeps at most 1 MiB of matching text and reports how many matches it omitted.
 
 ## Example
 

@@ -101,7 +101,9 @@ mcpd logs to stderr (the systemd journal, `docker logs`, `kubectl logs`) with Go
 | `info` (default) | startup, one line per tool call (`user`, `session`, `tool`, `privileged`, `duration_ms`, `ok`, redacted `args`, `error`), config reloads, UID pins |
 | `debug` | RPC details such as method, ID and response size, and SSE sessions opening and closing |
 
-Audit lines record operations such as changes to files, services, or configuration. They are written at every log level. With `access_log: true`, mcpd also logs a line for each HTTP request.
+Audit lines record operations such as changes to files, services, or configuration. They are written at every log level. With `access_log: true`, mcpd also logs a line for each incoming HTTP request.
+
+Network tool calls, including `network/curl` requests that change data on a remote service, use the standard mcpd tool log. mcpd writes these logs independently of [Linux Audit](<../mcp-api/resources/Linux Audit Status.md>).
 
 mcpd redacts recognized sensitive fields in logged arguments and leaves out tool response bodies. Protect access to the logs and keep tokens out of request URLs. You can reload changes to the logging level, format, and access log setting.
 

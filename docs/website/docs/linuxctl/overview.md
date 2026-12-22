@@ -30,7 +30,10 @@ linuxctl completion <bash|zsh>
 ## Options
 
 - `-server URL`
-  The URL of the `mcpd` server to connect to. Defaults to the `MCP_SERVER` environment variable, or `https://localhost:9091` if that's unset.
+  The daemon's base URL or its endpoint URL. Defaults to `MCP_SERVER`, then `https://localhost:9091`.
+
+- `--transport sse|streamable-http`
+  Select the network transport. Defaults to `MCP_TRANSPORT`, then `sse`. Put the option before the command.
 
 - `-token TOKEN`
   Bearer token for authentication. If not provided via this flag, the client looks for the `MCP_TOKEN` environment variable. Not needed for the local-only `mcpd` admin group.
@@ -57,6 +60,9 @@ linuxctl completion <bash|zsh>
 - `MCP_SERVER`
   Default for `-server`. Prefer this over a shell alias like `alias linuxctl="linuxctl -server ..."` - shell completion can't see through aliases.
 
+- `MCP_TRANSPORT`
+  Default for `--transport`, including shell completion.
+
 - `MCP_TLS_FINGERPRINT` (or `-tls-fingerprint`)
   Trust the server whose certificate has this SHA-256 fingerprint - the simplest way to trust mcpd's self-signed certificate from another machine. mcpd logs it at startup; `linuxctl describe mcpd tls` shows it on the daemon's host.
 
@@ -76,6 +82,19 @@ linuxctl ping
 linuxctl get files /etc/hosts
 linuxctl get disks free /
 ```
+
+## Select a transport
+
+Legacy SSE uses `/sse` and remains the default. Choose Streamable HTTP to use `/mcp`.
+
+```bash
+linuxctl --transport sse --server https://my-host:9091/sse get memory usage
+linuxctl --transport streamable-http --server https://my-host:9091/mcp get memory usage
+```
+
+Both commands use the same bearer token and TLS settings. If you give a base URL, linuxctl appends the selected path. Streamable HTTP uses `/mcp` on mcpd 0.6.0 or later and accepts JSON or SSE responses on the POST itself. It sends each operation once. If a connection drops after submission, check the operation's result before running it again. Press `Ctrl+C` to stop waiting and request cancellation. The operation might have already run.
+
+The `linuxctl stdio` bridge uses legacy SSE. For a direct stdio connection, run [`mcpd stdio`](../configuration/stdio-mode).
 
 See [Grammar & Commands](./grammar) for the full rules, or jump straight to the [Full Command Reference](./command-reference) for real, copy-pasteable examples across every tool.
 

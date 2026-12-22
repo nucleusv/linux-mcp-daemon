@@ -2,7 +2,7 @@
 
 **Tool Name**: `network/ping`
 
-Check whether the worker can open a TCP connection to a host and port. The tool opens one connection and closes it.
+Check whether the worker can open a TCP connection to a host and port. The tool opens one connection and closes it. Existing clients can continue to use `network/ping` for TCP checks. For new clients, use [TCP Connect](tcp-connect.md) to check a port or [ICMP Ping](icmp-ping.md) to send ICMP echo requests.
 
 The port must accept TCP connections. The default port is 80. Single attempt, no loss statistics; latency includes DNS resolution.
 

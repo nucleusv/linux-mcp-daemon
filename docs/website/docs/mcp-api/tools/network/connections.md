@@ -18,6 +18,7 @@ Two things only netlink knows, which `/proc/net` doesn't carry, differ from `ss`
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
+| `pid` | integer | no | Positive owning PID. Only sockets with a visible owner matching this PID are returned. |
 | `output_format` | string | no | Use json for structured output (yaml, table and wide return the same JSON); default is text |
 | `port` | integer | no | Match sockets whose local or peer port equals this |
 | `privileged` | boolean | no | Run as root to see PIDs of other users. Needs a grant for this tool in mcp-sudo.yaml, otherwise refused |

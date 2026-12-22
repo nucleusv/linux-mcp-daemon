@@ -32,7 +32,7 @@ export default function Home() {
   return (
     <Layout
       title={siteConfig.title}
-      description="Linux MCPd - a zero-dependency Go daemon bridging AI agents to a Linux host via MCP">
+      description="Linux MCPd - a Go daemon that gives AI agents typed, permission-controlled access to a Linux host over MCP">
       <HomepageHeader />
       <main>
         <div className="container" style={{padding: '2rem 0', textAlign: 'center'}}>

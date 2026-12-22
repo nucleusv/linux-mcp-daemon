@@ -7,6 +7,50 @@ sidebar_position: 4
 
 Find a command by the type of information or operation you need. Read-only examples include output recorded on Ubuntu 24.04, with example host names and addresses. Examples that change files, permissions, kernel settings, or services are shown for reference.
 
+## Inspect processes and login sessions
+
+```bash
+linuxctl get processes fd-usage 1234
+linuxctl get processes env-names 1234
+linuxctl get processes env 1234 TZ
+linuxctl get users sessions
+```
+
+## Inspect host status
+
+```bash
+linuxctl get system pressure
+linuxctl get system reboot-required
+linuxctl get system time-sync
+linuxctl get network firewall --view rules
+linuxctl get security lsm
+linuxctl get security audit-status
+linuxctl get security audit-rules
+linuxctl get system activity --view vmstat --count 3 --interval_seconds 2
+linuxctl get network certificate example.org --port 443
+linuxctl get system packages --view upgradable
+linuxctl get disks raid
+```
+
+## Search logs and archives
+
+```bash
+linuxctl get files /var/log/nginx/error.log.1.gz --compression gzip --contains timeout
+linuxctl get files archive-read /tmp/support.tar.gz --member nginx/error.log --contains timeout
+linuxctl get logs journal --unit nginx.service --since "1 hour ago" --contains timeout --max_matches 20
+linuxctl get docker logs web --contains timeout --max_matches 20
+```
+
+## Compress and extract files
+
+These commands write new files or directories. Use destination paths that do not exist.
+
+```bash
+linuxctl create files compressed /tmp/app.log --destination /tmp/app.log.gz --operation gzip
+linuxctl create files archive /tmp/report --destination /tmp/report.tar.gz --format tar.gz
+linuxctl create files extracted /tmp/report.tar.gz --destination /tmp/unpacked
+```
+
 ## crontabs
 
 Use `get` to read, `describe` to see the contents and their hash, and `edit` or `update` to write. To create your first crontab, use the same `edit` or `update` command. Writing a crontab schedules commands under that Linux account. See [Crontab permissions and risks](../configuration/permissions-and-risks#crontabs).
@@ -700,4 +744,19 @@ $ linuxctl resource service://ssh.service/status
   "sub_state": "running",
   "fragment_path": "/usr/lib/systemd/system/ssh.service"
 }
+```
+
+## Open deleted files
+
+Run `linuxctl get files deleted-open --mount /var --limit 50` to inspect descriptors on the filesystem containing /var. See [Open deleted files](../mcp-api/tools/files/deleted-open.md) for visibility and size reporting.
+
+## LVM and diagnostics
+
+```sh
+linuxctl get lvm pvs
+linuxctl get lvm vgs
+linuxctl get lvm lvs
+linuxctl get network connections --pid 1234
+linuxctl get network nslookup localhost --timeout 3
+linuxctl get disks free / --inodes true -o json
 ```

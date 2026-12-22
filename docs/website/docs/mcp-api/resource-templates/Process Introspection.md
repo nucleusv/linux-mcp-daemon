@@ -2,7 +2,9 @@
 
 **URI Template**: `process://{pid}/{target}`
 
-Use a PID and a view to read process information from `/proc`. Choose `status` for state, memory, IDs, threads, and capabilities. Choose `cmdline` for arguments, `environ` for environment variables, `limits` for resource limits, or `open_files` for file descriptors and their targets. Find PIDs with [processes/list](../tools/processes/list.md).
+Use a PID and a view to read process information from `/proc`. Choose `status` for state, memory, IDs, threads, and capabilities. Choose `cmdline` for arguments, `environ` for environment variables, `limits` for resource limits, or `open_files` for file descriptors and their targets. Find PIDs with [processes/list](../tools/processes/list.md). These views return plain text. Command lines and environment values can contain secrets.
+
+For the open descriptor count and NOFILE limits, use [Process File Descriptor Usage](<./Process File Descriptor Usage.md>). To check a process's initial environment, list [variable names](<./Process Environment Names.md>) or read [one variable](<./Process Environment Variable.md>).
 
 ## Example
 
@@ -91,7 +93,7 @@ Response:
 ```json
 {
   "jsonrpc": "2.0",
-  "id": "46",
+  "id": "1",
   "result": {
     "contents": [
       {

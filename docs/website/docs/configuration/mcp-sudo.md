@@ -44,7 +44,7 @@ Write access under `/etc`, service management, and unrestricted sysctl writes ca
 | To limit access to | Use |
 |---|---|
 | Files and directories a tool can access as root | [`paths:`](#limiting-paths-paths) |
-| Addresses a user can reach with `network/curl` or `network/ping` | [`network:`](#restricting-network-destinations-networkcurl-networkping) |
+| Destinations for HTTP requests, TCP and ICMP probes, and TLS certificate checks | [`network:`](#restricting-network-destinations-networkcurl-networkping) |
 | Kernel parameters a user can change | [`sysctl.write_keys:`](#restricting-kernel-parameter-writes-kernelsystem-control) |
 | Containers a tool can act on | [`containers:`](#limiting-containers-containers) |
 | Types of unused Docker objects a user can remove | [`prune:`](#limiting-what-may-be-reclaimed-prune) |
@@ -86,7 +86,16 @@ A user can change the mode of a file they own when Linux permits it. To change a
 
 ## Restricting network destinations (`network/curl`, `network/ping`)
 
-These tools connect from the machine running the worker. Without a `network:` policy, a caller can ask them to reach local and private addresses, including cloud metadata addresses. Set a policy for each user and tool you want to restrict. It applies to ordinary and privileged calls. You can set this policy without granting root access.
+Set a `network:` policy to limit where `network/curl`, `network/ping`, `network/tcp-connect`, `network/icmp-ping`, and `network/certificate` can connect from the worker. The policy applies to ordinary and privileged calls. You can set it without granting root. With no applicable policy, the tools can also reach local and private addresses accessible to the worker, including cloud metadata addresses.
+
+`network/tcp-connect` and `network/icmp-ping` use their own policy when present. Otherwise, they use the user's `network/ping` policy. For `network/certificate`, mcpd uses the first policy it finds in this order.
+
+1. `network/certificate`
+2. `network/curl`
+3. `network/tcp-connect`
+4. `network/ping`
+
+`network/nslookup` uses the system resolver. `network/trace-path` runs `traceroute`. This setting covers the five tools listed above.
 
 ```yaml
 users:
@@ -299,6 +308,34 @@ users:
           allowed: true
           paths:
             - /
+        files/deleted-open:  # inspect visible descriptors across a whole filesystem
+          allowed: true
+          paths:
+            - /
+        files/compress:
+          allowed: true
+          paths:
+            - /
+        files/archive-extract:
+          allowed: true
+          paths:
+            - /
+        files/archive-create:
+          allowed: true
+          paths:
+            - /
+        files/archive-read:
+          allowed: true
+          paths:
+            - /
+        disks/raid:
+          allowed: true
+        lvm/pvs:
+          allowed: true
+        lvm/vgs:
+          allowed: true
+        lvm/lvs:
+          allowed: true
         files/find:  # search directories other users can't read
           allowed: true
           paths:
@@ -329,14 +366,16 @@ users:
           allowed: true
         memory/usage:  # root adds little: readable by any user
           allowed: true
+        network/firewall:
+          allowed: true
         network/arp:  # root adds little: readable by any user
           allowed: true
         network/connections:  # the owning process of every socket
           allowed: true
         network/curl:  # root doesn't change what it can reach - limit that with network:
           allowed: true
-          # Optional per-tool destination restrictions (network/curl and
-          # network/ping). Unlike `allowed` (root only), `network:` applies
+          # Optional per-tool destination restrictions. Unlike `allowed`
+          # (root only), `network:` applies
           # to every call of the tool. Absent = unrestricted. Example:
           # network:
           #   deny_private: true        # loopback, 10/8, 172.16/12, 192.168/16, 169.254/16, CGNAT, ULA, ...
@@ -345,6 +384,12 @@ users:
         network/nslookup:  # root adds little
           allowed: true
         network/ping:  # root doesn't change what it can reach - limit that with network:
+          allowed: true
+        network/certificate:  # falls back to network/curl, network/tcp-connect, network/ping
+          allowed: true
+        network/tcp-connect:  # uses network/ping policy when none is set here
+          allowed: true
+        network/icmp-ping:  # uses network/ping policy when none is set here
           allowed: true
         network/trace-path:  # traceroute as root
           allowed: true
@@ -394,7 +439,11 @@ users:
             - "*"
         system/os-release:  # containerized: the host's OS, not the image's
           allowed: true
+        system/activity:
+          allowed: true
         system/packages:  # containerized: the host's packages
+          allowed: true
+        users/sessions:
           allowed: true
         users/list:  # containerized: the host's users
           allowed: true
@@ -404,6 +453,18 @@ users:
         os://release:
           - "*"
         system://hostname:
+          - "*"
+        security://lsm:
+          - "*"
+        security://audit/status:
+          - "*"
+        security://audit/rules:
+          - "*"
+        system://time-sync:
+          - "*"
+        system://reboot-required:
+          - "*"
+        system://pressure:
           - "*"
         system://timezone:
           - "*"

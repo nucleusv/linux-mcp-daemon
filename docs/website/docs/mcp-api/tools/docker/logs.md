@@ -15,6 +15,16 @@ Two things about the Engine API worth knowing before reading an answer:
 - **`lines` is applied before the stream filter.** Docker tails first, then drops the stream that was turned off, so `lines: 4` with `stdout: false` returns however many of those last four lines came from stderr - not four stderr lines. Ask for a larger tail when filtering one stream.
 - **`since` and `until` take a unix timestamp**, the form Docker's own API accepts. They are declared as strings so a timestamp survives JSON without precision games; `linuxctl --since 1759005000` is coerced for you.
 
+## Search log lines
+
+```bash
+linuxctl get docker logs web --contains "upstream timed out" --max_matches 20
+```
+
+Use `contains` to search the message text for a literal string. Use `ignore_case: true` to ignore case. Use `max_matches` instead of `lines` to return up to 100 matches. The default is 20. The result includes the matching lines and streams saved by Docker. If the container uses a TTY, Docker merges its streams and the result labels them as `stdout`. Set `timestamps: true` to include a timestamp with each match.
+
+The scan requests the last 10,000 selected lines from Docker and reads up to 8 MiB of its response. When `scan_status` is `line_limit` or `byte_limit`, refine the time range to search a smaller window. For the byte limit, the search covers the beginning of that window. The result includes up to 1 MiB of matching text and reports the number of omitted matches.
+
 ## Arguments
 
 | Argument | Type | Required | Description |

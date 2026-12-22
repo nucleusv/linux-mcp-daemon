@@ -2,13 +2,21 @@
 
 **Tool Name**: `logs/journal-control`
 
-Read the systemd journal. It runs `journalctl -n LINES --no-pager`.
+Read recent entries from the systemd journal with `journalctl`. The default is 100 entries, oldest first. Set `reverse: true` to put the newest entries first. Filter by systemd `unit`, `since` and `until`, or select a boot. When both `boot` and `boot_offset` are set, `boot_offset` takes priority.
 
-Returns the last `lines` entries (default 100, the only size limit), oldest first unless `reverse`. Filter with `unit` (`sshd.service`), `since`/`until` in journalctl syntax (`1 hour ago`, `yesterday`, `2026-09-29 10:00`), `boot: true` (current boot) or `boot_offset` (-1 = previous boot; takes precedence over `boot`).
+The worker can read the entries its Linux account can access. Membership in `systemd-journal` or `adm` can broaden access. In the shipped container, set `privileged: true` with a grant and configure the worker to read the host journal.
 
-Without root an ordinary user sees only their own entries unless in the `systemd-journal` or `adm` group. Requires privileged: true in containerized deployments (needs a grant), since journalctl only exists on the host, never in this daemon's own image.
+The default output is plain text. With `output_format: json`, the recent-entries view returns one JSON object per line. Use `logs/dmesg` for kernel messages, `logs/logins` for login history, or `docker/logs` for container output.
 
-Plain text by default; `output_format: json` gives one JSON object per line (journalctl -o json), not an array. For kernel messages use `logs/dmesg`, for logins `logs/logins`, for container output `docker/logs`, for unit state `services/list`.
+## Find a message
+
+```bash
+linuxctl get logs journal --unit nginx.service --since "1 hour ago" --contains timeout --max_matches 20
+```
+
+`contains` searches the text of each journal message for a literal string. Set `ignore_case` to include differences in capitalization. Each matching entry includes its message, journal cursor and timestamp in microseconds since the Unix epoch. The default is 20 matches. Use `max_matches` (1–100) in place of `lines` for this search.
+
+The search starts at the most recent entry in the selected unit and time range. It returns matches in chronological order unless you set `reverse`. The search returns a JSON object. Check `scan_status` to see whether it finished (`complete`) or reached the requested match count (`match_limit`), the 10,000-entry limit (`entry_limit`), or the 8 MiB limit for journal JSON (`byte_limit`).
 
 ## Arguments
 
@@ -16,15 +24,16 @@ Plain text by default; `output_format: json` gives one JSON object per line (jou
 | --- | --- | --- | --- |
 | `boot` | boolean | no | Restrict output to the current boot (journalctl -b) |
 | `boot_offset` | integer | no | Select a prior boot relative to the current one, e.g. -1 for the previous boot (implies boot) |
-| `lines` | integer | no | Number of entries to tail (default 100; the only size limit) |
+| `lines` | integer | no | Number of recent entries to return, 100 by default. Omit when using `contains`. |
+| `contains` | string | no | Return journal entries whose message contains this literal text. |
+| `ignore_case` | boolean | no | Match `contains` without regard to case. |
+| `max_matches` | integer | no | Maximum matches with `contains`, from 1 to 100. The default is 20. |
 | `output_format` | string | no | json returns one JSON object per line (journalctl -o json); default is plain text |
 | `privileged` | boolean | no | Run as root and join the host mount namespace - required in containerized deployments (needs a grant for this tool in mcp-sudo.yaml) |
 | `reverse` | boolean | no | Output newest entries first |
 | `since` | string | no | journalctl time syntax, e.g. '1 hour ago', 'today', '2026-09-29 10:00' |
 | `unit` | string | no | Filter by systemd unit (e.g., 'kubelet.service') |
 | `until` | string | no | Filter logs until a specific time (e.g., 'yesterday', '12:00') |
-
-In a containerized deployment `journalctl` and the journal it reads are host-only and are never bundled into this daemon's image; without `privileged: true` the call fails with `journalctl: executable file not found in $PATH`.
 
 ## Example
 

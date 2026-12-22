@@ -7,6 +7,42 @@ sidebar_label: 'Release Notes'
 
 What changed in each release, and what to do when upgrading. Every release, with its binaries, packages and the full commit list, is on [GitHub Releases](https://github.com/nucleusv/linux-mcp-daemon/releases).
 
+## Unreleased
+
+These changes are in development. Use the documentation for your installed version when operating a released build.
+
+### MCP clients and linuxctl
+
+- Select [Streamable HTTP in linuxctl](./linuxctl/command-reference) with `--transport streamable-http`. Legacy SSE remains the default.
+- MCP discovery describes what each tool or resource returns, how to select a view, and which calls need permissions or can change state. See [MCP API Overview](./mcp-api/overview).
+
+### Network diagnostics
+
+- Check whether a port accepts a connection with [TCP Connect](./mcp-api/tools/network/tcp-connect), or send echo requests with [ICMP Ping](./mcp-api/tools/network/icmp-ping). Existing `network/ping` calls still use TCP.
+- Pass `--timings true` to [Curl](./mcp-api/tools/network/curl#measure-http-response-times) to get DNS, TCP, TLS, first-byte, and total time for every HTTP response, including redirects.
+- Set a deadline for the whole [DNS lookup](./mcp-api/tools/network/nslookup) and filter [network connections](./mcp-api/tools/network/connections) by PID.
+- Read a [TLS certificate](./mcp-api/tools/network/certificate) to check expiry, names, and trust, and inspect [firewall rules](./mcp-api/tools/network/firewall) visible to the worker.
+
+### System and storage diagnostics
+
+- Sample live [system activity](./mcp-api/tools/system/activity) and [disk I/O](./mcp-api/tools/disks/performance) over one or more intervals. Read CPU, memory, and I/O stalls with [System Pressure](./mcp-api/resources/System Pressure).
+- Check [disk space and inode counts](./mcp-api/tools/disks/free), inspect [software RAID](./mcp-api/tools/disks/raid), and list LVM physical volumes, volume groups, and logical volumes with [LVM Physical Volumes](./mcp-api/tools/lvm/pvs), [LVM Volume Groups](./mcp-api/tools/lvm/vgs), and [LVM Logical Volumes](./mcp-api/tools/lvm/lvs).
+- Find [deleted files that still occupy disk space](./mcp-api/tools/files/deleted-open) because a process keeps them open.
+- Check [clock synchronization](./mcp-api/resources/Time Synchronization), [active login sessions](./mcp-api/tools/users/sessions), [available package updates](./mcp-api/tools/system/packages), and the [reboot-required marker](./mcp-api/resources/System Reboot Required).
+
+### Linux Audit and process details
+
+- Read [Linux Audit status](./mcp-api/resources/Linux Audit Status) and [active audit rules](./mcp-api/resources/Linux Audit Rules). Each resource needs its own grant. If the worker lacks `auditctl`, it reports how to install it.
+- See which [AppArmor profiles and SELinux mode](./mcp-api/resources/Linux Security Modules) the worker can read.
+- Check a process's [open file descriptor count and limits](./mcp-api/resource-templates/Process File Descriptor Usage) or read its [environment names](./mcp-api/resource-templates/Process Environment Names) and [individual variables](./mcp-api/resource-templates/Process Environment Variable).
+
+### Logs, files, and Docker
+
+- Search [plain or gzip-compressed files](./mcp-api/tools/files/read) and get matching line numbers. Filter [journal messages](./mcp-api/tools/logs/journal-control) or [Docker logs](./mcp-api/tools/docker/logs) by literal text.
+- [Read files from a tar archive](./mcp-api/tools/files/archive-read) without extracting it, [create an archive](./mcp-api/tools/files/archive-create), or [extract files](./mcp-api/tools/files/archive-extract) into a new directory. Use [Compress](./mcp-api/tools/files/compress) for gzip and gunzip.
+- Set `truncate: true` in [Update File](./mcp-api/tools/files/update) to empty a regular file while preserving its inode.
+- [Docker Exec](./mcp-api/tools/docker/exec) uses one deadline for all Docker API calls in the operation. The daemon's worker limit also applies.
+
 ## 0.6.0
 
 You can upgrade from 0.5.1 with your existing configuration.

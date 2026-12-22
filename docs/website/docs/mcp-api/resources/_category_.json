@@ -4,6 +4,6 @@
   "link": {
     "type": "generated-index",
     "title": "Resources",
-    "description": "Every mcpd static resource, readable via resources/read by its scheme://path URI - each page has a linuxctl and curl example."
+    "description": "Browse 17 resources. Read each resource by its fixed URI with resources/read."
   }
 }

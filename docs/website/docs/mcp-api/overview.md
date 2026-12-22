@@ -16,11 +16,11 @@ Use the MCP API to find tools and resources on a Linux host and send requests to
 
 A resource template describes a URI with a parameter. For example, fill in the process ID and the kind of information you want before reading a process resource.
 
-To see what the server offers, use `tools/list`, `resources/list`, and `resources/templates/list`. See [Protocol Methods](./protocol) for the message format and [Tools](/category/tools) for examples by task. Tool discovery lists available operations. Your token and grants determine which calls may succeed.
+MCP clients receive names and descriptions through `tools/list`, `resources/list`, and `resources/templates/list`. For tools, the response also includes parameter descriptions and annotations such as whether a call can change state. Your token and grants determine which calls may succeed. See [Protocol Methods](./protocol) for the message format and [Tools](/category/tools) for examples by task.
 
 ## Calling the API directly with curl
 
-Use the endpoint that your server provides. mcpd 0.6.0 and later accept JSON-RPC POSTs at `/mcp` and return the result on the same request, as JSON or SSE. With legacy SSE, open `/sse` first and send requests to the endpoint it returns. Current `linuxctl` and the raw examples on the tool and resource pages use legacy SSE.
+Use the endpoint that your server provides. mcpd 0.6.0 and later accept JSON-RPC POSTs at `/mcp` and return the result on the same request as JSON or SSE. With legacy SSE, open `/sse` first and send requests to the endpoint it returns. The raw examples on the tool and resource pages use legacy SSE.
 
 For either transport, have the mcpd bearer token and a certificate the client trusts. The commands below use `--cacert mcpd.crt` for a generated self-signed certificate. See [AI Agent Configuration](../ai-agent-configuration) for other certificate setups.
 
@@ -77,7 +77,7 @@ The POST returns HTTP 202. The response with ID `1` appears in the first termina
 
 ## Full Catalog
 
-Use this list to look up a tool name, a resource URI, or the parameters in a resource template.
+Look up the 63 tools, 17 fixed resources and 14 resource templates in this reference.
 
 ### Resources, by group
 
@@ -85,6 +85,9 @@ Use this list to look up a tool name, a resource URI, or the parameters in a res
 - [`os://uname`](./resources/OS Uname) - Reports kernel and node information.
 - [`os://release`](./resources/OS Release) - Reports the distribution and version from `/etc/os-release`.
 - [`system://hostname`](./resources/System Hostname) - Reports the system hostname.
+- [`system://time-sync`](./resources/Time Synchronization) - Shows clock synchronization and measurements from chrony or systemd-timesyncd.
+- [`system://reboot-required`](./resources/System Reboot Required) - Checks the distribution’s reboot marker.
+- [`system://pressure`](./resources/System Pressure) - Reports current kernel pressure stall metrics.
 - [`system://timezone`](./resources/System Timezone) - Reports the configured IANA time zone.
 - [`system://locale`](./resources/System Locale) - Configured locale settings (LANG, LC_*).
 
@@ -100,13 +103,28 @@ Use this list to look up a tool name, a resource URI, or the parameters in a res
 **kernel**
 - [`kernel://modules`](./resources/Kernel Modules) - Loaded kernel drivers (lsmod equivalent).
 
+**security**
+- [`security://lsm`](./resources/Linux Security Modules) - Reports visible AppArmor profiles and SELinux enforcement.
+- [`security://audit/status`](./resources/Linux Audit Status) - Reports kernel audit state, backlog and lost records.
+- [`security://audit/rules`](./resources/Linux Audit Rules) - Lists active kernel audit rules in order.
+
 ### Tools, by group
+
+**lvm**
+- [`lvm/pvs`](./tools/lvm/pvs) - Device path, PV UUID, volume group and size.
+- [`lvm/vgs`](./tools/lvm/vgs) - Group name, UUID, total size and free space.
+- [`lvm/lvs`](./tools/lvm/lvs) - Volume name, UUID, group, size, attributes and device mapping.
 
 **files**
 - [`files/list`](./tools/files/list) - Lists one directory like `ls -l` (permissions, owner, size, dates, symlink targets; dotfiles with `all`).
+- [`files/compress`](./tools/files/compress) - Compresses or expands gzip into a new file.
+- [`files/archive-create`](./tools/files/archive-create) - Writes a directory to a new tar or tar.gz file.
+- [`files/archive-extract`](./tools/files/archive-extract) - Expands tar into a new directory, with limits on entries and data.
+- [`files/archive-read`](./tools/files/archive-read) - Lists tar entries or reads a text member without extracting files.
 - [`files/read`](./tools/files/read) - Reads a text file as raw text: by line range or byte range, default cap 10 KiB, binary refused.
 - [`files/create`](./tools/files/create) - Writes a whole file (creates parents, replaces existing content; empty content only touches).
 - [`files/update`](./tools/files/update) - Appends text to a file or replaces specified lines.
+- [`files/deleted-open`](./tools/files/deleted-open) - Lists open file descriptors that refer to deleted files on a filesystem.
 - [`files/find`](./tools/files/find) - Searches a directory tree by name, type, age or size (no result cap, so narrow it).
 - [`files/filetype`](./tools/files/filetype) - Determines a file's MIME type natively (what `file -b --mime-type` answers).
 - [`files/chmod`](./tools/files/chmod) - Changes permission bits (octal or symbolic); never follows symlinks.
@@ -119,6 +137,7 @@ Use this list to look up a tool name, a resource URI, or the parameters in a res
 - [`disks/mounts`](./tools/disks/mounts) - Lists mounted filesystems (device, mount point, type, options) - equivalent to `mount`/`findmnt`'s basic view.
 - [`disks/performance`](./tools/disks/performance) - Reports I/O statistics for block devices.
 - [`disks/health`](./tools/disks/health) - Reports SMART health data for a drive.
+- [`disks/raid`](./tools/disks/raid) - Shows Linux software RAID members, degraded counts and recovery progress.
 - [`disks/partitions`](./tools/disks/partitions) - Retrieves partition boundaries for a drive (start/size, in sectors and bytes), parsed natively from /sys/class/block - no fdisk dependency.
 
 **processes**
@@ -131,7 +150,11 @@ Use this list to look up a tool name, a resource URI, or the parameters in a res
 - [`network/curl`](./tools/network/curl) - Fetches a URL from the server.
 - [`network/arp`](./tools/network/arp) - Lists IPv4-to-MAC mappings in the ARP cache.
 - [`network/ping`](./tools/network/ping) - Measure TCP reachability and latency to a host.
+- [`network/icmp-ping`](./tools/network/icmp-ping) - Send ICMP echo requests and report replies and packet loss.
+- [`network/certificate`](./tools/network/certificate) - Reports TLS certificate identity, validity dates and verification.
+- [`network/tcp-connect`](./tools/network/tcp-connect) - Check whether a host and TCP port accept a connection.
 - [`network/connections`](./tools/network/connections) - TCP and UDP sockets with their owning processes, like `ss -tuanp`, read natively from /proc.
+- [`network/firewall`](./tools/network/firewall) - Reads the visible firewall managers and current kernel rules.
 - [`network/trace-path`](./tools/network/trace-path) - Traces the network path to a host (equivalent to traceroute).
 
 **cron**
@@ -147,6 +170,7 @@ Use this list to look up a tool name, a resource URI, or the parameters in a res
 - [`services/manage`](./tools/services/manage) - Control systemd services (start, stop, restart, enable, disable).
 - [`services/list`](./tools/services/list) - Lists systemd services with optional filtering.
 - [`system/os-release`](./tools/system/os-release) - Retrieves Linux distribution and kernel version.
+- [`system/activity`](./tools/system/activity) - Samples live CPU, load, memory, paging, disk and interface activity.
 - [`system/packages`](./tools/system/packages) - Lists installed packages, auto-detecting the package manager (dpkg, apk; rpm-based systems aren't supported natively yet).
 
 **logs**
@@ -162,6 +186,7 @@ Use this list to look up a tool name, a resource URI, or the parameters in a res
 - [`cpu/load-average`](./tools/cpu/load-average) - Retrieves system load averages (1m, 5m, 15m).
 
 **users**
+- [`users/sessions`](./tools/users/sessions) - Lists current login sessions from systemd-logind.
 - [`users/list`](./tools/users/list) - Lists user accounts from /etc/passwd (uid, gid, home, shell, group memberships).
 
 **auth**
@@ -199,6 +224,9 @@ Use this list to look up a tool name, a resource URI, or the parameters in a res
 
 **processes**
 - [`process://{pid}/{target}`](./resource-templates/Process Introspection) - Reads process metadata from procfs.
+- [`process://{pid}/fd-usage`](./resource-templates/Process File Descriptor Usage) - Counts a process’s open descriptors and reports its NOFILE limits.
+- [`process://{pid}/env/{name}`](./resource-templates/Process Environment Variable) - Reads one exact variable from a process’s initial environment.
+- [`process://{pid}/env-names`](./resource-templates/Process Environment Names) - Lists the variable names in a process’s initial environment.
 
 **docker**
 - [`docker-container://{name}/{view}`](./resource-templates/Docker Container Introspection) - One Docker container's own view of itself (status, inspect, stats, top).

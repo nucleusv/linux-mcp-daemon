@@ -37,11 +37,11 @@ $ linuxctl get mcp-api info
 }
 ```
 
-`get mcp-api info` calls the real MCP `initialize` method and prints the raw response - the server's own self-declared protocol version and capabilities, not a client-side summary of them. `get mcp-api prompts` calls the real `prompts/list` method too, rather than silently reporting an empty list: since `mcpd` genuinely doesn't implement the MCP `prompts` capability (only `tools` and `resources` are declared in its `initialize` response - see `internal/rpc/rpc.go`), the honest answer is to say so plainly.
+`get mcp-api info` prints the server's `initialize` response. With Streamable HTTP, it prints the result from the connection handshake. With legacy SSE, it sends an `initialize` request for this command. `get mcp-api prompts` calls `prompts/list` and reports the server's response.
 
 ## What `mcpd` does and doesn't implement
 
-The full MCP spec (2024-11-05, the version this daemon declares) has a few other server-side capabilities beyond tools/resources/prompts, none of which `mcpd` implements:
+The protocol version in `get mcp-api info` depends on the selected transport. The example above uses legacy SSE. On either transport, the daemon supports tools and resources.
 
 | Capability | Implemented? | Notes |
 |---|---|---|

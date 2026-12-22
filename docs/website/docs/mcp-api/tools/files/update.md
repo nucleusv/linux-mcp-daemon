@@ -2,26 +2,25 @@
 
 **Tool Name**: `files/update`
 
-Append text to an existing file or replace a range of lines. Both ends of the line range are included.
+Edit an existing file at an absolute `path`. The changes are made in place and preserve its mode and owner.
 
-The change is not atomic. The file keeps its mode and owner. To write a whole file use `files/create`; to see the lines first use `files/read` with `start_line`/`end_line`.
+- Set `append: true` to add `content` exactly as supplied. This can create a missing file in an existing directory. Include a newline in `content` if you need one.
+- Set both `start_line` and `end_line` to replace an inclusive range in an existing file. Numbering starts at 1. `end_line` beyond the file stops at the last line. `start_line` beyond the file adds a new last line. Empty replacement text leaves a blank line.
+- Set `truncate: true` to empty an existing regular file and preserve its inode and open descriptors. Supply only the path, the truncate flag and, when needed, the privilege flag.
 
-With `append: true` exactly `content` is added at the end (no newline is added, include your own) and the file is created if missing, though not its parent directories; append wins over any line range. Otherwise `start_line` AND `end_line` are both required (1-indexed, `end_line` >= `start_line`), the file must exist, and those lines are replaced by `content` (one trailing newline of `content` is ignored; an `end_line` past the end is clamped; a `start_line` past the end adds `content` as a new last line).
-
-There is no insert or delete mode: replacing with empty `content` leaves one empty line. Returns `Successfully appended to PATH` or `Successfully updated lines A-B in PATH`, no diff.
-
-`path` must be absolute; `privileged: true` (a grant, and for root a `paths:` entry) edits files you cannot write.
+Writes are non-atomic. The tool returns a text confirmation. Use `files/read` to check the line range before replacing it and `files/create` to write a whole file. To edit a protected path, set `privileged: true` and use an account whose grant covers it.
 
 ## Arguments
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
-| `content` | string | yes | Text to append, or to replace the line range with (no newline is added when appending) |
+| `truncate` | boolean | no | Empty the file in place. |
+| `content` | string | conditional | Text to append, or to replace the line range with (no newline is added when appending) |
 | `path` | string | yes | Absolute path of the file to edit |
 | `append` | boolean | no | If true, append content at the end (creates the file if missing); takes precedence over start_line/end_line |
 | `end_line` | integer | no | Last line to replace (inclusive, >= start_line; past the end of the file is clamped) |
 | `privileged` | boolean | no | Run as root. Needs a grant for this tool in mcp-sudo.yaml and a `paths:` entry covering the path, otherwise refused |
-| `start_line` | integer | no | First line to replace (1-indexed); required together with end_line unless append is true |
+| `start_line` | integer | no | First line to replace, numbered from 1. Set both line arguments when replacing lines. |
 
 ## Example
 

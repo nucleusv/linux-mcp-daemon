@@ -4,15 +4,15 @@
 
 Run one command inside a running container. It returns stdout, stderr, and the exit code. The call has no interactive input or terminal.
 
-The highest-risk docker tool: arbitrary code, as the image's user (often root) unless `user` is set, with its own `containers:` grant list. Always runs as root at the Docker socket: no `privileged` argument, refused unless the grant has `allowed: true`.
+The daemon needs root access to the Docker socket. The caller needs a `docker/exec` grant with `allowed: true` and a `containers` list that covers the target. Inside the container, Docker runs the command as its configured user by default. Set `user` to choose an account with the permissions the command needs.
 
-`command` is an argv array, not a shell line: `["sh", "-c", "ls /app"]` for a shell. A non-zero exit code is not a tool error; read `exit_code`.
+Pass the executable and each argument as a separate string in `command`. To use shell syntax, pass a shell and its arguments explicitly, such as `["sh", "-c", "ls /app"]`.
 
-`timeout` (seconds, default 30, capped at 300) is bounded by the worker limit, which is 30 s unless the operator sets `timeout_seconds` for docker/exec in daemon.yaml: then the answer is `timed out after N seconds` and the command keeps running in the container. Output is capped at 1 MiB.
+`timeout` defaults to 30 seconds and is capped at 300. It covers the Docker API calls, including collecting output and reading the exit status. The daemon's worker limit also applies. A command can keep running in the container after a timeout. Output is capped at 1 MiB.
 
-Text shows `Exit code: N` and the output; `output_format: json` returns container, id, command, exit_code, running, stdout, stderr. To read logs use `docker/logs`, to manage the container `docker/manage`.
+Check `exit_code` to see whether the command succeeded. Text output shows the exit code and command output. JSON includes `container`, `id`, `command`, `exit_code`, `running`, `stdout` and `stderr`. Keep passwords and tokens out of `command`, which can appear in the response and the daemon's audit log.
 
-Grant this one narrowly. A container in `docker/exec`'s `containers:` list is a container this user may run arbitrary code in, as whatever user the image runs as - usually root - which is a different thing from being allowed to restart it. Keep the list shorter than `docker/manage`'s, and use `user:` in the call when the command does not need the image's default user.
+Use `docker/logs` to read container logs or `docker/manage` to start, stop or restart a container.
 
 ## Arguments
 

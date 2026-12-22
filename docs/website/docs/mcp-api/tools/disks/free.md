@@ -13,7 +13,9 @@ Check the free space on the filesystem that contains an absolute `path`. The too
 
 When a filesystem reserves free blocks, they do not count as used or as available to ordinary users. The percentage keeps its fractional precision.
 
-Set `human_readable: true` for sizes in units such as GiB. With JSON output it adds readable sizes alongside the raw byte counts. Set `inodes: true` for inode counts. That view returns plain text and ignores `output_format` and `human_readable`.
+Set `human_readable: true` to display sizes in units such as GiB. JSON includes those sizes alongside the raw byte counts.
+
+Set `inodes: true` to check inode usage. JSON includes `path`, `total_inodes`, `used_inodes`, `free_inodes` and `use_percent`. In this view, `use_percent` is the percentage of total inodes in use, and the counts stay in whole numbers.
 
 Use `privileged: true` only if your account cannot inspect the path and your grant covers it.
 
@@ -23,7 +25,7 @@ Use `privileged: true` only if your account cannot inspect the path and your gra
 | --- | --- | --- | --- |
 | `path` | string | yes | Absolute path to check |
 | `human_readable` | boolean | no | Sizes like 53.2 GiB (df -h); default is bytes |
-| `inodes` | boolean | no | Report inode counts instead of block usage (-i); the reply is always plain text and ignores output_format and human_readable |
+| `inodes` | boolean | no | Report inode counts instead of block usage (-i); supports JSON counts and percent |
 | `output_format` | string | no | Use json for structured output (yaml, table and wide return the same JSON); default is text |
 | `privileged` | boolean | no | Run as root. Needs a grant for this tool in mcp-sudo.yaml and a `paths:` entry covering the path, otherwise refused |
 

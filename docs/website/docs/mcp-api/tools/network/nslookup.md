@@ -8,12 +8,15 @@ Read-only, but it sends queries off-host. `record_type` (case-insensitive) is A,
 
 Other types (SOA, PTR, SRV) are rejected, and `host` must be a name: an IP address is not reverse-resolved. Always returns JSON: an object with `host` and `records` (array of objects with `type` and `value`; an MX value looks like `10 mail.example.com.`).
 
-Empty `records` means the name exists but has no record of that type; a name that does not exist is an error (`HOST: no such host`). To test reachability use `network/ping`, to fetch a URL `network/curl`.
+If the hostname resolves to an address and has no records of the requested type, `records` is empty. A missing hostname returns `HOST: no such host`. The deadline applies to all lookups and to the address check used to distinguish an empty answer from a missing hostname. If the deadline expires, the tool returns a timeout error.
+
+Use [`network/tcp-connect`](tcp-connect.md) to check a TCP port or [`network/curl`](curl.md) to fetch a URL.
 
 ## Arguments
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
+| `timeout` | integer | no | Whole-query deadline in seconds, from 1 to 20. Defaults to 5 seconds. |
 | `host` | string | yes | Hostname to resolve, e.g. example.com (an IP address is not reverse-resolved) |
 | `record_type` | string | no | A, AAAA, CNAME, TXT, MX, NS or ANY (default ANY: all of these are looked up in turn) |
 
@@ -25,7 +28,7 @@ Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE ses
 <summary><b>linuxctl</b></summary>
 
 ```bash
-linuxctl get network nslookup google.com
+linuxctl get network nslookup google.com --timeout 3
 ```
 
 Output:

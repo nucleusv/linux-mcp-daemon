@@ -73,7 +73,11 @@ The client sends one JSON-RPC message per POST. The response can be JSON or an S
 
 ### linuxctl
 
-[linuxctl](./linuxctl/overview) currently connects to the network daemon over SSE. The plan is to keep SSE as the default and add an explicit Streamable HTTP option in a follow-up.
+[linuxctl](./linuxctl/overview#select-a-transport) defaults to SSE. To use Streamable HTTP, pass `--transport streamable-http` before the command.
+
+```bash
+linuxctl --transport streamable-http --server https://my-host:9091/mcp get mcp-api info
+```
 
 ## Plain HTTP
 

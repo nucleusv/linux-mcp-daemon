@@ -2,18 +2,33 @@
 
 **Tool Name**: `system/packages`
 
-Check installed packages. It reads the dpkg database on Debian and Ubuntu and the apk database on Alpine. An RPM-based system returns an error.
+List installed packages or check whether the local package indexes offer newer versions. The installed view is the default. It reads the dpkg database on Debian and Ubuntu and the apk database on Alpine. An RPM-based system returns an error.
 
-The whole list is returned with no cap (hundreds of entries), so filter with `name`: an exact name or a glob (`openssh-*`, `*ssl*`). Only packages with status installed are listed.
+The installed view lists every installed package by default. Use `name` to filter by an exact name or glob such as `openssh-*` or `*ssl*`. Text output shows the name, version and architecture. JSON returns an array of packages or `[]` when nothing matches. For OS and kernel versions, use `system/os-release`.
 
-Text has a header `N packages installed (dpkg)` and a NAME VERSION ARCH table; `output_format: json` returns an array of objects (name, version, architecture), `[]` when none; there are no description or size fields. For OS and kernel version use `system/os-release`.
+When `mcpd` runs with `worker.containerized: true`, use `privileged: true` with a matching grant to query the host's installed packages or cached indexes. [Daemon configuration](../../../configuration/daemon.md), [Sudo privileges](../../../configuration/mcp-sudo.md).
 
-When `mcpd` runs containerized, passing `privileged: true` automatically queries the real host's installed packages instead of the daemon's own container image - see [Master Daemon Configuration](../../../configuration/daemon.md)'s `worker.containerized` setting and [Sudo Privileges](../../../configuration/mcp-sudo.md) for authorizing `privileged` access.
+## Check for available updates
+
+```bash
+linuxctl get system packages --view upgradable
+```
+
+The `upgradable` view reads cached APT indexes on Debian and Ubuntu or cached APK indexes on Alpine. It leaves the indexes and installed packages untouched. The result reflects what was available when the local indexes were downloaded. Missing or unreadable indexes return an error. An empty list means the available cache shows no matching updates. [APT list and update](https://manpages.debian.org/bookworm/apt/apt.8.en.html), [APK offline mode](https://man.archlinux.org/man/apk.8.en#GLOBAL_OPTIONS), [APK list](https://man.archlinux.org/man/apk-list.8.en).
+
+Text output lists the package, installed version, candidate version, architecture and repository when reported. The APT repository field shows the candidate's suite label. Alpine may omit the repository. Select JSON with `-o json` to get an object with `manager`, `packages` and, when known, `cache_age_seconds`. APT reports the age of the oldest local package index used for the check.
+
+To call the upgradable view through MCP, use `tools/call` with these parameters.
+
+```json
+{"name":"system/packages","arguments":{"view":"upgradable","output_format":"json"}}
+```
 
 ## Arguments
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
+| `view` | string | no | `installed` (default) or `upgradable` |
 | `name` | string | no | Only packages whose name matches this glob or exact name (e.g. 'openssh-*', '*ssl*', 'curl') |
 | `output_format` | string | no | Use json for structured output (yaml, table and wide return the same JSON); default is text |
 | `privileged` | boolean | no | Run as root. Needs a grant for this tool in mcp-sudo.yaml, otherwise refused |
