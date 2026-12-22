@@ -114,3 +114,22 @@ Response:
 ```
 
 </details>
+
+<details>
+<summary><b>linuxctl (raw kernel counters)</b></summary>
+
+Use the detailed view to check the kernel's `MemAvailable` value and see counters such as buffers and reclaimable slab.
+
+```bash
+linuxctl get memory usage --detailed true
+```
+
+The first three counters in this example come directly from `/proc/meminfo`.
+
+```text
+MemTotal:        1937992 kB
+MemFree:          357492 kB
+MemAvailable:    1398644 kB
+```
+
+</details>

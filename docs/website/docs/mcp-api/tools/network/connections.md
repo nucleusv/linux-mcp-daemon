@@ -24,6 +24,23 @@ Two things only netlink knows, which `/proc/net` doesn't carry, differ from `ss`
 | `privileged` | boolean | no | Run as root to see PIDs of other users. Needs a grant for this tool in mcp-sudo.yaml, otherwise refused |
 | `state` | string | no | Filter by TCP state, case-insensitive (LISTEN/listening, ESTABLISHED, TIME_WAIT, CLOSE_WAIT, SYN_SENT, ...). Omit to list all sockets - active connections and listening ports. |
 
+## Find sockets owned by a process
+
+Use the PID from `processes/list` to check which sockets a process owns. Add `--state listening` to show only listening TCP and unconnected UDP sockets.
+
+```bash
+linuxctl get network connections --pid 124908 --state listening --privileged true
+```
+
+Example response for an account with a root grant
+
+```text
+Netid  State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
+tcp    LISTEN  0       0       [::]:9091           [::]:*             users:(("mcpd",pid=124908,fd=4))
+```
+
+The PID filter needs access to the process's file descriptors. Omit `--privileged true` when your account can already read them. An empty result means the worker found no matching sockets with an owner it could see.
+
 ## Example
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).

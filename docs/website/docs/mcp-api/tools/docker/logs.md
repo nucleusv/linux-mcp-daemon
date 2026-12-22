@@ -18,8 +18,31 @@ Two things about the Engine API worth knowing before reading an answer:
 ## Search log lines
 
 ```bash
-linuxctl get docker logs web --contains "upstream timed out" --max_matches 20
+linuxctl get docker logs web-1 --contains "upstream timed out" --ignore_case \
+  --max_matches 20 --timestamps -o json
 ```
+
+This response contains one match on stderr.
+
+```json
+{
+  "container": "web-1",
+  "id": "e36aeba4369a0123456789abcdef0123456789abcdef0123456789abcdef0123",
+  "matched_lines": 1,
+  "matches": [
+    {
+      "stream": "stderr",
+      "timestamp": "2026-09-27T10:10:57.843251429Z",
+      "line": "Upstream timed out while reading the response header"
+    }
+  ],
+  "omitted_matches": 0,
+  "scan_status": "complete",
+  "scanned_lines": 6
+}
+```
+
+`scanned_lines` counts every line examined. `omitted_matches` counts matching lines left out of the result.
 
 Use `contains` to search the message text for a literal string. Use `ignore_case: true` to ignore case. Use `max_matches` instead of `lines` to return up to 100 matches. The default is 20. The result includes the matching lines and streams saved by Docker. If the container uses a TTY, Docker merges its streams and the result labels them as `stdout`. Set `timestamps: true` to include a timestamp with each match.
 

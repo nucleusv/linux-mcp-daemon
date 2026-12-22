@@ -13,3 +13,14 @@ The destination must be new and its parent must already exist. Use a parent owne
 Each call reads up to 256 MiB of input, up to 256 MiB after expansion and up to 10,000 entries. With `privileged: true`, the path grant must cover both the archive and the destination.
 
 To use this tool over MCP, send `tools/call` with `{"name":"files/archive-extract","arguments":{"path":"/tmp/report.tar.gz","destination":"/tmp/unpacked"}}`.
+
+## Restore a sample archive into a new directory
+
+After [creating the sample archive](./archive-create.md#pack-a-log-directory), extract it into a new child of your temporary directory.
+
+```bash
+linuxctl create files extracted "$demo/report.tar.gz" --destination "$demo/restored" -o json
+linuxctl get files "$demo/restored/app.log" --tail_lines 2 -o json
+```
+
+The extract result reports `entry_count: 1` and `bytes_written` for the uncompressed file. On the Linux host, `cmp "$demo/report/app.log" "$demo/restored/app.log"` verifies the restored bytes. A repeat extraction to `restored` returns an error. Choose a fresh destination for another run.

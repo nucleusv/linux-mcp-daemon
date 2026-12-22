@@ -26,6 +26,11 @@ For a file your Linux account cannot read, use `privileged: true` with a grant t
 | `offset` | integer | no | Byte offset to start at; ignored when start_line/end_line is given. Without limit at most 10240 bytes are returned |
 | `privileged` | boolean | no | Run as root. Needs a grant for this tool in mcp-sudo.yaml and a `paths:` entry covering the path, otherwise refused |
 | `start_line` | integer | no | First line to return (1-indexed). With or without end_line it takes precedence over offset/limit; alone it reads to the end of the file |
+| `compression` | string | no | Use `gzip` for gzip files or `plain` for plain text. |
+| `contains` | string | no | Keep lines that contain this literal string. |
+| `ignore_case` | boolean | no | Ignore case when matching `contains`. |
+| `max_matches` | integer | no | Keep up to this many recent matches. Defaults to 100. |
+| `tail_lines` | integer | no | Read the last lines in the scanned range. Omit `contains` and `max_matches`. |
 
 ## Search a rotated log
 
@@ -39,7 +44,58 @@ This mode returns a JSON object with the matching lines and their original line 
 
 The search scans up to 8 MiB of decompressed input. If `scan_limit` is `scan_bytes`, the result covers only the beginning of the file. Check `scanned_through_line` for the last complete line examined. The default is 100 matches. Both `max_matches` and `tail_lines` accept 1 through 1,000. The tool keeps at most 1 MiB of matching text and reports how many matches it omitted.
 
-## Example
+## Examples with plain and gzip logs
+
+Run this setup on the Linux machine where the MCP worker can read the files. Use the resulting path as `demo` on the client. The examples use only a temporary directory.
+
+```bash
+demo=$(mktemp -d /tmp/mcpd-files.XXXXXX)
+printf '%s\n' 'INFO ready' 'WARN upstream timed out' 'INFO retry' 'WARN UPSTREAM TIMED OUT' > "$demo/app.log"
+gzip -c "$demo/app.log" > "$demo/app.log.gz"
+printf '%s\n' "$demo"
+```
+
+### Find a literal string in a gzip log
+
+```bash
+linuxctl get files "$demo/app.log.gz" --compression gzip \
+  --contains 'upstream timed out' --ignore_case true --max_matches 2 -o json
+```
+
+For the fixture above, the matches retain the original line numbers and spelling.
+
+```json
+{
+  "matched_lines": 2,
+  "matches": [
+    {"line": 2, "text": "WARN upstream timed out"},
+    {"line": 4, "text": "WARN UPSTREAM TIMED OUT"}
+  ],
+  "omitted_matches": 0,
+  "scan_limit": "",
+  "scanned_through_line": 4
+}
+```
+
+### Limit a plain-text search to a range
+
+```bash
+linuxctl get files "$demo/app.log" --contains WARN --start_line 2 --end_line 3 -o json
+```
+
+This returns the warning on line 2. The warning on line 4 is outside the range.
+
+### Read the last lines of a gzip file
+
+```bash
+linuxctl get files "$demo/app.log.gz" --compression gzip --tail_lines 2 -o json
+```
+
+This returns lines 3 and 4. Omit `contains` and `max_matches` when using `tail_lines`. If the scan hits its byte limit, these are the last lines of the scanned portion. Check `scan_limit` before assuming you reached the end.
+
+For a single gzip file, see [Compress or Expand a File](./compress.md). To read a member inside a tar or tar.gz archive, use [Read a Tar Archive](./archive-read.md).
+
+## Basic example
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 

@@ -20,6 +20,22 @@ Use [`network/tcp-connect`](tcp-connect.md) to check a TCP port or [`network/cur
 | `host` | string | yes | Hostname to resolve, e.g. example.com (an IP address is not reverse-resolved) |
 | `record_type` | string | no | A, AAAA, CNAME, TXT, MX, NS or ANY (default ANY: all of these are looked up in turn) |
 
+## Set a deadline for a DNS lookup
+
+Use a short deadline when checking whether the configured resolver answers promptly. This example requests only IPv4 addresses.
+
+```bash
+linuxctl get network nslookup example.org --record_type A --timeout 1
+```
+
+If the resolver has not finished after one second, `linuxctl` prints this error to standard error and exits with status 1.
+
+```text
+DNS query timed out after 1s
+```
+
+A timeout means the lookup did not finish in time. A `no such host` error means the resolver returned a negative answer.
+
 ## Example
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).

@@ -54,6 +54,37 @@ The DNS, TCP and TLS fields are durations for those phases. A skipped phase is `
 
 `first_byte_ms` starts at the beginning of that request. For a redirect, `total_ms` ends when the client receives the redirect response headers. For the final response, it includes reading the body up to the tool's size limit.
 
+### Compare a redirect and its destination
+
+Use the same flag on a URL that redirects. In this example, the HTTP server on the worker redirects `/old-health` to `/health`.
+
+```bash
+linuxctl get network curl http://127.0.0.1:8080/old-health --timings true -o json
+```
+
+The rows in `timings` follow the request order. This example shows a quick redirect (`302`), followed by a slower `200` on the same connection.
+
+```json
+[
+  {
+    "status_code": 302,
+    "dns_ms": null,
+    "connect_ms": 0.9,
+    "tls_ms": null,
+    "first_byte_ms": 1.2,
+    "total_ms": 1.3
+  },
+  {
+    "status_code": 200,
+    "dns_ms": null,
+    "connect_ms": null,
+    "tls_ms": null,
+    "first_byte_ms": 62.4,
+    "total_ms": 62.8
+  }
+]
+```
+
 ## Example
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).

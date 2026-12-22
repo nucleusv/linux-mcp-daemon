@@ -25,6 +25,35 @@ Use `docker/logs` to read container logs or `docker/manage` to start, stop or re
 | `user` | string | no | Run as this user inside the container (name or uid[:gid]); default is the image's user |
 | `working_dir` | string | no | Working directory inside the container |
 
+## Set a working directory and read the exit code
+
+Check the working directory inside the container. The `--` passes the remaining words to the container as command arguments.
+
+```bash
+linuxctl exec docker web-1 --working_dir /usr/share/nginx/html --timeout 5 -o json -- pwd
+```
+
+In this example, `pwd` completed and printed the working directory.
+
+```json
+{
+  "command": ["pwd"],
+  "container": "web-1",
+  "exit_code": 0,
+  "id": "e36aeba4369a0123456789abcdef0123456789abcdef0123456789abcdef0123",
+  "running": false,
+  "stderr": "",
+  "stdout": "/usr/share/nginx/html\n"
+}
+```
+
+`exit_code: 0` means the command succeeded. `running: false` means it finished before the daemon read its exit status.
+
+<details>
+<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+
+```bash
+
 ## Example
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).

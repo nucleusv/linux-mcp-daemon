@@ -18,6 +18,31 @@ The `upgradable` view reads cached APT indexes on Debian and Ubuntu or cached AP
 
 Text output lists the package, installed version, candidate version, architecture and repository when reported. The APT repository field shows the candidate's suite label. Alpine may omit the repository. Select JSON with `-o json` to get an object with `manager`, `packages` and, when known, `cache_age_seconds`. APT reports the age of the oldest local package index used for the check.
 
+To check a family of packages, pass a quoted glob so the local shell leaves it intact.
+
+```bash
+linuxctl get system packages --view upgradable --name 'libcurl*' -o json
+```
+
+Example APT response showing one candidate and a cache one hour old
+
+```json
+{
+  "manager": "apt",
+  "cache_age_seconds": 3600,
+  "packages": [
+    {
+      "package": "libcurl4t64",
+      "architecture": "amd64",
+      "installed_version": "8.5.0-2ubuntu10.2",
+      "candidate_version": "8.5.0-2ubuntu10.3",
+      "repository": "noble-updates,noble-security",
+      "cache_age_seconds": 3600
+    }
+  ]
+}
+```
+
 To call the upgradable view through MCP, use `tools/call` with these parameters.
 
 ```json

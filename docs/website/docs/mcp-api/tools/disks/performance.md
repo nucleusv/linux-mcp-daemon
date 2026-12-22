@@ -27,6 +27,55 @@ Use `disks/free` to check capacity or `disks/health` to read SMART data.
 | `device` | string | no | Block device name such as 'sda' (see disks/list); omit for all except loop* and ram* |
 | `output_format` | string | no | Use `json` or `yaml` for structured output. The default is a text table for one read and JSON for interval samples. |
 
+## Measure I/O over two intervals
+
+Use `disks/list` to find the block device name, then collect two samples about two seconds apart. The first read provides the baseline for the first sample.
+
+```bash
+linuxctl get disks performance vda --count 2 --interval_seconds 2 -o json
+```
+
+Example response
+
+```json
+{
+  "samples": [
+    {
+      "ended_at": "2026-11-18T12:00:02Z",
+      "elapsed_seconds": 2,
+      "devices": [
+        {
+          "device_name": "vda",
+          "reads_per_second": 20,
+          "writes_per_second": 8,
+          "read_bytes_per_second": 81920,
+          "write_bytes_per_second": 32768,
+          "mean_read_ms": 1.5,
+          "mean_write_ms": 3
+        }
+      ]
+    },
+    {
+      "ended_at": "2026-11-18T12:00:04Z",
+      "elapsed_seconds": 2,
+      "devices": [
+        {
+          "device_name": "vda",
+          "reads_per_second": 0,
+          "writes_per_second": 12,
+          "read_bytes_per_second": 0,
+          "write_bytes_per_second": 49152,
+          "mean_read_ms": null,
+          "mean_write_ms": 4
+        }
+      ]
+    }
+  ]
+}
+```
+
+The second interval had writes and no completed reads, so `mean_read_ms` is `null`. A device added, removed, or reset during an interval has a `status` of `new`, `missing`, or `reset` and no rates for that interval.
+
 ## Example
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).

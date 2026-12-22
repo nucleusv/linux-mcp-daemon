@@ -11,12 +11,31 @@ The default output is plain text. With `output_format: json`, the recent-entries
 ## Find a message
 
 ```bash
-linuxctl get logs journal --unit nginx.service --since "1 hour ago" --contains timeout --max_matches 20
+linuxctl get logs journal --unit nginx.service --since "1 hour ago" \
+  --contains "upstream timed out" --max_matches 1 -o json
 ```
+
+The response includes the journal fields for the matching entry.
+
+```json
+{
+  "entries": [
+    {
+      "MESSAGE": "upstream timed out while reading the response header",
+      "__REALTIME_TIMESTAMP": "1790503857843251",
+      "__CURSOR": "s=d96bb78110ad4c42a2846c9261799912;i=42;b=fa2699ec23d84d8889f1327ef8dd3a70;m=7534c21;t=65c742a6a6c33;x=eac737a529fe6053"
+    }
+  ],
+  "scan_status": "match_limit",
+  "scanned": 4
+}
+```
+
+The search examined four entries and stopped after finding the requested match.
 
 `contains` searches the text of each journal message for a literal string. Set `ignore_case` to include differences in capitalization. Each matching entry includes its message, journal cursor and timestamp in microseconds since the Unix epoch. The default is 20 matches. Use `max_matches` (1–100) in place of `lines` for this search.
 
-The search starts at the most recent entry in the selected unit and time range. It returns matches in chronological order unless you set `reverse`. The search returns a JSON object. Check `scan_status` to see whether it finished (`complete`) or reached the requested match count (`match_limit`), the 10,000-entry limit (`entry_limit`), or the 8 MiB limit for journal JSON (`byte_limit`).
+The search starts at the most recent entry in the selected unit and time range. It returns matches in chronological order unless you set `reverse`. The `scan_status` field tells you why it stopped: `complete`, `match_limit`, `entry_limit` (10,000 entries), or `byte_limit` (8 MiB of journal JSON).
 
 ## Arguments
 

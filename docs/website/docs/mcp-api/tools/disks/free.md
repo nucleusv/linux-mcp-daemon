@@ -29,6 +29,28 @@ Use `privileged: true` only if your account cannot inspect the path and your gra
 | `output_format` | string | no | Use json for structured output (yaml, table and wide return the same JSON); default is text |
 | `privileged` | boolean | no | Run as root. Needs a grant for this tool in mcp-sudo.yaml and a `paths:` entry covering the path, otherwise refused |
 
+## Check inode usage
+
+If creating a file fails even though space is available, check how many inodes remain on the filesystem that contains the path.
+
+```bash
+linuxctl get disks free /var --inodes true -o json
+```
+
+Example response
+
+```json
+{
+  "path": "/var",
+  "total_inodes": 16384,
+  "used_inodes": 12288,
+  "free_inodes": 4096,
+  "use_percent": 75
+}
+```
+
+In this example, 25% of the inodes are still free. If `free_inodes` reaches zero, the filesystem can run out of inodes while it still has free bytes.
+
 ## Example
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).

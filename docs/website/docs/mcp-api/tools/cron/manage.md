@@ -47,6 +47,32 @@ users:
             test_user: {view: true, edit: true}
 ```
 
+### Check an account without a crontab
+
+```bash
+linuxctl get crontabs
+```
+
+For an account with no crontab, the command succeeds and leaves stdout empty. It prints `No crontab for the current account.` on stderr. In a script, use `linuxctl get crontabs -o json` and check `exists` to distinguish a missing crontab from a present one with zero jobs.
+
+<details>
+<summary><b>linuxctl</b></summary>
+
+Your own crontab needs no grant (output from an Ubuntu 24.04 VPS, as `fr-test`):
+
+```bash
+linuxctl update crontabs --content "$(cat mycron.txt)"
+```
+```text
+Crontab of fr-test replaced: 4 lines, sha256 9703f4a065f38cb417e1cf8040dc24eb25332c0f919155869e2f2fc894e6bb77 (was e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855)
+```
+`e3b0c442...` is the hash of an empty crontab, so this account had none before.
+
+```bash
+linuxctl get crontabs
+```
+```text
+
 ## Example
 
 For CLI examples such as `describe crontabs <user>` and `edit crontabs`, see the [crontab command reference](../../../linuxctl/command-reference#crontabs).

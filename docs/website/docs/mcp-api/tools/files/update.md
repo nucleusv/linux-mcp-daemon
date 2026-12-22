@@ -22,7 +22,19 @@ Writes are non-atomic. The tool returns a text confirmation. Use `files/read` to
 | `privileged` | boolean | no | Run as root. Needs a grant for this tool in mcp-sudo.yaml and a `paths:` entry covering the path, otherwise refused |
 | `start_line` | integer | no | First line to replace, numbered from 1. Set both line arguments when replacing lines. |
 
-## Example
+## Empty a temporary log in place
+
+Create a separate scratch file using the [temporary fixture](./read.md#examples-with-plain-and-gzip-logs). Truncation discards its contents.
+
+```bash
+cp "$demo/app.log" "$demo/clear-me.log"
+linuxctl update files "$demo/clear-me.log" --truncate true
+linuxctl get files "$demo/clear-me.log"
+```
+
+The update returns `Truncated PATH to zero bytes`, with `PATH` set to the actual file. The read returns no text. On the Linux host, `stat -c '%i %s' "$demo/clear-me.log"` shows the inode and size. The size becomes zero and the inode stays the same.
+
+## Basic example
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
