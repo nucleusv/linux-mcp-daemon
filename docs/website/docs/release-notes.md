@@ -7,9 +7,9 @@ sidebar_label: 'Release Notes'
 
 What changed in each release, and what to do when upgrading. Every release, with its binaries, packages and the full commit list, is on [GitHub Releases](https://github.com/nucleusv/linux-mcp-daemon/releases).
 
-## Unreleased
+<span id="unreleased" />
 
-These changes are in development. Use the documentation for your installed version when operating a released build.
+## 0.7.0
 
 ### MCP clients and linuxctl
 
