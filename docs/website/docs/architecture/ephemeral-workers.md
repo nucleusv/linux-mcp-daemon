@@ -4,20 +4,25 @@ sidebar_position: 1
 
 # Ephemeral Workers
 
-The most critical security feature of the Linux MCP Daemon is its **Ephemeral Worker** architecture.
-
-When an AI requests a tool execution, the Master daemon **never** executes that logic itself. The Master daemon runs as `root` so it can orchestrate network connections and spawn processes, but running AI-generated paths directly in the root process could lead to devastating Path Traversal vulnerabilities.
+A worker is a short-lived process that runs a tool and exits. Running tools in separate processes lets mcpd give each worker the Linux credentials it needs.
 
 ## How it works
 
 ![linux-mcp-daemon architecture: clients call the mcpd master, which authenticates, rate-limits, routes and checks mcp-sudo.yaml, then spawns an ephemeral worker under the caller's OS user](/linux-mcp-daemon-architecture.svg)
 
-1. The Master daemon receives an MCP `tools/call` JSON-RPC message.
-2. It authenticates the user via their Bearer token.
-3. Instead of running the tool, the Master uses `os/exec` to spawn a new instance of itself (`./mcpd worker <tool> <json>`).
-4. Critically, it attaches a `syscall.Credential` to the `Cmd.SysProcAttr` object containing the exact UID and GID of the authenticated user.
-5. The operating system drops all privileges and starts the worker process securely.
-6. The worker executes the tool, prints the result to `stdout`, and immediately dies.
-7. The Master captures the stdout via an `io.Pipe` and sends it back to the AI.
+1. The daemon accepts a connection, checks the bearer token, and applies the user's rate limit.
+2. When a request needs a worker, the daemon checks its arguments and grants. It refuses a call that needs privileges the account does not have.
+3. The daemon starts `mcpd worker <tool>` with the Linux user's UID, GID, and supplementary groups. For an approved root call, it starts the worker as UID 0. An approved crontab request for another user runs under that user's account.
+4. The daemon passes tool arguments through stdin to keep them out of the process's command line. The worker writes its result to stdout and exits. The daemon returns the result to the client.
 
-This guarantees that the AI can only ever access files that the human user actually has permission to access on the host operating system!
+The daemon handles operations such as listing tools and reloading configuration itself. A systemd installation runs the daemon as root so it can start workers as other users. In [stdio mode](../configuration/stdio-mode), tool workers always run under a non-root Linux account.
+
+## Which filesystem a worker sees
+
+On a direct Linux installation, the worker sees the host filesystem. In a container, an ordinary call sees the container. With host access enabled, an approved root worker switches to the host filesystem before it runs the tool. See [Host filesystem access](../configuration/mcp-sudo#host-filesystem-access-containers).
+
+## Timeouts and repeated requests
+
+The daemon stops a worker if it exceeds its timeout. Set a longer limit for a slow tool under `tools:` in [Daemon Configuration](../configuration/daemon).
+
+Some resource results and `disks/usage` results are cached briefly. Identical `disks/usage` requests that arrive together can share one scan.

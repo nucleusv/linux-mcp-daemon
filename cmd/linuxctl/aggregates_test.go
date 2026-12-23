@@ -30,3 +30,14 @@ func TestBuildDescribeURIsLeftover(t *testing.T) {
 		}
 	}
 }
+
+func TestProcessEnvironmentURIEscaping(t *testing.T) {
+	template := TemplateDef{URITemplate: "process://{pid}/env/{name}"}
+	got, extra := buildDescribeURIs(template, []string{"1234", "WEIRD/NAME%"})
+	if !reflect.DeepEqual(got, []string{"process://1234/env/WEIRD%2FNAME%25"}) || len(extra) != 0 {
+		t.Fatalf("URI=%v, extra=%v", got, extra)
+	}
+	if got, _ := buildDescribeURIs(template, []string{"1234"}); len(got) != 0 {
+		t.Fatalf("missing name resolved to %v", got)
+	}
+}

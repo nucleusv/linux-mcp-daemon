@@ -1,12 +1,25 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Hardware Devices
 
 **URI Template**: `devices://{type}`
 
-Hardware device metadata. Valid types: usb, pci, dmi. Useful for inspecting attached physical hardware.
+Choose `usb`, `pci`, or `dmi` to read the corresponding hardware inventory.
 
-## Example
+## Arguments
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Substitute the values below and pass the completed URI as the string argument `uri` to `resources/read`.
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `type` | string | yes | `usb`, `pci`, or `dmi`. Each choice requires an elevated grant for its resource URI. |
+
+<span id="example" />
+
+## Usage
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -16,6 +29,22 @@ linuxctl resource devices://usb
 ```
 
 Output (Ubuntu 24.04 VPS):
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- bus_id: usb1
+  vendor_id: 1d6b
+  product_id: '0001'
+  manufacturer: Linux 6.8.0-142-generic uhci_hcd
+  product: UHCI Host Controller
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 [
   {
@@ -27,6 +56,9 @@ Output (Ubuntu 24.04 VPS):
   }
 ]
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 
@@ -44,6 +76,22 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- bus_id: usb1
+  vendor_id: 1d6b
+  product_id: '0001'
+  manufacturer: Linux 6.8.0-142-generic uhci_hcd
+  product: UHCI Host Controller
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -59,6 +107,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

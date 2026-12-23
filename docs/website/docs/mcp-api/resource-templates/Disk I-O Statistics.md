@@ -1,12 +1,25 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Disk I/O Statistics
 
 **URI Template**: `disks://{name}/stats`
 
-Real-time I/O statistics for a specific block device (e.g. sda). Returns JSON.
+Use a device name such as `sda` to read its I/O counters. The response is JSON.
 
-## Example
+## Arguments
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+Substitute the values below and pass the completed URI as the string argument `uri` to `resources/read`.
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | yes | Block device name as listed in `/proc/diskstats`, such as `vda`. |
+
+<span id="example" />
+
+## Usage
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -16,6 +29,31 @@ linuxctl resource disks://vda/stats
 ```
 
 Output (Ubuntu 24.04 VPS):
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- major: 253
+  minor: 0
+  device_name: vda
+  reads_completed: 18279
+  reads_merged: 4481
+  sectors_read: 1868616
+  time_reading_ms: 7478
+  writes_completed: 208573
+  writes_merged: 102639
+  sectors_written: 5705840
+  time_writing_ms: 102022
+  ios_in_progress: 0
+  time_doing_ios_ms: 26452
+  weighted_time_ios_ms: 118412
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 [
   {
@@ -37,6 +75,9 @@ Output (Ubuntu 24.04 VPS):
 ]
 ```
 
+</TabItem>
+</Tabs>
+
 </details>
 
 <details>
@@ -53,6 +94,31 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- major: 253
+  minor: 0
+  device_name: vda
+  reads_completed: 18279
+  reads_merged: 4481
+  sectors_read: 1868616
+  time_reading_ms: 7478
+  writes_completed: 208573
+  writes_merged: 102639
+  sectors_written: 5705840
+  time_writing_ms: 102022
+  ios_in_progress: 0
+  time_doing_ios_ms: 26452
+  weighted_time_ios_ms: 118412
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -68,6 +134,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

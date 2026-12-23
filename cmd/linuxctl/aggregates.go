@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strings"
 )
@@ -11,6 +12,17 @@ import (
 // combine several reads into one report - see buildDescribeURIs.
 func runDescribe(authToken string, tpl TemplateDef, positional []string, outputFormat string) {
 	uris, extra := buildDescribeURIs(tpl, positional)
+	if len(uris) == 0 {
+		switch tpl.URITemplate {
+		case "process://{pid}/env/{name}":
+			fmt.Fprintln(os.Stderr, "Usage: linuxctl get processes env PID NAME")
+		case "process://{pid}/env-names", "process://{pid}/fd-usage":
+			fmt.Fprintf(os.Stderr, "Usage: linuxctl get processes %s PID\n", tpl.LinuxctlVerb)
+		default:
+			fmt.Fprintln(os.Stderr, crontabDescribeUsage)
+		}
+		os.Exit(1)
+	}
 	if len(extra) > 0 {
 		fmt.Fprintf(os.Stderr, "Warning: %d extra argument(s) ignored: %s\n", len(extra), strings.Join(extra, " "))
 	}
@@ -26,8 +38,12 @@ func runDescribe(authToken string, tpl TemplateDef, positional []string, outputF
 		if idx := strings.LastIndex(uri, "/"); idx != -1 {
 			label = uri[idx+1:]
 		}
-		fmt.Printf("=== %s ===\n", label)
 		respRPC := callMethod(authToken, nextID(), "resources/read", map[string]interface{}{"uri": uri})
+		if tpl.URITemplate == crontabTemplate && respRPC.Error != nil {
+			fmt.Fprintf(os.Stderr, "Error: %s\n", respRPC.Error.Message)
+			os.Exit(1)
+		}
+		fmt.Printf("=== %s ===\n", label)
 		if respRPC.Error != nil {
 			fmt.Printf("(unavailable: %s)\n\n", respRPC.Error.Message)
 			continue
@@ -59,18 +75,26 @@ func buildDescribeURIs(tpl TemplateDef, positional []string) ([]string, []string
 		}
 		return uris, extra
 
-	case "crontab://{user}/{view}":
-		// One report: the metadata (with the hash `update --if_match` needs),
-		// then the raw crontab.
-		name := ""
-		if len(positional) > 0 {
-			name = positional[0]
+	case "process://{pid}/env/{name}":
+		if len(positional) < 2 || positional[0] == "" || positional[1] == "" {
+			return nil, nil
 		}
-		var extra []string
-		if len(positional) > 1 {
-			extra = positional[1:]
+		uri, _ := fillTemplate(tpl.URITemplate, []string{positional[0], url.PathEscape(positional[1])})
+		return []string{uri}, positional[2:]
+
+	case "process://{pid}/env-names", "process://{pid}/fd-usage":
+		if len(positional) == 0 || positional[0] == "" {
+			return nil, nil
 		}
-		return []string{"crontab://" + name + "/info", "crontab://" + name + "/text"}, extra
+		uri, extra := fillTemplate(tpl.URITemplate, positional)
+		return []string{uri}, extra
+
+	case crontabTemplate:
+		if len(positional) == 0 || positional[0] == "" {
+			return nil, nil
+		}
+		base := "crontab://" + positional[0]
+		return []string{base + "/info", base + "/text"}, positional[1:]
 
 	case "docker-container://{name}/{view}":
 		// Two placeholders, usually one argument: default to the computed

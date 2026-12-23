@@ -1,12 +1,28 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Process Introspection
 
 **URI Template**: `process://{pid}/{target}`
 
-Reads process metadata from procfs. Valid targets: `status` (state, memory, uid/gid, threads, capabilities), `cmdline` (argv as a JSON array), `environ` (environment as a JSON object), `limits` (rlimits - max open files, max processes, etc. - as a JSON array of `{name, soft, hard, units}`), `open_files` (the process's fd table - files, sockets, pipes - as a JSON array of `{fd, target}`). Hint: Find PIDs using the processes/list tool first.
+Use a PID and a view to read process information from `/proc`. Choose `status` for state, memory, IDs, threads, and capabilities. Choose `cmdline` for arguments, `environ` for environment variables, `limits` for resource limits, or `open_files` for file descriptors and their targets. Find PIDs with [processes/list](../tools/processes/list.md).
 
-## Example
+For descriptor counts and NOFILE limits, use [Process File Descriptor Usage](./Process%20File%20Descriptor%20Usage.md). To check startup variables, start with [Process Environment Names](./Process%20Environment%20Names.md) or read [one variable](./Process%20Environment%20Variable.md).
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+## Arguments
+
+Substitute the values below and pass the completed URI as the string argument `uri` to `resources/read`.
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `pid` | integer | yes | Positive PID of the process to inspect. |
+| `target` | string | yes | `status`, `cmdline`, `environ`, `limits`, or `open_files`. See the dedicated templates for descriptor usage and environment names or a single value. |
+
+<span id="example" />
+
+## Usage
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -88,6 +104,70 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Name:	systemd
+Umask:	0000
+State:	S (sleeping)
+Tgid:	1
+Ngid:	0
+Pid:	1
+PPid:	0
+TracerPid:	0
+Uid:	0	0	0	0
+Gid:	0	0	0	0
+FDSize:	256
+Groups:	0
+NStgid:	1
+NSpid:	1
+NSpgid:	1
+NSsid:	1
+Kthread:	0
+VmPeak:	   30340 kB
+VmSize:	   29784 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	   19392 kB
+VmRSS:	   19392 kB
+RssAnon:	    9480 kB
+RssFile:	    9912 kB
+RssShmem:	       0 kB
+VmData:	    8532 kB
+VmStk:	     132 kB
+VmExe:	     120 kB
+VmLib:	   17976 kB
+VmPTE:	      96 kB
+VmSwap:	       0 kB
+HugetlbPages:	       0 kB
+CoreDumping:	0
+THP_enabled:	1
+untag_mask:	0xffffffffffffff
+Threads:	1
+SigQ:	0/31882
+SigPnd:	0000000000000000
+ShdPnd:	0000000000000000
+SigBlk:	7fefc1fe28014a03
+SigIgn:	0000000000001000
+SigCgt:	00000000000004ec
+CapInh:	0000000000000000
+CapPrm:	000001ffffffffff
+CapEff:	000001ffffffffff
+CapBnd:	000001ffffffffff
+CapAmb:	0000000000000000
+NoNewPrivs:	0
+Seccomp:	0
+Seccomp_filters:	0
+Speculation_
+...
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -103,6 +183,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

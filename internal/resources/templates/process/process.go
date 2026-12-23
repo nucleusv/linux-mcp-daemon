@@ -16,7 +16,7 @@ func Handle(uri string, sessionUser string, sudoConfig *config.SudoConfig) (stri
 	if len(parts) != 2 {
 		return "", "", fmt.Errorf("invalid process URI format, expected process://{pid}/{target}")
 	}
-	
+
 	pidStr, target := parts[0], parts[1]
 	pid, err := strconv.Atoi(pidStr)
 	if err != nil {
@@ -24,13 +24,17 @@ func Handle(uri string, sessionUser string, sudoConfig *config.SudoConfig) (stri
 	}
 
 	isPrivileged := sudoConfig.CanReadResourceAsRoot(sessionUser, "process://", pidStr)
-	
+
 	argsJSON, _ := json.Marshal(map[string]interface{}{
 		"pid":    pid,
 		"target": target,
 	})
-	
+
 	content, readErr := worker.SpawnWorker(sessionUser, "processes/read", argsJSON, isPrivileged, sudoConfig, 30)
-	
-	return content, "text/plain", readErr
+
+	mimeType := "text/plain"
+	if target == "fd-usage" || target == "env-names" || strings.HasPrefix(target, "env/") {
+		mimeType = "application/json"
+	}
+	return content, mimeType, readErr
 }

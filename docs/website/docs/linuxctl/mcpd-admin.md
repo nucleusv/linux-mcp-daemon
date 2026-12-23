@@ -5,9 +5,9 @@ sidebar_position: 5
 
 # Managing Daemon Users/Tokens: `linuxctl <verb> mcpd user`
 
-The `mcpd` group edits the daemon's config files directly on disk - `configs/users.yaml` (users and token hashes) and `configs/mcp-sudo.yaml` (root grants) - and works even if the daemon isn't running. There is deliberately **no MCP tool that edits these files**: user/token administration is a privilege-escalation-relevant surface, so it stays with whoever has local access to the files (root, for an installed daemon), never with a remote agent.
+Manage users and grants from the host where the configuration files live. The `mcpd` command group reads or edits local files. It can make local changes while the daemon is stopped.
 
-After a change, `linuxctl` applies it to the running daemon by calling [`daemon/reload-config`](../mcp-api/tools/daemon/reload-config) (with `MCP_SERVER` and `MCP_TOKEN`, like any other command) - the daemon re-reads its files; nothing is written over the network. See [Users and Tokens](../configuration/users) for the file format.
+When the daemon is running, `linuxctl` tries to apply saved changes with [`daemon/reload-config`](../mcp-api/tools/daemon/reload-config). Use an operator token that has that grant. See [Users and Tokens](../configuration/users) for the fields in `users.yaml`.
 
 ```bash
 linuxctl create   mcpd user alice [--set-token VALUE] [--grant TOOL,...] [--config-path DIR] [--no-reload]
@@ -79,6 +79,8 @@ Discarded the edit - /etc/mcpd/configs/mcp-sudo.yaml left unchanged.
 ```
 
 Consistent-but-suspicious edits are saved with a warning, e.g. `mcp-sudo.yaml has grants for "alice", which isn't an mcpd user`.
+
+For examples that start with an access denial, edit the grant, and retry after reload, see [Grant exact arguments](../mcp-api/tools/system/execute#try-a-command-and-grant-its-exact-arguments) and [Check Elasticsearch cluster health](../mcp-api/tools/network/curl#check-elasticsearch-cluster-health).
 
 ## Why `create`/`delete` touch both files atomically
 

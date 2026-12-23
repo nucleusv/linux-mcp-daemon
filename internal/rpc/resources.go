@@ -40,7 +40,7 @@ func (h *RPCHandler) HandleResourcesList(resp *JSONRPCResponse) {
 				"name":          "OS Uname",
 				"group":         "system",
 				"linuxctl_verb": "uname",
-				"description":   "Native system uname information (kernel version, node name). Hint: For CPU hardware architecture use cpu/list tool.",
+				"description":   "Returns the daemon's system name, node name, kernel release and build version, and machine architecture as text. Use os://release for the Linux distribution version.",
 				"mimeType":      "text/plain",
 			},
 			map[string]interface{}{
@@ -48,7 +48,7 @@ func (h *RPCHandler) HandleResourcesList(resp *JSONRPCResponse) {
 				"name":          "OS Release",
 				"group":         "system",
 				"linuxctl_verb": "release",
-				"description":   "/etc/os-release information (distribution, version).",
+				"description":   "Returns the contents of /etc/os-release as text, including the Linux distribution name and version when present. Use os://uname for the running kernel.",
 				"mimeType":      "text/plain",
 			},
 			map[string]interface{}{
@@ -56,15 +56,59 @@ func (h *RPCHandler) HandleResourcesList(resp *JSONRPCResponse) {
 				"name":          "System Hostname",
 				"group":         "system",
 				"linuxctl_verb": "hostname",
-				"description":   "Native system network hostname. Hint: To resolve IP addresses use network/nslookup tool.",
+				"description":   "Returns the daemon's current system hostname as text. Use network://interfaces to see the addresses assigned to its network interfaces.",
 				"mimeType":      "text/plain",
+			},
+			map[string]interface{}{
+				"uri":  "system://pressure",
+				"name": "System Pressure", "group": "system", "linuxctl_verb": "pressure", "description": "Reads Linux pressure stall information for CPU, memory, and I/O from the worker's /proc/pressure. JSON reports some and full stall percentages over 10, 60, and 300 seconds and accumulated stall time in microseconds. Missing kernel data is reported as unavailable.", "mimeType": "application/json",
+			},
+			map[string]interface{}{
+				"uri":           "system://reboot-required",
+				"name":          "System Reboot Required",
+				"group":         "system",
+				"linuxctl_verb": "reboot-required",
+				"description":   "Checks the worker's filesystem for the distribution's reboot marker. JSON reports required, clear, or unknown, plus contributing packages when listed. A clear result requires a recognized marker provider.",
+				"mimeType":      "application/json",
+			},
+			map[string]interface{}{
+				"uri":           "system://time-sync",
+				"name":          "Time Synchronization",
+				"group":         "system",
+				"linuxctl_verb": "time-sync",
+				"description":   "Reports the current clock synchronization state, selected source, and available measurements from chrony or systemd-timesyncd. Chrony can report the remaining clock correction and age of the last measurement. Reading this JSON status leaves the polling schedule and clock settings alone.",
+				"mimeType":      "application/json",
+			},
+			map[string]interface{}{
+				"uri":           "security://audit/status",
+				"name":          "Linux Audit Status",
+				"group":         "security",
+				"linuxctl_verb": "audit-status",
+				"description":   "Reads the Linux kernel audit status through auditctl -s. Returns the enabled state, backlog, backlog limit, lost records, and daemon PID when available. Requires an explicit resource grant and auditctl on the inspected system. Use security://audit/rules to read active rules.",
+				"mimeType":      "application/json",
+			},
+			map[string]interface{}{
+				"uri":           "security://audit/rules",
+				"name":          "Linux Audit Rules",
+				"group":         "security",
+				"linuxctl_verb": "audit-rules",
+				"description":   "Reads the active Linux kernel audit rules through auditctl -l and preserves their order. An empty ruleset returns an empty rules array. An unavailable interface or denied read returns an error. Requires an explicit resource grant and auditctl on the inspected system.",
+				"mimeType":      "application/json",
+			},
+			map[string]interface{}{
+				"uri":           "security://modules",
+				"name":          "Security Modules",
+				"group":         "security",
+				"linuxctl_verb": "modules",
+				"description":   "Reports Linux security modules visible to the worker, AppArmor profile names and modes when readable, and the SELinux enforcement mode. JSON distinguishes denied or unavailable data from disabled modules. A resource grant can allow an elevated read.",
+				"mimeType":      "application/json",
 			},
 			map[string]interface{}{
 				"uri":           "system://timezone",
 				"name":          "System Timezone",
 				"group":         "system",
 				"linuxctl_verb": "timezone",
-				"description":   "Configured IANA timezone (e.g. America/New_York) plus current local offset and time.",
+				"description":   "Returns the daemon's time zone name and abbreviation, current UTC offset, and local time as text. Use system://time-sync to check clock synchronization.",
 				"mimeType":      "text/plain",
 			},
 			map[string]interface{}{
@@ -72,7 +116,7 @@ func (h *RPCHandler) HandleResourcesList(resp *JSONRPCResponse) {
 				"name":          "System Locale",
 				"group":         "system",
 				"linuxctl_verb": "locale",
-				"description":   "Configured locale settings (LANG, LC_*).",
+				"description":   "Returns LANG and LC_* settings from the daemon's locale configuration, with its environment as a fallback. Use this resource to see which locale the daemon can observe.",
 				"mimeType":      "text/plain",
 			},
 			map[string]interface{}{
@@ -80,7 +124,7 @@ func (h *RPCHandler) HandleResourcesList(resp *JSONRPCResponse) {
 				"name":          "Network Interfaces",
 				"group":         "network",
 				"linuxctl_verb": "interfaces",
-				"description":   "Network interfaces, assigned IP addresses, and detailed RX/TX traffic statistics for all interfaces.",
+				"description":   "Lists interfaces, assigned addresses, link flags, MTU, and available receive/transmit counters in the worker's network namespace. Use network://interfaces/{name} for one interface.",
 				"mimeType":      "application/json",
 			},
 			map[string]interface{}{
@@ -88,7 +132,7 @@ func (h *RPCHandler) HandleResourcesList(resp *JSONRPCResponse) {
 				"name":          "Network Routes",
 				"group":         "network",
 				"linuxctl_verb": "routes",
-				"description":   "IPv4 Routing Table (/proc/net/route). Hint: Use network/ping to test reachability.",
+				"description":   "Lists IPv4 routes visible to the worker from /proc/net/route. JSON includes the destination prefix, gateway, interface, and metric. Use network/tcp-connect to test whether an application port accepts connections.",
 				"mimeType":      "application/json",
 			},
 			map[string]interface{}{
@@ -96,7 +140,7 @@ func (h *RPCHandler) HandleResourcesList(resp *JSONRPCResponse) {
 				"name":          "USB Devices",
 				"group":         "devices",
 				"linuxctl_verb": "usb",
-				"description":   "Connected USB devices (lsusb equivalent). Lists vendors, products, and bus mapping.",
+				"description":   "Lists USB devices visible through sysfs, with vendor and product information and bus addresses when available. Returns JSON and requires a resource grant for elevated access.",
 				"mimeType":      "application/json",
 			},
 			map[string]interface{}{
@@ -104,7 +148,7 @@ func (h *RPCHandler) HandleResourcesList(resp *JSONRPCResponse) {
 				"name":          "PCI Devices",
 				"group":         "devices",
 				"linuxctl_verb": "pci",
-				"description":   "Connected PCI devices (lspci equivalent). Includes network cards, GPUs, and controllers.",
+				"description":   "Lists PCI devices visible through sysfs by slot address, vendor ID, device ID, and class. Returns JSON and requires a resource grant for elevated access.",
 				"mimeType":      "application/json",
 			},
 			map[string]interface{}{
@@ -112,7 +156,7 @@ func (h *RPCHandler) HandleResourcesList(resp *JSONRPCResponse) {
 				"name":          "DMI Hardware Info",
 				"group":         "devices",
 				"linuxctl_verb": "dmi",
-				"description":   "Desktop Management Interface info (lshw/hwinfo equivalent). Detailed hardware specifications (RAM banks, BIOS, chassis).",
+				"description":   "Reads DMI identity data from sysfs, including the system vendor, product, board, and BIOS information. Returns JSON and requires a resource grant for elevated access.",
 				"mimeType":      "application/json",
 			},
 			map[string]interface{}{
@@ -120,7 +164,7 @@ func (h *RPCHandler) HandleResourcesList(resp *JSONRPCResponse) {
 				"name":          "Kernel Modules",
 				"group":         "kernel",
 				"linuxctl_verb": "modules",
-				"description":   "Loaded kernel drivers (lsmod equivalent). Hint: You can adjust kernel parameters via the kernel/system-control tool.",
+				"description":   "Lists loaded Linux kernel modules from /proc/modules, including sizes and dependencies. Returns JSON and requires a resource grant for elevated access.",
 				"mimeType":      "application/json",
 			},
 		},
@@ -134,14 +178,14 @@ func (h *RPCHandler) HandleResourcesTemplatesList(resp *JSONRPCResponse) {
 				"uriTemplate": "file:///{path}",
 				"name":        "File Reader",
 				"group":       "files",
-				"description": "Reads any file on the system. Append /stat for file metadata, /content for contents, or /type for file type.",
+				"description": "Reads a file by absolute path. The default and /content return up to 10 KiB of content. Use /stat for JSON metadata or /type for MIME type. The caller's file permissions apply unless an elevated resource grant covers the path.",
 				"mimeType":    "text/plain",
 			},
 			map[string]interface{}{
 				"uriTemplate": "devices://{type}",
 				"name":        "Hardware Devices",
 				"group":       "devices",
-				"description": "Hardware device metadata. Valid types: usb, pci, dmi. Useful for inspecting attached physical hardware.",
+				"description": "Reads hardware data visible through sysfs. Set type to usb for USB devices, pci for PCI devices, or dmi for system, board, and BIOS identity. Each concrete resource requires an elevated resource grant and returns JSON.",
 				"mimeType":    "application/json",
 			},
 			map[string]interface{}{
@@ -149,7 +193,7 @@ func (h *RPCHandler) HandleResourcesTemplatesList(resp *JSONRPCResponse) {
 				"name":          "Network Interface Detail",
 				"group":         "network",
 				"linuxctl_verb": "interfaces",
-				"description":   "Detailed properties and RX/TX traffic statistics of a specific network interface.",
+				"description":   "Returns JSON for one interface by exact name, such as eth0. Includes assigned addresses, link flags, MTU, and available receive/transmit counters in the worker's network namespace.",
 				"mimeType":      "application/json",
 			},
 			map[string]interface{}{
@@ -157,14 +201,14 @@ func (h *RPCHandler) HandleResourcesTemplatesList(resp *JSONRPCResponse) {
 				"name":          "Service Status",
 				"group":         "system",
 				"linuxctl_verb": "services",
-				"description":   "Exposes DBus service properties (ActiveState, LoadState, SubState). Best used alongside the services/manage tool to check if a service actually started.",
+				"description":   "Reads systemd status for one service by name, such as nginx.service. JSON includes load_state, active_state, and sub_state. Use logs/journal-control for its logs and services/manage to change its state.",
 				"mimeType":      "application/json",
 			},
 			map[string]interface{}{
 				"uriTemplate": "disks://{name}/stats",
 				"name":        "Disk I/O Statistics",
 				"group":       "disks",
-				"description": "Real-time I/O statistics for a specific block device (e.g. sda). Returns JSON.",
+				"description": "Returns cumulative I/O counters for one block device, such as vda, from /proc/diskstats. Use disks/performance with count and interval_seconds to measure throughput or latency over an interval.",
 				"mimeType":    "application/json",
 			},
 			map[string]interface{}{
@@ -172,7 +216,7 @@ func (h *RPCHandler) HandleResourcesTemplatesList(resp *JSONRPCResponse) {
 				"name":          "User Crontab",
 				"group":         "crontabs",
 				"linuxctl_verb": "crontab",
-				"description":   "One account's crontab, read-only. `{view}` is `text` (the crontab exactly as `crontab -l` prints it, empty when there is none) or `info` (JSON: exists, lines, jobs, bytes, sha256 - the hash to pass as `if_match` when replacing it with the cron/manage tool). Your own crontab needs no grant; another account's needs a `view` rule for it in your cron/manage grant. To change a crontab use the cron/manage tool; for systemd timers use timers/list.",
+				"description":   "Reads one account's crontab. Use text for the raw crontab, which can contain sensitive commands or values. Use info for existence, line and job counts, size, and the sha256 value accepted by cron/manage as if_match. Reading another account requires a matching cron/manage view grant. Use timers/list for systemd timers.",
 				"mimeType":      "text/plain",
 			},
 			map[string]interface{}{
@@ -180,7 +224,7 @@ func (h *RPCHandler) HandleResourcesTemplatesList(resp *JSONRPCResponse) {
 				"name":          "Docker Container Introspection",
 				"group":         "docker",
 				"linuxctl_verb": "container",
-				"description":   "One Docker container's own view of itself, chosen with `{view}`: `status` is a computed summary (state, health, exit code, restart count, uptime, image, ports, limits); `inspect` is Docker's full raw config; `stats` is one CPU/memory/network/IO snapshot, not a stream; `top` is the processes running inside it. Hint: list containers with the docker/containers tool first.",
+				"description":   "Reads one Docker container. Use status for a summary, inspect for full configuration that may contain secrets, stats for one resource usage sample, or top for running processes. Requires both the Docker container resource grant and docker/inspect permission covering the container.",
 				"mimeType":      "application/json",
 			},
 			map[string]interface{}{
@@ -188,7 +232,7 @@ func (h *RPCHandler) HandleResourcesTemplatesList(resp *JSONRPCResponse) {
 				"name":          "Docker Image Inspect",
 				"group":         "docker",
 				"linuxctl_verb": "image",
-				"description":   "Full configuration of one Docker image (layers, env, entrypoint, labels, digests). The name may be a tag (nginx:alpine), a repository path (ghcr.io/org/api:v1) or an image ID. Hint: list images with the docker/images tool.",
+				"description":   "Reads Docker's image metadata, including entrypoint, labels, layer references, and environment. Use an image ID or a reference such as nginx:alpine. The response may contain sensitive configuration. Requires both the Docker image resource grant and docker/inspect permission.",
 				"mimeType":      "application/json",
 			},
 			map[string]interface{}{
@@ -196,7 +240,7 @@ func (h *RPCHandler) HandleResourcesTemplatesList(resp *JSONRPCResponse) {
 				"name":          "Docker Volume Inspect",
 				"group":         "docker",
 				"linuxctl_verb": "volume",
-				"description":   "Driver, mountpoint, options and labels of one Docker volume. Hint: list volumes - with the containers mounting each - using the docker/volumes tool.",
+				"description":   "Reads the named Docker volume's driver, mount point, options, and labels. Driver options can contain sensitive configuration. Requires both the Docker volume resource grant and docker/inspect permission. Use docker/volumes to list volumes.",
 				"mimeType":      "application/json",
 			},
 			map[string]interface{}{
@@ -207,15 +251,39 @@ func (h *RPCHandler) HandleResourcesTemplatesList(resp *JSONRPCResponse) {
 				// noun is unambiguous here even though the URI scheme cannot be:
 				// `linuxctl get docker network backend`.
 				"linuxctl_verb": "network",
-				"description":   "Full configuration of one Docker network: driver, scope, IPAM (subnets, gateways, IP ranges), options, labels and every attached container's name, IPv4/IPv6 address and MAC. Read-only - nothing here connects, disconnects or removes. The scheme is deliberately prefixed: network:// is the host's own networking (network://interfaces, network://routes), so a Docker network cannot use the bare noun. Hint: list networks with the docker/networks tool.",
+				"description":   "Reads the named Docker network's driver, scope, subnet and gateway configuration, and attached containers and addresses when available. Requires both the Docker network resource grant and docker/inspect permission. Use docker/networks to list available networks.",
 				"mimeType":      "application/json",
 			},
 			map[string]interface{}{
 				"uriTemplate": "process://{pid}/{target}",
 				"name":        "Process Introspection",
 				"group":       "processes",
-				"description": "Reads process metadata from procfs. Valid targets: status, cmdline, environ, limits (rlimits, e.g. max open files), open_files (fd table - files, sockets, pipes). Hint: Find PIDs using the processes/list tool first.",
+				"description": "Reads /proc data for one PID. Use status for status text. The cmdline, environ, limits, and open_files views put JSON in the text payload. Arguments and environment values may contain secrets. For environment names or a single value, use the dedicated templates. Access follows process permissions and any matching resource grant.",
 				"mimeType":    "application/json",
+			},
+			map[string]interface{}{
+				"uriTemplate":   "process://{pid}/fd-usage",
+				"name":          "Process File Descriptor Usage",
+				"group":         "processes",
+				"linuxctl_verb": "fd-usage",
+				"description":   "Counts open file descriptors for one PID and reports its soft and hard NOFILE limits in JSON. Use process://{pid}/open_files to see the descriptors. Access follows process permissions and any matching resource grant.",
+				"mimeType":      "application/json",
+			},
+			map[string]interface{}{
+				"uriTemplate":   "process://{pid}/env-names",
+				"name":          "Process Environment Names",
+				"group":         "processes",
+				"linuxctl_verb": "env-names",
+				"description":   "Lists variable names from one process's initial environment, without values. Returns a JSON array. Access follows process permissions and any matching resource grant.",
+				"mimeType":      "application/json",
+			},
+			map[string]interface{}{
+				"uriTemplate":   "process://{pid}/env/{name}",
+				"name":          "Process Environment Variable",
+				"group":         "processes",
+				"linuxctl_verb": "env",
+				"description":   "Reads one exact variable name from a process's initial environment. JSON reports present and includes value when found. URI-encode special characters in the name. Values can contain secrets. Access follows process permissions and any matching resource grant.",
+				"mimeType":      "application/json",
 			},
 		},
 	}
@@ -234,11 +302,15 @@ func (h *RPCHandler) HandleResourcesRead(session *Session, req JSONRPCRequest, r
 		mimeType := "text/plain"
 
 		// Pre-authorization check for strictly privileged resources
+		if (params.URI == "security://audit/status" || params.URI == "security://audit/rules") &&
+			!sudoCfg.CanReadResourceAsRoot(session.User, params.URI, "*") {
+			resp.Error = map[string]interface{}{"code": -32603, "message": fmt.Sprintf("reading %s requires an explicit resources grant in mcp-sudo.yaml", params.URI)}
+			return
+		}
 		if strings.HasPrefix(params.URI, "devices://") || strings.HasPrefix(params.URI, "kernel://") {
 			if !sudoCfg.CanReadResourceAsRoot(session.User, params.URI, "*") {
 				resp.Error = map[string]interface{}{"code": -32603, "message": fmt.Sprintf("resource %s is strictly accessible only in privileged mode", params.URI)}
-				data, _ := json.Marshal(resp)
-				session.Event <- string(data)
+
 				return
 			}
 		}
@@ -254,8 +326,7 @@ func (h *RPCHandler) HandleResourcesRead(session *Session, req JSONRPCRequest, r
 					},
 				},
 			}
-			data, _ := json.Marshal(resp)
-			session.Event <- string(data)
+
 			return
 		}
 
@@ -277,6 +348,25 @@ func (h *RPCHandler) HandleResourcesRead(session *Session, req JSONRPCRequest, r
 			content, mimeType, readErr = release.Read()
 		case params.URI == "system://hostname":
 			content, mimeType, readErr = hostname.Read()
+		case params.URI == "security://audit/status":
+			content, readErr = worker.SpawnWorker(session.User, "read_audit_status", []byte("{}"), true, sudoCfg, 30)
+			mimeType = "application/json"
+		case params.URI == "security://audit/rules":
+			content, readErr = worker.SpawnWorker(session.User, "read_audit_rules", []byte("{}"), true, sudoCfg, 30)
+			mimeType = "application/json"
+		case params.URI == "security://modules":
+			privileged := sudoCfg.CanReadResourceAsRoot(session.User, params.URI, "*")
+			content, readErr = worker.SpawnWorker(session.User, "read_lsm", []byte("{}"), privileged, sudoCfg, 30)
+			mimeType = "application/json"
+		case params.URI == "system://time-sync":
+			content, readErr = worker.SpawnWorker(session.User, "read_time_sync", []byte("{}"), false, sudoCfg, 30)
+			mimeType = "application/json"
+		case params.URI == "system://reboot-required":
+			content, readErr = worker.SpawnWorker(session.User, "read_reboot", []byte("{}"), false, sudoCfg, 30)
+			mimeType = "application/json"
+		case params.URI == "system://pressure":
+			content, readErr = worker.SpawnWorker(session.User, "read_pressure", []byte("{}"), false, sudoCfg, 30)
+			mimeType = "application/json"
 		case params.URI == "system://timezone":
 			content, mimeType, readErr = timezone.Read()
 		case params.URI == "system://locale":

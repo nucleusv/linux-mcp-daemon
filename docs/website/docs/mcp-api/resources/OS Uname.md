@@ -1,12 +1,23 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # OS Uname
 
 **URI**: `os://uname`
 
-Native system uname information (kernel version, node name). Hint: For CPU hardware architecture use cpu/list tool.
+Read the system and kernel information reported by Linux, including the node name and kernel release. To inspect individual CPUs, use [cpu/list](../tools/cpu/list.md).
 
-## Example
+## Arguments
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `uri` | string | yes | Exact URI `os://uname` for `resources/read`. |
+
+<span id="example" />
+
+## Usage
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -40,6 +51,22 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Sysname: Linux
+Nodename: vps.example.com
+Release: 6.8.0-142-generic
+Version: #142-Ubuntu SMP PREEMPT_DYNAMIC Wed Sep  2 14:24:27 UTC 2026
+Machine: x86_64
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -55,6 +82,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

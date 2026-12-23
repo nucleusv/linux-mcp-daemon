@@ -37,6 +37,7 @@ var SocketPath string
 
 // Client is a Docker Engine API client bound to one unix socket.
 type Client struct {
+	ctx    context.Context
 	socket string
 	dial   string
 	http   *http.Client
@@ -74,6 +75,7 @@ func New(socket string, timeout time.Duration) *Client {
 	}
 	dial := dialPath(socket)
 	return &Client{
+		ctx:    context.Background(),
 		socket: socket,
 		dial:   dial,
 		http: &http.Client{
@@ -91,12 +93,19 @@ func New(socket string, timeout time.Duration) *Client {
 // Socket is the path this client talks to.
 func (c *Client) Socket() string { return c.socket }
 
+// WithContext bounds all requests made during a single Docker operation.
+func (c *Client) WithContext(ctx context.Context) *Client {
+	client := *c
+	client.ctx = ctx
+	return &client
+}
+
 // do performs one request and returns the response for the caller to read.
 // A dial failure becomes an error naming the configured socket path and the
 // likely cause, rather than a raw syscall error - the socket not being there
 // is the single most common way these tools fail.
 func (c *Client) do(method, path string, body io.Reader, contentType string) (*http.Response, error) {
-	req, err := http.NewRequest(method, "http://docker"+path, body)
+	req, err := http.NewRequestWithContext(c.ctx, method, "http://docker"+path, body)
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +130,7 @@ func (c *Client) dialError(err error) error {
 	if errors.As(err, &opErr) {
 		return fmt.Errorf("docker socket %s is not responding: %v", c.socket, opErr.Err)
 	}
-	return fmt.Errorf("docker socket %s: %v", c.socket, err)
+	return fmt.Errorf("docker socket %s: %w", c.socket, err)
 }
 
 // APIError is a non-2xx answer from the Engine API, with Docker's own
@@ -275,6 +284,10 @@ func frames(r io.Reader, limit int64, emit func(typ byte, payload []byte)) error
 	if err != nil {
 		return err
 	}
+	if len(raw) > 0 && len(raw) < 8 {
+		emit(1, raw)
+		return nil
+	}
 	i := 0
 	for i+8 <= len(raw) {
 		typ := raw[i]
@@ -291,6 +304,12 @@ func frames(r io.Reader, limit int64, emit func(typ byte, payload []byte)) error
 		i += n
 	}
 	return nil
+}
+
+// WalkLogFrames visits Docker's ordered stdout and stderr payloads. A TTY
+// merges both streams and its unframed output is reported as stdout.
+func WalkLogFrames(r io.Reader, limit int64, emit func(stream byte, payload []byte)) error {
+	return frames(r, limit, emit)
 }
 
 // Demux splits a multiplexed stream into stdout and stderr. This is what exec

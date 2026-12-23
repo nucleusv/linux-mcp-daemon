@@ -1,12 +1,23 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Kernel Modules
 
 **URI**: `kernel://modules`
 
-Loaded kernel drivers (lsmod equivalent). Hint: You can adjust kernel parameters via the kernel/system-control tool.
+See which kernel modules are loaded, as you would with `lsmod`. To read or change a kernel parameter, use [kernel/system-control](../tools/kernel/system-control.md).
 
-## Example
+## Arguments
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `uri` | string | yes | Exact URI `kernel://modules` for `resources/read`. Requires an explicit resource grant in `mcp-sudo.yaml`. |
+
+<span id="example" />
+
+## Usage
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -16,6 +27,47 @@ linuxctl resource kernel://modules
 ```
 
 Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- name: selfowner
+  size: '32768'
+  used_by_count: '-'
+  used_by: null
+  state: Live
+  address: '0xffff80007a63c000'
+- name: shiftfs
+  size: '32768'
+  used_by_count: '-'
+  used_by: null
+  state: Live
+  address: '0xffff80007a631000'
+- name: rosetta
+  size: '12288'
+  used_by_count: '-'
+  used_by: null
+  state: Live
+  address: '0xffff80007a62b000'
+- name: grpcfuse
+  size: '12288'
+  used_by_count: '-'
+  used_by: null
+  state: Live
+  address: '0xffff80007a625000'
+- name: fakeowner
+  size: '135168'
+  used_by_count: '-'
+  used_by: null
+  state: Live
+  address: '0xffff80007a600000'
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 [
   {
@@ -61,6 +113,9 @@ Output:
 ]
 ```
 
+</TabItem>
+</Tabs>
+
 </details>
 
 <details>
@@ -77,6 +132,47 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- name: selfowner
+  size: '32768'
+  used_by_count: '-'
+  used_by: null
+  state: Live
+  address: '0xffff80007a63c000'
+- name: shiftfs
+  size: '32768'
+  used_by_count: '-'
+  used_by: null
+  state: Live
+  address: '0xffff80007a631000'
+- name: rosetta
+  size: '12288'
+  used_by_count: '-'
+  used_by: null
+  state: Live
+  address: '0xffff80007a62b000'
+- name: grpcfuse
+  size: '12288'
+  used_by_count: '-'
+  used_by: null
+  state: Live
+  address: '0xffff80007a625000'
+- name: fakeowner
+  size: '135168'
+  used_by_count: '-'
+  used_by: null
+  state: Live
+  address: '0xffff80007a600000'
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -92,6 +188,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

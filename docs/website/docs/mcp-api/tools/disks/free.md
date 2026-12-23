@@ -1,10 +1,24 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Free
 
 **Tool Name**: `disks/free`
 
-Reports space on the ONE filesystem holding `path` (statfs, like `df` for a single path): total, used and free bytes and use percent (`human_readable` for GiB). Read-only; `path` must be absolute. It does not name the device or mount point: use `disks/mounts` for that, `disks/list` for block devices, `disks/usage` to see which folders use the space. There is no all-filesystems mode; call it once per mount point. `free` is what non-root users can use, and `used` is total minus that. `inodes: true` returns inode counts as plain text and ignores `output_format` and `human_readable`. Text output is three lines; `output_format: json` returns an object (path, total_bytes, used_bytes, free_bytes, use_percent, plus total_human, used_human, free_human with `human_readable`). `privileged: true` (a grant, and a `paths:` entry for root) only for paths you cannot stat.
+Check the free space on the filesystem that contains an absolute `path`. The tool reports one filesystem per call. Use `disks/mounts` to find mount points, or `disks/usage` to see how much space a directory uses.
 
-Sizes are in **bytes** by default; `human_readable: true` prints them in powers of 1024.
+| JSON field | Meaning |
+|---|---|
+| `total_bytes` | Filesystem size in bytes |
+| `used_bytes` | Bytes in use, excluding all free blocks |
+| `free_bytes` | Free bytes available to ordinary users |
+| `use_percent` | Used bytes divided by used plus available bytes, expressed as a percentage |
+
+When a filesystem reserves free blocks, they do not count as used or as available to ordinary users. The percentage keeps its fractional precision.
+
+Set `human_readable: true` for sizes in units such as GiB. With JSON output it adds readable sizes alongside the raw byte counts. Set `inodes: true` for inode counts. JSON returns path, total_inodes, used_inodes, free_inodes and use_percent.
+
+Use `privileged: true` only if your account cannot inspect the path and your grant covers it.
 
 ## Arguments
 
@@ -12,13 +26,56 @@ Sizes are in **bytes** by default; `human_readable: true` prints them in powers 
 | --- | --- | --- | --- |
 | `path` | string | yes | Absolute path to check |
 | `human_readable` | boolean | no | Sizes like 53.2 GiB (df -h); default is bytes |
-| `inodes` | boolean | no | Report inode counts instead of block usage (-i); the reply is always plain text and ignores output_format and human_readable |
+| `inodes` | boolean | no | Report inode counts instead of block usage (-i); supports JSON counts and percent |
 | `output_format` | string | no | Use json for structured output (yaml, table and wide return the same JSON); default is text |
 | `privileged` | boolean | no | Run as root. Needs a grant for this tool in mcp-sudo.yaml and a `paths:` entry covering the path, otherwise refused |
 
-## Example
+## Usage
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+### Check inode usage
+
+If creating a file fails even though space is available, check how many inodes remain on the filesystem that contains the path.
+
+```bash
+linuxctl get disks free /var --inodes true -o json
+```
+
+Example response
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+path: /var
+total_inodes: 16384
+used_inodes: 12288
+free_inodes: 4096
+use_percent: 75
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
+{
+  "path": "/var",
+  "total_inodes": 16384,
+  "used_inodes": 12288,
+  "free_inodes": 4096,
+  "use_percent": 75
+}
+```
+
+</TabItem>
+</Tabs>
+
+In this example, 25% of the inodes are still free. If `free_inodes` reaches zero, the filesystem can run out of inodes while it still has free bytes.
+
+### Example
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -62,6 +119,25 @@ linuxctl get disks free / --human_readable true -o json
 ```
 
 Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+free_bytes: 44225351680
+free_human: 41.2 GiB
+path: /
+total_bytes: 57078390784
+total_human: 53.2 GiB
+use_percent: 22.51822261885301
+used_bytes: 12853039104
+used_human: 12.0 GiB
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "free_bytes": 44225351680,
@@ -74,6 +150,9 @@ Output:
   "used_human": "12.0 GiB"
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 
@@ -95,6 +174,21 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Filesystem space on /
+Total:     57078390784
+Used:      12853035008 (22.5%)
+Available: 44225355776
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -109,5 +203,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>

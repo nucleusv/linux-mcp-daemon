@@ -1,12 +1,23 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # DMI Hardware Info
 
 **URI**: `devices://dmi`
 
-Desktop Management Interface info (lshw/hwinfo equivalent). Detailed hardware specifications (RAM banks, BIOS, chassis).
+Read the hardware inventory reported by the system firmware. It includes memory banks, BIOS information, and chassis details, similar to the corresponding sections of `lshw` or `hwinfo`.
 
-## Example
+## Arguments
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `uri` | string | yes | Exact URI `devices://dmi` for `resources/read`. Requires an explicit resource grant in `mcp-sudo.yaml`. |
+
+<span id="example" />
+
+## Usage
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -37,6 +48,24 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+jsonrpc: '2.0'
+id: d1
+error:
+  code: -32603
+  message: 'DMI data not available on this system
+
+    '
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -47,6 +76,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

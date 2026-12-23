@@ -1,8 +1,15 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Networks
 
 **Tool Name**: `docker/networks`
 
-Lists Docker networks (not the host's: for host interfaces and routes use the `network://` resources and `network/*` tools) with driver, scope, subnet, gateway and the containers attached with their addresses. Read-only. `pattern` is a glob on the name; `driver` an exact driver (bridge, host, none, overlay, macvlan). Text shows `Attached: (nothing)` for an empty network; `output_format: json` (also yaml/table/wide) returns an array of objects (name, id, full_id, driver, scope, created, internal, attachable, ingress, ipam_driver, subnets, gateways, containers, options, labels). Removing unused networks is `docker/prune` (target `networks`); one network's full detail is the `docker-network://<name>/inspect` resource. Always runs as root: no `privileged` argument, refused unless the grant has `allowed: true`.
+List Docker networks and the containers attached to them. It reports the driver, scope, subnet, gateway, and attached container addresses. For host interfaces and routes, use the `network://` resources.
+
+`pattern` is a glob on the name; `driver` an exact driver (bridge, host, none, overlay, macvlan). Text shows `Attached: (nothing)` for an empty network; `output_format: json` (also yaml/table/wide) returns an array of objects (name, id, full_id, driver, scope, created, internal, attachable, ingress, ipam_driver, subnets, gateways, containers, options, labels).
+
+Removing unused networks is `docker/prune` (target `networks`); one network's full detail is the `docker-network://<name>/inspect` resource. Always runs as root: no `privileged` argument, refused unless the grant has `allowed: true`.
 
 `Attached` is computed from the container list, not from the network listing: `GET /networks` leaves its `Containers` map empty however many containers are on the network - only an inspect fills it. So the names here include stopped containers, which appear without an address (a stopped container keeps its network membership but not its IP). This is the same cross-reference `docker/volumes` makes for `In use by`.
 
@@ -16,9 +23,11 @@ Only the flags that are set are printed - `internal`, `attachable`, `ingress`, `
 | `output_format` | string | no | Use json for structured output (yaml, table and wide return the same JSON); default is text |
 | `pattern` | string | no | Only networks whose name matches this glob (e.g. 'app-*') |
 
-## Example
+## Usage
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+<span id="example" />
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -73,6 +82,39 @@ linuxctl get docker networks --pattern appnet -o json
 ```
 
 Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- attachable: false
+  containers:
+  - db-1 (10.10.0.3)
+  - web-1 (10.10.0.2)
+  created: '2026-09-27T10:39:54.320776261Z'
+  driver: bridge
+  full_id: 784013297bf883171e64f96e7a43b58df73682cf5b16ffdb95504e6019eb3bdd
+  gateways:
+  - 10.10.0.1
+  id: 784013297bf8
+  ingress: false
+  internal: false
+  ipam_driver: default
+  ipv6: false
+  labels:
+    app: demo
+    owner: fr013
+  name: appnet
+  options: {}
+  scope: local
+  subnets:
+  - 10.10.0.0/24
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 [
   {
@@ -106,6 +148,9 @@ Output:
 ]
 ```
 
+</TabItem>
+</Tabs>
+
 </details>
 
 <details>
@@ -126,6 +171,23 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+appnet (784013297bf8)
+  Driver: bridge | Scope: local
+  Subnet: 10.10.0.0/24 | Gateway: 10.10.0.1
+  Attached: db-1 (10.10.0.3), web-1 (10.10.0.2)
+
+Hint: For one network's IPAM, options and per-container addresses, read docker-network://<name>/inspect
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
     "jsonrpc": "2.0",
@@ -140,6 +202,9 @@ Response:
     }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

@@ -9,16 +9,19 @@ import styles from './index.module.css';
 
 function HomepageHeader() {
   const {siteConfig} = useDocusaurusContext();
+  const introduction = '/introduction';
   return (
     <header className={clsx('hero', styles.heroBanner)}>
       <div className="container">
-        <img src={useBaseUrl('/img/mcpd-badge.png')} alt="mcpd: a penguin in sunglasses" width="260" height="260" />
+        <Link to={introduction} aria-label="Read the Documentation">
+          <img src={useBaseUrl('/img/mcpd-badge.png')} alt="" width="260" height="260" />
+        </Link>
         <h1 className="hero__title">{siteConfig.title}</h1>
         <p className="hero__subtitle">{siteConfig.tagline}</p>
         <div className={styles.buttons}>
           <Link
             className={clsx('button button--lg', styles.cta)}
-            to="/intro">
+            to={introduction}>
             Read the Documentation
           </Link>
         </div>
@@ -32,7 +35,7 @@ export default function Home() {
   return (
     <Layout
       title={siteConfig.title}
-      description="Linux MCPd - a zero-dependency Go daemon bridging AI agents to a Linux host via MCP">
+      description="Linux MCPd - a Go daemon that gives AI agents typed, permission-controlled access to a Linux host over MCP">
       <HomepageHeader />
       <main>
         <div className="container" style={{padding: '2rem 0', textAlign: 'center'}}>

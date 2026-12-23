@@ -3,7 +3,7 @@
 This document serves as persistent memory for AI agents interacting with the `linux-mcp-daemon` repository.
 
 ## Core Philosophy
-- **Kernel-First, Zero-Dependency**: We avoid wrapping messy external CLI binaries unless absolutely necessary. We prefer parsing native Linux structures (like `/proc` and `/sys`).
+- **Kernel-First, Few Dependencies**: We avoid wrapping messy external CLI binaries unless absolutely necessary. We prefer parsing native Linux structures (like `/proc` and `/sys`).
 - **Privilege Separation**: The daemon runs as root, but spawns ephemeral workers to execute tasks. Permissions are strictly governed by `configs/mcp-sudo.yaml`.
 
 ## Gotcha: privileged resource reads need TWO grants, not one
@@ -12,7 +12,7 @@ A resource template (`service://{name}/status`, `file://{path}`, `process://{pid
 Also note for prefix-matched `resources:` entries (`file://`, `service://`, `process://`): "grant everything" is an empty-string prefix (`- ""`), **not** `"*"`. `"*"` is only meaningful for the small set of *exact-match* resources (`devices://usb`, `kernel://modules`, etc.), where the code always compares against the literal sentinel string `"*"` rather than doing prefix matching - see `CanReadResourceAsRoot` in `internal/config/sudo.go`.
 
 ## Host Filesystem Access (automatic, via `worker.containerized`)
-When the daemon itself runs containerized (its actual deployment mode - see `k8s/deployment.yaml`), a worker's normal filesystem view is the daemon's own container image, not the real host, even with `privileged: true` (which only elevates to root *inside that container*). `internal/worker/JoinHostMountNamespace` (`internal/worker/hostns.go`) gives a worker genuine host filesystem access instead: it calls `setns(CLONE_NEWNS)` on `/proc/1/ns/mnt` (PID 1 is the host's real init, reachable because the pod sets `hostPID: true`) and then `chroot`s into `/proc/1/root`. No external `nsenter` binary or new Go dependency - `syscall.SYS_SETNS`/`syscall.CLONE_NEWNS` are already in the standard library, consistent with the zero-dependency philosophy above.
+When the daemon itself runs containerized (its actual deployment mode - see `k8s/deployment.yaml`), a worker's normal filesystem view is the daemon's own container image, not the real host, even with `privileged: true` (which only elevates to root *inside that container*). `internal/worker/JoinHostMountNamespace` (`internal/worker/hostns.go`) gives a worker genuine host filesystem access instead: it calls `setns(CLONE_NEWNS)` on `/proc/1/ns/mnt` (PID 1 is the host's real init, reachable because the pod sets `hostPID: true`) and then `chroot`s into `/proc/1/root`. No external `nsenter` binary or new Go dependency - `syscall.SYS_SETNS`/`syscall.CLONE_NEWNS` are already in the standard library, consistent with the few-dependencies philosophy above.
 
 **This is a daemon-wide setting, not a per-call tool argument.** `configs/daemon.yaml`'s `worker.containerized: true` is read once at startup into `worker.Containerized` (a package-level var); `SpawnWorker` then calls `JoinHostMountNamespace()` for *every* `privileged: true` call automatically, with no separate flag for a caller to know about or set. This was a deliberate correction of an earlier design: a first pass exposed a per-tool `"host_root": true` JSON argument, but that fails for two reasons worth remembering if the idea resurfaces - (1) nothing in this daemon's actual usage wants "root inside the container only" as *distinct* from "root on the real host", so the extra flag was a distinction nobody needed to make per call, and (2) an AI/MCP client can only discover parameters that appear in a tool's `inputSchema`; a resource (`service://`, `file://`, `process://`) has no equivalent schema for its URI, so a resource-side flag would have been fundamentally undiscoverable to any client, structurally, not just as an oversight. Folding the decision into daemon startup config fixes both: no new parameter for any tool or client to learn, and resources inherit correct host access for free (they already compute their own `isPrivileged` and pass it into `SpawnWorker`, same as tools).
 
@@ -62,7 +62,7 @@ The config directory holds `daemon.yaml` (server/worker/limits), `users.yaml` (u
 - We use `go-systemd/v22/dbus` for native systemd service management.
 
 ### System
-- **`system/packages` (Tool)**: Lists installed packages by natively parsing `/var/lib/dpkg/status` (Debian/Ubuntu) or `/lib/apk/db/installed` (Alpine) - both are plain-text, safe to hand-parse. RPM-based systems are **not** supported: RPM's package database is a Berkeley DB / SQLite file, not something to hand-parse without a real library, so this is a documented gap rather than a `rpm -qa` wrapper - add one deliberately if RPM support is ever needed, following the `smartctl`/`traceroute` precedent above. With `privileged: true`, automatically reports on the real host rather than this container's own image (see "Host Filesystem Access" above).
+- **`system/packages` (Tool)**: Lists installed packages by natively parsing `/var/lib/dpkg/status` (Debian/Ubuntu) or `/lib/apk/db/installed` (Alpine) - both are plain-text, safe to hand-parse. RPM-based systems are **not** supported: RPM's package database is a Berkeley DB / SQLite file, not something to hand-parse without a real library, so this is a documented gap rather than a `rpm -qa` wrapper - add one deliberately if RPM support is ever needed, following the `smartctl`/`traceroute` precedent above. The optional `upgradable` view asks APT or APK for candidates using existing repository metadata. It neither refreshes that metadata nor installs packages. With `privileged: true`, the worker reads the host view when the daemon is configured to join its mount namespace.
 
 ## Testing Guidelines
 - All tests **MUST** be written via the MCP JSON-RPC interface, not via raw HTTP/Curl requests against the server.
@@ -78,10 +78,7 @@ To ensure long-term maintainability, AI agents working on this repo must follow 
 2. **When to Update Public Docs**
    - If a new tool requires root privileges, you **must** update `configs/mcp-sudo.yaml` and document it in `docs/website/docs/configuration/mcp-sudo.md`.
    - If you add or rename tools, ensure the `description` in `internal/rpc/tools.go` is rich and explicitly cross-references related tools.
-   - **Whenever you modify, add, or rename tools/resources in the registries (`tools.go` or `resources.go`), you MUST regenerate the Docusaurus website documentation by running:**
-     ```bash
-     python3 scripts/generate_docs.py
-     ```
+   - **Whenever you add or change tools/resources in the registries (`tools.go`, `resources.go`), update the Docusaurus pages by hand and run `bash scripts/check_docs.sh`.**
 
 3. **Check Native Replacements First**
    - Before wrapping a bash command (like `lsblk`), always check if a native Go implementation reading `/proc` or `/sys` already exists (like `disks/list`).

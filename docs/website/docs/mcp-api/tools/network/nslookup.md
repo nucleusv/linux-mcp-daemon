@@ -1,25 +1,55 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Nslookup
 
-**Tool Name**: `nslookup`
+**Tool Name**: `network/nslookup`
 
-Resolves DNS records for a hostname through the host's resolver (/etc/resolv.conf; a DNS server cannot be chosen), so answers may come from a local cache. Read-only, but it sends queries off-host. `record_type` (case-insensitive) is A, AAAA, CNAME, TXT, MX, NS or ANY; the default ANY is not a DNS ANY query but runs the CNAME, A/AAAA, TXT, MX and NS lookups in turn. Other types (SOA, PTR, SRV) are rejected, and `host` must be a name: an IP address is not reverse-resolved. Always returns JSON: an object with `host` and `records` (array of objects with `type` and `value`; an MX value looks like `10 mail.example.com.`). Empty `records` means the name exists but has no record of that type; a name that does not exist is an error (`HOST: no such host`). To test reachability use `network/ping`, to fetch a URL `network/curl`.
+Look up DNS records through the host resolver. It uses `/etc/resolv.conf`, and the resolver may return a cached answer.
+
+Read-only, but it sends queries off-host. `record_type` (case-insensitive) is A, AAAA, CNAME, TXT, MX, NS or ANY; the default ANY is not a DNS ANY query but runs the CNAME, A/AAAA, TXT, MX and NS lookups in turn.
+
+Other types (SOA, PTR, SRV) are rejected, and `host` must be a name: an IP address is not reverse-resolved. Always returns JSON: an object with `host` and `records` (array of objects with `type` and `value`; an MX value looks like `10 mail.example.com.`).
+
+If the hostname resolves to an address and has no records of the requested type, `records` is empty. A missing hostname returns `HOST: no such host`. The deadline applies to all lookups and to the address check used to distinguish an empty answer from a missing hostname. If the deadline expires, the tool returns a timeout error.
+
+Use `network/ping` to test reachability and `network/curl` to fetch a URL.
 
 ## Arguments
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
+| `timeout` | integer | no | Whole-query deadline in seconds, from 1 to 20. Defaults to 5 seconds. |
 | `host` | string | yes | Hostname to resolve, e.g. example.com (an IP address is not reverse-resolved) |
 | `record_type` | string | no | A, AAAA, CNAME, TXT, MX, NS or ANY (default ANY: all of these are looked up in turn) |
 
-## Example
+## Usage
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+### Set a deadline for a DNS lookup
+
+Use a short deadline when checking whether the configured resolver answers promptly. This example requests only IPv4 addresses.
+
+```bash
+linuxctl get network nslookup example.org --record_type A --timeout 1
+```
+
+If the resolver has not finished after one second, `linuxctl` prints this error to standard error and exits with status 1.
+
+```text
+DNS query timed out after 1s
+```
+
+A timeout means the lookup did not finish in time. A `no such host` error means the resolver returned a negative answer.
+
+### Example
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
 
 ```bash
-linuxctl get network nslookup google.com
+linuxctl get network nslookup google.com --timeout 3
 ```
 
 Output:
@@ -89,6 +119,60 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+{
+  "host": "google.com",
+  "records": [
+    {
+      "type": "CNAME",
+      "value": "google.com."
+    },
+    {
+      "type": "A",
+      "value": "142.250.65.238"
+    },
+    {
+      "type": "AAAA",
+      "value": "2607:f8b0:4006:813::200e"
+    },
+    {
+      "type": "TXT",
+      "value": "v=spf1 include:_spf.google.com ~all"
+    },
+    {
+      "type": "TXT",
+      "value": "onetrust-domain-verification=0d477fe608074e6f9c12bca7826035cc"
+    },
+    {
+      "type": "TXT",
+      "value": "MS=E4A68B9AB2BB9670BCE15412F62916164C0B20BB"
+    },
+    {
+      "type": "TXT",
+      "value": "globalsign-smime-dv=CDYX+XFHUw2wml6/Gb8+59BsH31KzUr6c1l2BPvqKX8="
+    },
+    {
+      "type": "TXT",
+      "value": "Z29vZ2xl"
+    },
+    {
+      "type": "TXT",
+      "value": "apple-domain-verification=30afIBcvSuDV2PLX"
+    },
+    {
+      "type": "TXT",
+      "value": "facebook-domain-verification=22rm551cu4k0ab0b
+...
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -103,6 +187,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

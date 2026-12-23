@@ -155,10 +155,13 @@ func findEnumParamContaining(schema map[string]interface{}, verb string) (string
 // a target keyword: `exec docker web-1`, not `get docker exec`. Only `explain`
 // needs to tell them apart - resolution accepts either form.
 var verbShaped = map[string]bool{
-	"create": true, "update": true, "delete": true, "exec": true, "prune": true,
+	"create": true, "update": true, "delete": true, "exec": true, "execute": true, "prune": true, "decompress": true,
 }
 
 func isMutationOnly(t ToolDef) bool {
+	if isFileCreationTool(t) || t.Name == fileDecompressionTool {
+		return true
+	}
 	if t.InputSchema == nil {
 		return false
 	}
@@ -350,6 +353,20 @@ func findTemplateByTarget(reg Registry, group string, rest []string) (TemplateDe
 // Resolve implements the four resolution cases from
 // plan/linuxctl-redesign.md's resolver algorithm.
 func Resolve(reg Registry, verb, group string, rest []string) (Action, error) {
+	if operation := fileCompressionOperations[verb]; operation != "" && group == "files" {
+		if verb == "decompress" {
+			for _, t := range reg.Tools {
+				if t.Name == fileDecompressionTool {
+					return Action{Kind: "tool_call", Tool: t, Positional: rest}, nil
+				}
+			}
+		}
+		for _, t := range reg.Tools {
+			if t.Name == fileCompressionTool {
+				return Action{Kind: "tool_call", Tool: t, Args: map[string]interface{}{"operation": operation}, Positional: rest}, nil
+			}
+		}
+	}
 	// Case A: mutation verb - direct linuxctl_verb match first, then
 	// enum-value-as-verb scanning. Must never fire for the universal verbs
 	// ("get", "describe") - "get" is deliberately also used as the
@@ -358,6 +375,13 @@ func Resolve(reg Registry, verb, group string, rest []string) (Action, error) {
 	// e.g. files/read immediately on *every* "get files ..." command,
 	// short-circuiting Case B's keyword matching before it ever runs.
 	if verb != "get" && verb != "describe" {
+		if verb == "create" && group == "files" && len(rest) > 0 {
+			for _, t := range reg.Tools {
+				if isFileCreationTool(t) && t.LinuxctlVerb == rest[0] {
+					return Action{Kind: "tool_call", Tool: t, Args: map[string]interface{}{}, Positional: rest[1:]}, nil
+				}
+			}
+		}
 		for _, t := range reg.Tools {
 			if t.ToolsGroup == group && t.LinuxctlVerb == verb {
 				return Action{Kind: "tool_call", Tool: t, Args: map[string]interface{}{}, Positional: rest}, nil
@@ -470,7 +494,7 @@ func fillTemplate(uriTemplate string, positional []string) (string, []string) {
 // the "map first positional to path" heuristic the original client already
 // used for files/list, extended to every other single-identifier tool
 // param this schema surface actually uses.
-var positionalFieldPriority = []string{"path", "pid", "device", "host", "url", "key", "value", "service", "name", "user", "content"}
+var positionalFieldPriority = []string{"path", "source", "pid", "device", "host", "url", "key", "value", "service", "name", "user", "content"}
 
 // hasUnsetRequired reports whether a required property of the schema has no
 // value in args yet.
@@ -572,6 +596,13 @@ func coerceFlagTypes(schema map[string]interface{}, args map[string]interface{})
 			default:
 				args[field] = fmt.Sprint(v)
 			}
+		case "object":
+			if s, ok := v.(string); ok {
+				var object map[string]interface{}
+				if json.Unmarshal([]byte(s), &object) == nil && object != nil {
+					args[field] = object
+				}
+			}
 		case "array":
 			// An array parameter has no flag syntax of its own, so it is
 			// written as JSON: docker/exec --command '["sh","-c","ls /app"]'.
@@ -622,4 +653,13 @@ func groupExists(reg Registry, group string) bool {
 		}
 	}
 	return false
+}
+
+const fileCompressionTool = "files/compress"
+const fileDecompressionTool = "files/decompress"
+
+var fileCompressionOperations = map[string]string{"compress": "gzip", "decompress": "gunzip"}
+
+func isFileCreationTool(t ToolDef) bool {
+	return t.Name == fileCompressionTool || t.Name == "files/archive-create" || t.Name == "files/archive-extract"
 }

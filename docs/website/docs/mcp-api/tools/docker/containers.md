@@ -1,8 +1,17 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Containers
 
 **Tool Name**: `docker/containers`
 
-Lists Docker containers through the Engine API on the local socket (no `docker` CLI needed): name, image, state, status, ports. Read-only. Only running containers unless `all: true`; `state` (created, running, paused, exited, ...) filters to one state and implies `all`; `pattern` is a glob on the container name (`web-*`); `limit` returns the newest N. Every container is listed: the grant's `containers:` list applies only to docker/manage, docker/logs and docker/exec. Text is a block per container plus a hint line, or `No containers found matching the criteria.`; `output_format: json` (also yaml/table/wide) returns an array of objects (name, names, id, full_id, image, image_id, command, state, status, created, ports, labels), `[]` when empty. For logs use `docker/logs`, to start or stop `docker/manage`, for one container's details the `docker-container://<name>/status` resource. Always runs as root: no `privileged` argument, refused unless the user's grant has `allowed: true`.
+Find Docker containers and check their state. It reads the Engine API and reports each container's name, image, state, status, and ports.
+
+Only running containers unless `all: true`; `state` (created, running, paused, exited, ...) filters to one state and implies `all`; `pattern` is a glob on the container name (`web-*`); `limit` returns the newest N. Every container is listed: the grant's `containers:` list applies only to docker/manage, docker/logs and docker/exec.
+
+Text is a block per container plus a hint line, or `No containers found matching the criteria.`; `output_format: json` (also yaml/table/wide) returns an array of objects (name, names, id, full_id, image, image_id, command, state, status, created, ports, labels), `[]` when empty. For logs use `docker/logs`, to start or stop `docker/manage`, for one container's details the `docker-container://<name>/status` resource.
+
+Always runs as root: no `privileged` argument, refused unless the user's grant has `allowed: true`.
 
 Every `docker/*` tool needs `allowed: true` in its own grant in [mcp-sudo.yaml](../../../configuration/mcp-sudo.md) - without the grant the tool is still listed, but calling it fails with an error naming the missing grant, the way `daemon/reload-config` does. `docker/containers` is a plain listing, so it has no `containers:` allowlist: a user who may list at all sees every container on the host. When `mcpd` runs containerized, point `worker.docker_socket` in [daemon.yaml](../../../configuration/daemon.md) at the socket as the worker sees it.
 
@@ -16,9 +25,11 @@ Every `docker/*` tool needs `allowed: true` in its own grant in [mcp-sudo.yaml](
 | `pattern` | string | no | Only containers whose name matches this glob (e.g. 'web-*') |
 | `state` | string | no | Only containers in this state (implies all) One of: `created`, `restarting`, `running`, `removing`, `paused`, `exited`, `dead`. |
 
-## Example
+## Usage
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+<span id="example" />
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -72,6 +83,31 @@ linuxctl get docker containers --state running -o json
 ```
 
 Output (one element of the array):
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+command: /docker-entrypoint.sh nginx -g 'daemon off;'
+created: '2026-09-27T10:04:49Z'
+full_id: e36aeba4369a725068b13142ef53c541abdfbaf857cfdc4b8370210e095a2099
+id: e36aeba4369a
+image: nginx:alpine
+image_id: sha256:df221db836e1754089190208cee7eeda94f233197056426eda74a43ab1abeac2
+labels:
+  maintainer: NGINX Docker Maintainers <docker-maint@nginx.com>
+name: web-1
+names:
+- web-1
+ports: 0.0.0.0:8080->80/tcp, :::8080->80/tcp
+state: running
+status: Up 4 minutes
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "command": "/docker-entrypoint.sh nginx -g 'daemon off;'",
@@ -92,6 +128,9 @@ Output (one element of the array):
   "status": "Up 4 minutes"
 }
 ```
+
+</TabItem>
+</Tabs>
 
 `name` is the single name a caller would use; `names` is Docker's own array, which has more than one element when a container carries network aliases.
 
@@ -115,6 +154,31 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+[exited] db-1 (80d3cf9c8b3c)
+  Image: redis:alpine
+  Status: Exited (0) Less than a second ago
+
+[running] web-1 (e36aeba4369a)
+  Image: nginx:alpine
+  Status: Up 5 minutes
+  Ports: 0.0.0.0:8080->80/tcp, :::8080->80/tcp
+
+[running] logger-1 (b2171b5ad4e6)
+  Image: busybox
+  Status: Up 6 hours
+
+Hint: For one container's runtime summary, read docker-container://<name>/status; for the full config, docker-container://<name>/inspect.
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -129,5 +193,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>

@@ -5,24 +5,85 @@ sidebar_position: 4
 
 # Full Command Reference
 
-Every tool, resource, and resource template `mcpd` exposes, with real output captured live on an Ubuntu 24.04 VPS (host name and public addresses replaced with example ones). Mutating calls - creating and changing files, permissions, kernel parameters, services - are shown but were not run for this page; their output is what they print.
+Find a command by the type of information or operation you need. Read-only examples include output recorded on Ubuntu 24.04, with example host names and addresses. Examples that change files, permissions, kernel settings, or services are shown for reference.
+
+## Inspect processes and login sessions
+
+```bash
+linuxctl get processes fd-usage 1234
+linuxctl get processes env-names 1234
+linuxctl get processes env 1234 TZ
+linuxctl get users sessions
+```
+
+## Read pressure and search logs
+
+```bash
+linuxctl get system pressure
+linuxctl get system reboot-required
+linuxctl get system time-sync
+linuxctl get network firewall --view rules
+linuxctl get security modules
+linuxctl get security audit-status
+linuxctl get security audit-rules
+linuxctl get system activity --view vmstat --count 3 --interval_seconds 2
+linuxctl get network certificate example.org --port 443
+linuxctl get system packages --view upgradable
+linuxctl get disks raid
+linuxctl get files /var/log/nginx/error.log.1.gz --compression gzip --contains timeout
+linuxctl get files archive-read /tmp/support.tar.gz --member nginx/error.log --contains timeout
+linuxctl compress files /tmp/app.log --destination /tmp/app.log.gz
+linuxctl decompress files /tmp/app.log.gz --destination /tmp/app-copy.log
+linuxctl create files archive /tmp/report --destination /tmp/report.tar.gz --format tar --compression gz
+linuxctl create files extracted /tmp/report.tar.gz --destination /tmp/unpacked --format tar --compression gz
+linuxctl get logs journal --unit nginx.service --since "1 hour ago" --contains timeout --max_matches 20
+linuxctl get docker logs web --contains timeout --max_matches 20
+linuxctl execute command /usr/bin/id -- --user
+```
+
+For `execute command`, pass the full executable path and put its arguments after `--`. The caller needs an exact command and argument grant. See [`system/execute`](../mcp-api/tools/system/execute.md).
+
+### Filter files and logs with regular expressions
+
+Use `--regex` with Go regexp (RE2) syntax. Quote the pattern or pass it as a quoted shell variable. Use `--contains` instead for a literal match. Patterns can contain up to 4,096 bytes.
+
+```bash
+pattern='(?i)upstream timed out|connection refused'
+linuxctl get files /var/log/nginx/error.log.1.gz --compression gzip --regex "$pattern"
+linuxctl get files archive-read /tmp/support.tar.gz --member nginx/error.log --regex "$pattern"
+linuxctl get logs journal --unit nginx.service --since '1 hour ago' --regex "$pattern"
+linuxctl get docker logs web --regex "$pattern"
+```
 
 ## crontabs
 
-Read, list and replace crontabs (`cron/manage`). **Writing a crontab schedules commands as that user and outlives your token** - see the [risks](../configuration/permissions-and-risks#crontabs).
+Use `get` to read, `describe` to see the contents and their hash, and `edit` or `update` to write. To create your first crontab, use the same `edit` or `update` command. Writing a crontab schedules commands under that Linux account. See [Crontab permissions and risks](../configuration/permissions-and-risks#crontabs).
 
 ```bash
-linuxctl get crontabs                                   # my own crontab, as `crontab -l` prints it
-linuxctl get crontabs --output json                     # user, exists, lines, jobs, bytes, sha256, content
-linuxctl update crontabs --content "$(cat mycron.txt)"  # replace my whole crontab
-linuxctl edit crontabs                                  # open in $EDITOR; the write is refused if it changed meanwhile
-
-# another account: --privileged true plus a rule naming it in the cron/manage grant
-linuxctl get crontabs --privileged true                 # accounts I may view that have a crontab
-linuxctl get crontabs test_user --privileged true
-linuxctl update crontabs test_user --privileged true --content "$(cat test_user.cron)"
-linuxctl resource crontab://test_user/info              # metadata as JSON, same rules
+linuxctl explain crontabs
+linuxctl get crontabs
+linuxctl get crontabs --output json
+linuxctl describe crontabs alice
+linuxctl edit crontabs
+linuxctl update crontabs --content "$(cat mycron.txt)"
 ```
+
+Replace `alice` with your Linux account. `describe` requires an account name. It shows metadata, including the content hash, and the crontab text. If the account has no crontab, a plain `get crontabs` leaves stdout empty and reports that on stderr. The JSON form includes `exists`.
+
+`edit` opens a temporary copy in `$VISUAL` or `$EDITOR`, falling back to `vi`. If you save without changing the file, the client skips the write. If the server rejects a save, for example after a concurrent edit, `linuxctl` prints the path to your saved draft. Read the latest crontab and merge before trying again.
+
+`update` replaces the entire crontab. Add `--if_match <sha256>` to refuse the update if the contents changed since your read. To clear a crontab, pass `--content=` explicitly.
+
+For another account, use a `cron/manage` grant that names it. A `view` rule allows reads. An `edit` rule allows writes and implies `view`.
+
+```bash
+linuxctl get crontabs --privileged true
+linuxctl get crontabs test_user --privileged true
+linuxctl describe crontabs test_user
+linuxctl edit crontabs test_user --privileged true
+```
+
+The first command lists accounts with crontabs that your grant lets you view. `describe` applies the same account rules through the [crontab resource template](../mcp-api/resource-templates/Crontab).
 
 ## daemon
 
@@ -687,4 +748,19 @@ $ linuxctl resource service://ssh.service/status
   "sub_state": "running",
   "fragment_path": "/usr/lib/systemd/system/ssh.service"
 }
+```
+
+## Open deleted files
+
+Run `linuxctl get files deleted-open --mount /var --limit 50` to inspect descriptors on the filesystem containing /var. See [Open deleted files](../mcp-api/tools/files/deleted-open.md) for visibility and size reporting.
+
+## LVM and diagnostics
+
+```sh
+linuxctl get lvm pvs
+linuxctl get lvm vgs
+linuxctl get lvm lvs
+linuxctl get network connections --pid 1234
+linuxctl get network nslookup localhost --timeout 3
+linuxctl get disks free / --inodes true -o json
 ```

@@ -1,0 +1,97 @@
+kind	name	linuxctl	parameters (* required)	schema hash
+resource	devices://dmi	get devices dmi		07ef794164d9
+resource	devices://pci	get devices pci		7ede27bff482
+resource	devices://usb	get devices usb		3d8b538c83f1
+resource	kernel://modules	get kernel modules		62d4be3dbcae
+resource	network://interfaces	get network interfaces		5275d8af1430
+resource	network://routes	get network routes		707a5699b075
+resource	os://release	get system release		b434a5dac30f
+resource	os://uname	get system uname		be21a1afa630
+resource	security://audit/rules	get security audit-rules		ee8656597a7f
+resource	security://audit/status	get security audit-status		e56c4957d81c
+resource	security://modules	get security modules		19ba0bdd10fd
+resource	system://hostname	get system hostname		48867fedd42e
+resource	system://locale	get system locale		80e60ccd8350
+resource	system://pressure	get system pressure		db4334e6da65
+resource	system://reboot-required	get system reboot-required		29e40f2ed4ee
+resource	system://time-sync	get system time-sync		bdf0e1debf17
+resource	system://timezone	get system timezone		3e57b5131235
+template	crontab://{user}/{view}	describe crontabs crontab <name>; get crontabs crontab <name>		bce396fbb074
+template	devices://{type}	describe devices <name>		1a43c5337bde
+template	disks://{name}/stats	describe disks <name>		72065b64fa45
+template	docker-container://{name}/{view}	describe docker container <name>; get docker container <name>		4913d6c3e66d
+template	docker-image://{name}/inspect	describe docker image <name>; get docker image <name>		ba690119228d
+template	docker-network://{name}/inspect	describe docker network <name>; get docker network <name>		da908a596138
+template	docker-volume://{name}/inspect	describe docker volume <name>; get docker volume <name>		ade912ff10f7
+template	file:///{path}	describe files <name>		708c6145371a
+template	network://interfaces/{name}	describe network interfaces <name>		84126437fc30
+template	process://{pid}/env-names	describe processes env-names <name>; get processes env-names <name>		96107b3e247a
+template	process://{pid}/env/{name}	describe processes env <name>; get processes env <name>		ce693a1d9670
+template	process://{pid}/fd-usage	describe processes fd-usage <name>; get processes fd-usage <name>		57675fe7215c
+template	process://{pid}/{target}	describe processes <name>		daa612a3c9a2
+template	service://{name}/status	describe system services <name>		938017ccaa24
+tool	auth/sudo-rules	get auth sudo-rules	output_format	32e6d098c616
+tool	cpu/list	get cpu	output_format,topology_only	7cf8915d85c5
+tool	cpu/load-average	get cpu load-average	output_format	bbf34342e342
+tool	cron/manage	get crontabs; update crontabs	content,if_match,output_format,privileged,user	eef2459d9eb4
+tool	daemon/reload-config	reload daemon		164b1892d39b
+tool	disks/free	get disks free	human_readable,inodes,output_format,path*,privileged	8497527ecba4
+tool	disks/health	get disks health	device*,privileged	f743d74de56e
+tool	disks/list	get disks	all,human_readable,output_format,privileged	30b77d78d9f8
+tool	disks/mounts	get disks mounts	fs_type,output_format,privileged	9ff40cf587dc
+tool	disks/partitions	get disks partitions	device	f3a930a6cc12
+tool	disks/performance	get disks performance	count,device,interval_seconds,output_format	76786d62fb67
+tool	disks/raid	get disks raid		ddc88ad53af2
+tool	disks/usage	get disks usage	all,apparent_size,exclude,human_readable,max_depth,one_file_system,output_format,path*,privileged,separate_dirs,threshold	27a12df9bc50
+tool	docker/containers	get docker	all,limit,output_format,pattern,state	a18d31cd468e
+tool	docker/exec	exec docker	command*,container*,output_format,timeout,user,working_dir	a8e14ca4dafb
+tool	docker/images	get docker images	all,output_format,pattern	f453d50d2d79
+tool	docker/logs	get docker logs	container*,contains,ignore_case,lines,max_matches,output_format,regex,since,stderr,stdout,timestamps,until	dddba4347ba4
+tool	docker/manage	kill docker container; pause docker container; remove docker container; restart docker container; start docker container; stop docker container; unpause docker container	action*,container*,output_format	4aba0555ff46
+tool	docker/networks	get docker networks	driver,output_format,pattern	c699b6647b7b
+tool	docker/prune	prune docker	output_format,target*	de6c085d3b44
+tool	docker/volumes	get docker volumes	output_format,pattern	58227e869fa6
+tool	files/archive-create	create files archive; tar files archive; tar.gz files archive	compression,destination*,format*,privileged,source*	0a1d58c51304
+tool	files/archive-extract	create files extracted	compression,destination*,format,path*,privileged	3deb0c09f173
+tool	files/archive-read	get files archive-read	contains,member,path*,privileged,regex	eaff78be1825
+tool	files/chmod	get files chmod	mode*,path*,privileged,recursive	2db087380b3b
+tool	files/chown	get files chown	owner*,path*,privileged,recursive	3cff524f24ae
+tool	files/compress	compress files; create files compressed; gunzip files compressed; gzip files compressed	destination*,operation,privileged,source*	c025b14f26c1
+tool	files/create	create files	content,path*,privileged	8860e7bfc510
+tool	files/decompress	decompress files	destination*,privileged,source*	26c1fffb28d9
+tool	files/deleted-open	get files deleted-open	limit,mount*,privileged	bbc697170f5d
+tool	files/filetype	get files filetype	path*,privileged	7b040f03f14c
+tool	files/find	get files find	human_readable,max_depth,mtime,name,output_format,path,privileged,size,type	1f4d4cebe5cb
+tool	files/list	get files list	all,dirs_first,human_readable,long,numeric_ids,output_format,path*,privileged,reverse,sort	a54007657cbc
+tool	files/read	get files	compression,contains,end_line,ignore_case,limit,max_matches,offset,path*,privileged,regex,start_line,tail_lines	86c714b3b96f
+tool	files/update	update files	append,content,end_line,path*,privileged,start_line,truncate	3666d4618842
+tool	kernel/system-control	get kernel sysctl; update kernel sysctl	key,privileged,read_all,value	45738204d586
+tool	logs/dmesg	get logs dmesg	level,output_format,privileged	ee82e8aa68d2
+tool	logs/journal-control	get logs journal	boot,boot_offset,contains,ignore_case,lines,max_matches,output_format,privileged,regex,reverse,since,unit,until	44299cbeca27
+tool	logs/logins	get logs logins	limit,privileged,type,user	a2ed8ddc499e
+tool	lvm/lvs	get lvm lvs	privileged	aecf30c477e2
+tool	lvm/pvs	get lvm pvs	privileged	ab544f8099d3
+tool	lvm/vgs	get lvm vgs	privileged	987f7da526c3
+tool	memory/usage	get memory usage	detailed,human_readable,output_format	99822a0ab376
+tool	network/arp	get network arp	interface	e3fccd479254
+tool	network/certificate	get network certificate	host*,port,timeout	a0da8bffa9d0
+tool	network/connections	get network connections	output_format,pid,port,privileged,state	aefcc0c77e7f
+tool	network/curl	get network curl	body,headers,insecure,max_body,method,timeout,timings,url*	cbde65af84d6
+tool	network/firewall	get network firewall	privileged,view	288d637b67c9
+tool	network/icmp-ping	get network icmp-ping	count,host*,timeout	b495bd84b6b9
+tool	network/nslookup	get network nslookup	host*,record_type,timeout	48cbc03dd55d
+tool	network/ping	get network ping	host*,port,timeout	7147f796a907
+tool	network/tcp-connect	get network tcp-connect	host*,port*,timeout	61336760a83c
+tool	network/trace-path	get network trace-path	host*,max_hops	03d098907074
+tool	processes/delete	delete processes	output_format,pid*,privileged,signal	cac90d56a2be
+tool	processes/list	get processes	human_readable,limit,output_format,pid,privileged,sort_by,user	fe1028570fd3
+tool	processes/top	get processes top	human_readable,interval_ms,limit,output_format,privileged,sort_by,user	3a6a5f8b0c49
+tool	services/list	get system services	active_state,load_state,output_format,pattern,privileged,sub_state	10aef3136195
+tool	services/manage	disable system services; enable system services; reload system services; restart system services; start system services; stop system services	action*,privileged,service*	1699cb8da001
+tool	system/activity	get system activity	count,interval_seconds,view	b80e4314c41b
+tool	system/execute	execute command	args*,path*,privileged	ae9c70809d18
+tool	system/os-release	get system os-release	output_format	392debdfc89e
+tool	system/packages	get system packages	name,output_format,privileged,view	c7a6e956c989
+tool	timers/list	get timers	active_state,output_format,pattern,privileged	faf986c736f9
+tool	users/list	get users	min_uid,output_format,privileged	b99a400f28c8
+tool	users/sessions	get users sessions		341a802a1ad1

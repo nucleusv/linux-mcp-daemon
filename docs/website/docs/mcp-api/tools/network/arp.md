@@ -1,8 +1,17 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Arp
 
-**Tool Name**: `arp`
+**Tool Name**: `network/arp`
 
-Shows the kernel's ARP cache (IPv4 address to MAC address) from /proc/net/arp in the daemon's network namespace. Read-only. It is a cache, not a scan: only hosts contacted recently appear, and IPv6 neighbours are not included. `interface` is an exact device name (`eth0`); omit it for all. For sockets and connections use `network/connections`, for reachability `network/ping`. Always returns JSON: an array of objects (ip_address, hw_type and flags as raw hex such as `0x1`, hw_address, mask, device). When nothing matches the output is `null`, not `[]`.
+Look up IPv4 addresses and MAC addresses in the kernel's ARP cache. It reads `/proc/net/arp` in the daemon's network namespace.
+
+Only cached IPv4 neighbours appear. `interface` is an exact device name (`eth0`); omit it for all.
+
+For sockets and connections use `network/connections`, for reachability `network/ping`. Always returns JSON: an array of objects (ip_address, hw_type and flags as raw hex such as `0x1`, hw_address, mask, device).
+
+When nothing matches the output is `null`, not `[]`.
 
 ## Arguments
 
@@ -10,9 +19,11 @@ Shows the kernel's ARP cache (IPv4 address to MAC address) from /proc/net/arp in
 | --- | --- | --- | --- |
 | `interface` | string | no | Exact interface name such as eth0; omit for all interfaces |
 
-## Example
+## Usage
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+<span id="example" />
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -71,6 +82,43 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+[
+  {
+    "ip_address": "172.29.172.2",
+    "hw_type": "0x1",
+    "flags": "0x2",
+    "hw_address": "52:db:73:89:f9:26",
+    "mask": "*",
+    "device": "amn0"
+  },
+  {
+    "ip_address": "172.17.0.3",
+    "hw_type": "0x1",
+    "flags": "0x2",
+    "hw_address": "6a:14:de:e7:cd:85",
+    "mask": "*",
+    "device": "docker0"
+  },
+  {
+    "ip_address": "172.29.172.4",
+    "hw_type": "0x1",
+    "flags": "0x0",
+    "hw_address": "00:00:00:00:00:00",
+    "mask": "*",
+    "device": "amn0"
+  },
+...
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -85,6 +133,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

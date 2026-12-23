@@ -1,8 +1,17 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Prune
 
 **Tool Name**: `docker/prune`
 
-Deletes ONE kind of unused Docker object per call: `target` is containers (stopped), images (dangling only), volumes (anonymous, unused only; named volumes are never touched), networks (unused) or build-cache. Mutating and irreversible, and it deletes objects you did not name; call again for the next kind (pruning containers is what makes images dangling). The user's grant needs a `prune:` list containing the target, otherwise the call is refused before anything is deleted. Always runs as root: no `privileged` argument, refused unless the grant has `allowed: true`. The 30 s worker limit can end the call while the Engine keeps pruning. Text is `TARGET: N removed, X MiB reclaimed` plus the removed IDs (networks report no size); `output_format: json` returns target, deleted, count, space_reclaimed_bytes. To remove one named container use `docker/manage` (`remove`); to see what exists first `docker/containers`, `docker/images`, `docker/volumes`, `docker/networks`.
+Free space by deleting one category of unused Docker objects. Choose stopped containers, dangling images, unused anonymous volumes, unused networks, or build cache. Named volumes are kept.
+
+Mutating and irreversible, and it deletes objects you did not name; call again for the next kind (pruning containers is what makes images dangling). The user's grant needs a `prune:` list containing the target, otherwise the call is refused before anything is deleted.
+
+Always runs as root: no `privileged` argument, refused unless the grant has `allowed: true`. The 30 s worker limit can end the call while the Engine keeps pruning.
+
+Text is `TARGET: N removed, X MiB reclaimed` plus the removed IDs (networks report no size); `output_format: json` returns target, deleted, count, space_reclaimed_bytes. To remove one named container use `docker/manage` (`remove`); to see what exists first `docker/containers`, `docker/images`, `docker/volumes`, `docker/networks`.
 
 ## Arguments
 
@@ -39,9 +48,11 @@ And because each call is its own decision, the same compounding risk now spans c
 
 :::
 
-## Example
+## Usage
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+<span id="example" />
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -65,6 +76,22 @@ linuxctl prune docker volumes -o json
 ```
 
 Output - the anonymous volume goes, the named `fr012-named` and the in-use `app-data` stay:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+target: volumes
+deleted:
+- c5724212278f01cb0b2e4bb36ebc051c2af0c9ba29c652b49062c2b5fbf880cb
+count: 1
+space_reclaimed_bytes: 0
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "target": "volumes",
@@ -75,6 +102,9 @@ Output - the anonymous volume goes, the named `fr012-named` and the in-use `app-
   "space_reclaimed_bytes": 0
 }
 ```
+
+</TabItem>
+</Tabs>
 
 A target outside this user's `prune:` list refuses the call, before the socket is dialled:
 ```text
@@ -108,6 +138,21 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+containers: 1 removed, 4.0 KiB reclaimed
+  97a565be7b77
+
+Total reclaimed: 4.0 KiB
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
     "jsonrpc": "2.0",
@@ -122,6 +167,9 @@ Response:
     }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

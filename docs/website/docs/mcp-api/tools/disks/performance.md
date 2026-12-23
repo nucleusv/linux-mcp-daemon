@@ -1,19 +1,114 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Performance
 
 **Tool Name**: `disks/performance`
 
-Returns block-device I/O counters from /proc/diskstats: reads and writes completed and merged, sectors (512 bytes) and milliseconds spent, in-flight I/Os and weighted I/O time. Values are CUMULATIVE since boot, not rates and not iostat's per-interval figures; there is no %util or await, so sample twice and subtract to get a rate. Read-only. Without `device` all devices are listed except `loop*` and `ram*`; a name such as `sda` (find them with `disks/list`) selects one, and an unknown name gives `no such block device`. Text output is a table; `output_format: json` and `yaml` (real YAML here) return an array of objects with 14 fields (major, minor, device_name, reads_completed, ..., weighted_time_ios_ms). For capacity use `disks/free`, for SMART health `disks/health`.
+Read a block device's I/O counters from `/proc/diskstats`. It reports completed and merged requests, 512-byte sectors, time spent, in-flight requests, and weighted I/O time.
+
+Counters accumulate from boot. To measure rates, pass `count` and `interval_seconds`. Each result covers one interval and includes bytes and operations per second for reads and writes, plus mean request time in milliseconds. Without `device` all devices are listed except `loop*` and `ram*`; a name such as `sda` (find them with `disks/list`) selects one, and an unknown name gives `no such block device`.
+
+The snapshot defaults to a text table. Select JSON or YAML for an array of counter records. Interval sampling returns a `samples` object in JSON by default and supports YAML. For capacity use `disks/free`. For drive health use `disks/health`.
 
 ## Arguments
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
+| `count` | integer | no | Number of intervals, 1–10. Defaults to one in sampling mode. |
+| `interval_seconds` | integer | no | Delay between reads, 1–10 seconds. Total requested duration may be at most 20 seconds. |
 | `device` | string | no | Block device name such as 'sda' (see disks/list); omit for all except loop* and ram* |
-| `output_format` | string | no | json or yaml (real YAML) for structured output; default is a text table |
+| `output_format` | string | no | JSON or YAML. The default is a text table for a snapshot and JSON for interval samples. |
 
-## Example
+## Usage
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+### Measure I/O over two intervals
+
+Use `disks/list` to find the block device name, then collect two samples about two seconds apart. The first read provides the baseline for the first sample.
+
+```bash
+linuxctl get disks performance vda --count 2 --interval_seconds 2 -o json
+```
+
+Example response
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+samples:
+- ended_at: '2026-11-18T12:00:02Z'
+  elapsed_seconds: 2
+  devices:
+  - device_name: vda
+    reads_per_second: 20
+    writes_per_second: 8
+    read_bytes_per_second: 81920
+    write_bytes_per_second: 32768
+    mean_read_ms: 1.5
+    mean_write_ms: 3
+- ended_at: '2026-11-18T12:00:04Z'
+  elapsed_seconds: 2
+  devices:
+  - device_name: vda
+    reads_per_second: 0
+    writes_per_second: 12
+    read_bytes_per_second: 0
+    write_bytes_per_second: 49152
+    mean_read_ms: null
+    mean_write_ms: 4
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
+{
+  "samples": [
+    {
+      "ended_at": "2026-11-18T12:00:02Z",
+      "elapsed_seconds": 2,
+      "devices": [
+        {
+          "device_name": "vda",
+          "reads_per_second": 20,
+          "writes_per_second": 8,
+          "read_bytes_per_second": 81920,
+          "write_bytes_per_second": 32768,
+          "mean_read_ms": 1.5,
+          "mean_write_ms": 3
+        }
+      ]
+    },
+    {
+      "ended_at": "2026-11-18T12:00:04Z",
+      "elapsed_seconds": 2,
+      "devices": [
+        {
+          "device_name": "vda",
+          "reads_per_second": 0,
+          "writes_per_second": 12,
+          "read_bytes_per_second": 0,
+          "write_bytes_per_second": 49152,
+          "mean_read_ms": null,
+          "mean_write_ms": 4
+        }
+      ]
+    }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+The second interval had writes and no completed reads, so `mean_read_ms` is `null`. A device added, removed, or reset during an interval has a `status` of `new`, `missing`, or `reset` and no rates for that interval.
+
+### Example
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -49,6 +144,20 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Device       Reads        Writes       SectRead     SectWrite    I/O(ms)
+----------------------------------------------------------------------------
+vda          18284        208946       1869176      5710280      26466
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -63,6 +172,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

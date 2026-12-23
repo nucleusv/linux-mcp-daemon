@@ -23,6 +23,9 @@ type RPCHandler struct {
 	// what changed.
 	ReloadConfig func(byUser string) (string, error)
 
+	// LVMStatus adds runtime dependency details to discovery.
+	LVMStatus func(string) string
+
 	RequestGroup  *singleflight.Group
 	RpcCache      map[string]CacheEntry
 	CacheMu       *sync.RWMutex
@@ -82,4 +85,11 @@ func (h *RPCHandler) timeoutFor(tool string) int {
 		return t.TimeoutSeconds
 	}
 	return s.workerTimeoutSec
+}
+
+func (h *RPCHandler) lvmAvailability(name string) string {
+	if h.LVMStatus == nil {
+		return ""
+	}
+	return h.LVMStatus(name)
 }

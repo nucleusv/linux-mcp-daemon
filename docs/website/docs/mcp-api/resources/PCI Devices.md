@@ -1,12 +1,23 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # PCI Devices
 
 **URI**: `devices://pci`
 
-Connected PCI devices (lspci equivalent). Includes network cards, GPUs, and controllers.
+List PCI devices, including network cards, GPUs, and controllers. The result is similar to `lspci`.
 
-## Example
+## Arguments
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `uri` | string | yes | Exact URI `devices://pci` for `resources/read`. Requires an explicit resource grant in `mcp-sudo.yaml`. |
+
+<span id="example" />
+
+## Usage
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -84,6 +95,66 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+[
+  {
+    "slot": "0000:00:00.0",
+    "vendor_id": "0x106b",
+    "device_id": "0x1a05",
+    "class": "0x060000"
+  },
+  {
+    "slot": "0000:00:01.0",
+    "vendor_id": "0x1af4",
+    "device_id": "0x1041",
+    "class": "0x020000"
+  },
+  {
+    "slot": "0000:00:05.0",
+    "vendor_id": "0x1af4",
+    "device_id": "0x1043",
+    "class": "0x078000"
+  },
+  {
+    "slot": "0000:00:06.0",
+    "vendor_id": "0x1af4",
+    "device_id": "0x1042",
+    "class": "0x018000"
+  },
+  {
+    "slot": "0000:00:07.0",
+    "vendor_id": "0x1af4",
+    "device_id": "0x1042",
+    "class": "0x018000"
+  },
+  {
+    "slot": "0000:00:08.0",
+    "vendor_id": "0x1af4",
+    "device_id": "0x105a",
+    "class": "0x018000"
+  },
+  {
+    "slot": "0000:00:09.0",
+    "vendor_id": "0x1af4",
+    "device_id": "0x105a",
+    "class": "0x018000"
+  },
+  {
+    "slot": "0000:00:0a.0",
+    "vendor_id": "0x1af4",
+    "device_id": "0x105a",
+    "cl
+...
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -99,6 +170,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

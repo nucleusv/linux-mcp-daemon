@@ -43,4 +43,6 @@ logging:
 tools:
   disks/usage:
     timeout_seconds: 300
+  docker/exec:
+    timeout_seconds: 305
 # Users and their tokens live in users.yaml; root grants in mcp-sudo.yaml.

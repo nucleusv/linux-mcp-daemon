@@ -14,6 +14,7 @@ import (
 
 	"github.com/nucleusv/linux-mcp-daemon/internal/config"
 	"github.com/nucleusv/linux-mcp-daemon/internal/docker"
+	"github.com/nucleusv/linux-mcp-daemon/internal/textmatch"
 )
 
 // dockerTools returns every docker tool schema. Every user sees all of them:
@@ -28,7 +29,7 @@ func dockerTools() []interface{} {
 		"name":          "docker/containers",
 		"tools_group":   "docker",
 		"linuxctl_verb": "get",
-		"description":   "Lists Docker containers through the Engine API on the local socket (no `docker` CLI needed): name, image, state, status, ports. Read-only. Only running containers unless `all: true`; `state` (created, running, paused, exited, ...) filters to one state and implies `all`; `pattern` is a glob on the container name (`web-*`); `limit` returns the newest N. Every container is listed: the grant's `containers:` list applies only to docker/manage, docker/logs and docker/exec. Text is a block per container plus a hint line, or `No containers found matching the criteria.`; `output_format: json` (also yaml/table/wide) returns an array of objects (name, names, id, full_id, image, image_id, command, state, status, created, ports, labels), `[]` when empty. For logs use `docker/logs`, to start or stop `docker/manage`, for one container's details the `docker-container://<name>/status` resource. Always runs as root: no `privileged` argument, refused unless the user's grant has `allowed: true`.",
+		"description":   "List containers from the local Docker Engine with name, image, state, status and ports. Shows running containers by default. Set `all` to include stopped containers, `state` for a single state, `pattern` for a name glob or `limit` for the newest matches. The default is text. JSON gives an array with IDs, names, images, state, command, ports and labels, or `[]` when nothing matches. Requires `allowed: true` for this tool. The `containers:` allowlist applies to manage, logs and exec. Use `docker-container://<name>/status` to inspect one container.",
 		"inputSchema": map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
@@ -45,7 +46,7 @@ func dockerTools() []interface{} {
 		"name":          "docker/manage",
 		"tools_group":   "docker",
 		"linuxctl_verb": "container",
-		"description":   "Changes a container's lifecycle: start, stop, restart, kill, pause, unpause or remove; the container counterpart of `services/manage`. Mutating. Only containers in the grant's `containers:` list may be touched (name and ID are both checked; an empty list refuses everything). Always runs as root: no `privileged` argument, refused unless the grant has `allowed: true`. `stop` uses Docker's default 10 s grace. `remove` is irreversible for the container and deliberately fenced: it never sends `force` or volume removal, so a running container is refused (`stop or kill it first`) and anonymous volumes are kept. `start` on a running or `stop` on a stopped container reports `unchanged`, not an error. `container` is a name, full ID or ID prefix. Text: `Container NAME (ID12): stop succeeded.`; `output_format: json` returns container, id, action and result (`ok` or `unchanged`). For bulk cleanup use `docker/prune`, to run a command inside `docker/exec`, to check state first `docker/containers`.",
+		"description":   "Start, stop, restart, kill, pause, unpause or remove one Docker container. Stop uses the Engine's default grace period. Remove requires a stopped container and leaves its volumes in place. Starting a running container or stopping a stopped container reports `unchanged`. Pass the name, full ID or ID prefix. Requires `allowed: true` and a matching `containers:` rule. The default response is text. JSON returns `container`, `id`, `action` and `result`.",
 		"inputSchema": map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
@@ -61,18 +62,22 @@ func dockerTools() []interface{} {
 		"name":          "docker/logs",
 		"tools_group":   "docker",
 		"linuxctl_verb": "logs",
-		"description":   "Reads one container's recent logs, the container counterpart of `logs/journal-control`: stdout and stderr interleaved in Docker's order, the last `lines` lines (default 100), never a follow. Read-only. `since`/`until` take a unix timestamp (`1759005000`) or an RFC3339 time; `stdout` and `stderr` default to true (both false returns nothing); `timestamps` prefixes each line. The answer is capped at 1 MiB and an oversized tail is cut at the END without a marker, so the newest lines can be lost: ask for fewer `lines`. Only containers in the grant's `containers:` list; always runs as root, refused unless the grant has `allowed: true`. Plain log text by default (`Container X (ID) has no log output for this selection.` when empty); `output_format: json` returns container, id, lines, logs. To run a command use `docker/exec`; for host logs `logs/journal-control`.",
+		"description":   "Read recent stdout and stderr from one Docker container. Both streams are included by default. The default tail is 100 lines. Use `since` and `until` with Unix seconds or RFC 3339 timestamps and `timestamps` to include Docker's timestamps. An oversized tail stops at 1 MiB without a truncation marker. Tail mode returns text by default, or a JSON object with `logs` when requested. For a literal search, pass `contains` without `lines`. Add `ignore_case` or adjust `max_matches` (default 20). Search returns JSON with matches, their streams and scan status. It scans up to 10,000 lines or 8 MiB. Requires `allowed: true` and a matching `containers:` rule.",
 		"inputSchema": map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"container":     map[string]interface{}{"type": "string", "description": "Container name, full ID or ID prefix"},
-				"lines":         map[string]interface{}{"type": "integer", "description": "Tail this many lines (default 100)"},
+				"contains":      map[string]interface{}{"type": "string", "description": "Find a literal substring in the log message. Results include stream and scan limits."},
+				"regex":         map[string]interface{}{"type": "string", "description": textmatch.RegexDescription},
+				"ignore_case":   map[string]interface{}{"type": "boolean", "description": "Match without regard to case. Requires contains."},
+				"max_matches":   map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 100, "description": "Maximum number of recent matches (default 20). Requires contains."},
+				"lines":         map[string]interface{}{"type": "integer", "description": "Tail this many lines (default 100). Omit when using contains."},
 				"since":         map[string]interface{}{"type": "string", "description": "Only entries after this time: unix timestamp (e.g. 1759005000) or RFC3339"},
 				"until":         map[string]interface{}{"type": "string", "description": "Only entries before this time: unix timestamp or RFC3339"},
 				"timestamps":    map[string]interface{}{"type": "boolean", "description": "Prefix every line with Docker's own timestamp"},
 				"stdout":        map[string]interface{}{"type": "boolean", "description": "Include stdout (default true)"},
 				"stderr":        map[string]interface{}{"type": "boolean", "description": "Include stderr (default true)"},
-				"output_format": map[string]interface{}{"type": "string", "description": "json returns container, id, lines, logs; default is raw log text"},
+				"output_format": map[string]interface{}{"type": "string", "description": "Default raw log text. Use json for a tail with container, id, lines and logs. Searching with contains always returns JSON."},
 			},
 			"required": []string{"container"},
 		},
@@ -82,15 +87,15 @@ func dockerTools() []interface{} {
 		"name":          "docker/exec",
 		"tools_group":   "docker",
 		"linuxctl_verb": "exec",
-		"description":   "Runs ONE command inside a running container and returns its stdout, stderr and exit code: no TTY, no stdin, no follow. The highest-risk docker tool: arbitrary code, as the image's user (often root) unless `user` is set, with its own `containers:` grant list. Always runs as root at the Docker socket: no `privileged` argument, refused unless the grant has `allowed: true`. `command` is an argv array, not a shell line: `[\"sh\", \"-c\", \"ls /app\"]` for a shell. A non-zero exit code is not a tool error; read `exit_code`. `timeout` (seconds, default 30, capped at 300) is bounded by the worker limit, which is 30 s unless the operator sets `timeout_seconds` for docker/exec in daemon.yaml: then the answer is `timed out after N seconds` and the command keeps running in the container. Output is capped at 1 MiB. Text shows `Exit code: N` and the output; `output_format: json` returns container, id, command, exit_code, running, stdout, stderr. To read logs use `docker/logs`, to manage the container `docker/manage`.",
+		"description":   "Run one command in a running Docker container. Pass `command` as an array of the program name and arguments. The command runs as the container's configured user unless `user` is set, and can change container state. `working_dir` sets the directory inside the container. The call needs `allowed: true` and a matching `containers:` rule. Returns stdout, stderr and exit code, with up to 1 MiB of output. Use `exit_code` to check command success and `running` in JSON to check whether it is still running. Default timeout is 30 seconds, capped at 300 and subject to the worker timeout. A command can keep running after the call times out. Omit secrets from command arguments because they appear in the response and the daemon audit log.",
 		"inputSchema": map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
 				"container":     map[string]interface{}{"type": "string", "description": "Container name, full ID or ID prefix"},
-				"command":       map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}, "description": "argv array, e.g. [\"sh\", \"-c\", \"ls /app\"]"},
-				"user":          map[string]interface{}{"type": "string", "description": "Run as this user inside the container (name or uid[:gid]); default is the image's user"},
+				"command":       map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}, "description": "Program name and arguments as an array, for example [\"ls\", \"/app\"]. Arguments appear in the response and audit log."},
+				"user":          map[string]interface{}{"type": "string", "description": "User name or uid[:gid] inside the container. Defaults to the container's configured user."},
 				"working_dir":   map[string]interface{}{"type": "string", "description": "Working directory inside the container"},
-				"timeout":       map[string]interface{}{"type": "integer", "description": "Seconds to wait (default 30, values above 300 are capped at 300); the worker limit (30 s unless raised in daemon.yaml) ends the call first"},
+				"timeout":       map[string]interface{}{"type": "integer", "description": "Seconds to wait (default 30, capped at 300). The worker timeout can end the call earlier, and the command can keep running."},
 				"output_format": map[string]interface{}{"type": "string", "description": "json returns container, id, command, exit_code, running, stdout, stderr; default is text"},
 			},
 			"required": []string{"container", "command"},
@@ -101,7 +106,7 @@ func dockerTools() []interface{} {
 		"name":          "docker/images",
 		"tools_group":   "docker",
 		"linuxctl_verb": "images",
-		"description":   "Lists Docker images through the Engine API on the local socket: tags, ID, size, creation time. Read-only (no pull, build or remove). Untagged intermediate layers are hidden unless `all: true`; untagged images that are shown appear as `<none>:<none>`. `pattern` is a glob on any tag or repository (`nginx*`, `*/api:*`). Text is tag lines with `ID | Size | Created`; `output_format: json` (also yaml/table/wide) returns an array of objects (id, full_id, repo_tags, repo_digests, size_bytes, created, containers = how many containers use it, labels), `[]` when empty. To delete unused images use `docker/prune` (target `images`, dangling only); for containers `docker/containers`; for one image's config the `docker-image://<ref>/inspect` resource. Always runs as root: no `privileged` argument, refused unless the grant has `allowed: true`.",
+		"description":   "List images in the local Docker Engine with tags, ID, size and creation time. Set `all` to include intermediate images. `pattern` matches the repository or tag. The default is text. JSON gives an array with IDs, tags, digests, byte sizes, container counts and labels, or `[]` when nothing matches. Requires `allowed: true` for this tool. Use `docker-image://<ref>/inspect` for image details.",
 		"inputSchema": map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
@@ -116,7 +121,7 @@ func dockerTools() []interface{} {
 		"name":          "docker/volumes",
 		"tools_group":   "docker",
 		"linuxctl_verb": "volumes",
-		"description":   "Lists Docker volumes with driver, mountpoint (a host path) and the names of the containers, running or stopped, that mount each. Read-only: volumes are never created or removed here. `pattern` is a glob on the volume name. Text is a block per volume; `output_format: json` (also yaml/table/wide) returns an array of objects (name, driver, mountpoint, created, scope, labels, options, in_use_by), `[]` when empty. `docker/prune` with target `volumes` removes anonymous unused volumes only. For one volume's details use the `docker-volume://<name>/inspect` resource, for containers `docker/containers`. Always runs as root: no `privileged` argument, refused unless the grant has `allowed: true`.",
+		"description":   "List Docker volumes with their driver, mount point and the running or stopped containers that use each volume. Set `pattern` to a volume-name glob. The default is text. JSON gives an array with mount points, options, labels and `in_use_by`, or `[]` when nothing matches. Requires `allowed: true` for this tool. Use `docker-volume://<name>/inspect` for volume details.",
 		"inputSchema": map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
@@ -130,7 +135,7 @@ func dockerTools() []interface{} {
 		"name":          "docker/networks",
 		"tools_group":   "docker",
 		"linuxctl_verb": "networks",
-		"description":   "Lists Docker networks (not the host's: for host interfaces and routes use the `network://` resources and `network/*` tools) with driver, scope, subnet, gateway and the containers attached with their addresses. Read-only. `pattern` is a glob on the name; `driver` an exact driver (bridge, host, none, overlay, macvlan). Text shows `Attached: (nothing)` for an empty network; `output_format: json` (also yaml/table/wide) returns an array of objects (name, id, full_id, driver, scope, created, internal, attachable, ingress, ipam_driver, subnets, gateways, containers, options, labels). Removing unused networks is `docker/prune` (target `networks`); one network's full detail is the `docker-network://<name>/inspect` resource. Always runs as root: no `privileged` argument, refused unless the grant has `allowed: true`.",
+		"description":   "List Docker networks with driver, scope, subnets, gateways and attached containers with their addresses. Filter by a network name glob or exact `driver`. The default is text. JSON gives an array with network IDs, IPAM details, options and labels. Requires `allowed: true` for this tool. Use `docker-network://<name>/inspect` for one network or `network://interfaces` for host interfaces.",
 		"inputSchema": map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
@@ -145,7 +150,7 @@ func dockerTools() []interface{} {
 		"name":          "docker/prune",
 		"tools_group":   "docker",
 		"linuxctl_verb": "prune",
-		"description":   "Deletes ONE kind of unused Docker object per call: `target` is containers (stopped), images (dangling only), volumes (anonymous, unused only; named volumes are never touched), networks (unused) or build-cache. Mutating and irreversible, and it deletes objects you did not name; call again for the next kind (pruning containers is what makes images dangling). The user's grant needs a `prune:` list containing the target, otherwise the call is refused before anything is deleted. Always runs as root: no `privileged` argument, refused unless the grant has `allowed: true`. The 30 s worker limit can end the call while the Engine keeps pruning. Text is `TARGET: N removed, X MiB reclaimed` plus the removed IDs (networks report no size); `output_format: json` returns target, deleted, count, space_reclaimed_bytes. To remove one named container use `docker/manage` (`remove`); to see what exists first `docker/containers`, `docker/images`, `docker/volumes`, `docker/networks`.",
+		"description":   "Permanently delete unused Docker objects of one category across the local Engine. Choose stopped `containers`, dangling `images`, unused anonymous `volumes`, unused `networks` or unused `build-cache`. Requires `allowed: true` and a `prune:` rule for the chosen target. Pruning can continue after the worker times out. Returns deleted objects and reclaimed space where the Engine reports it. JSON returns `target`, `deleted`, `count` and `space_reclaimed_bytes`. Use `docker/manage` with `remove` to remove one named stopped container.",
 		"inputSchema": map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{

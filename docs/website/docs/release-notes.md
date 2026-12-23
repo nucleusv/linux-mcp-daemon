@@ -7,17 +7,81 @@ sidebar_label: 'Release Notes'
 
 What changed in each release, and what to do when upgrading. Every release, with its binaries, packages and the full commit list, is on [GitHub Releases](https://github.com/nucleusv/linux-mcp-daemon/releases).
 
+## Unreleased
+
+These changes are in development. Use the documentation for your installed version when operating a released build.
+
+### MCP clients and linuxctl
+
+- Select [Streamable HTTP in linuxctl](./linuxctl/command-reference.md) with `--transport streamable-http`. Legacy SSE remains the default.
+- MCP discovery describes what each tool or resource returns, how to select a view, and which calls need permissions or can change state. See [MCP API Overview](./mcp-api/overview.md).
+- Execute a command with `linuxctl execute command`. The grant must match the executable path and every argument before the worker starts. See [`system/execute`](./mcp-api/tools/system/execute.md).
+- Use `linuxctl compress files` and `linuxctl decompress files` for gzip. The CLI uses `files/compress` and `files/decompress`. Scripts using `create files compressed --operation` still work. See [Compress a File](./mcp-api/tools/files/compress.md) and [Decompress a Gzip File](./mcp-api/tools/files/decompress.md).
+
+### Network diagnostics
+
+- Check whether a port accepts a connection with [TCP Connect](./mcp-api/tools/network/tcp-connect.md), or send echo requests with [ICMP Ping](./mcp-api/tools/network/icmp-ping.md). Existing `network/ping` calls still use TCP.
+- Pass `--timings true` to [Curl](./mcp-api/tools/network/curl.md#measure-http-response-times) to get DNS, TCP, TLS, first-byte, and total time for every HTTP response, including redirects.
+- Set a deadline for the whole [DNS lookup](./mcp-api/tools/network/nslookup.md) and filter [network connections](./mcp-api/tools/network/connections.md) by PID.
+- Read a [TLS certificate](./mcp-api/tools/network/certificate.md) to check expiry, names, and trust, and inspect [firewall rules](./mcp-api/tools/network/firewall.md) visible to the worker.
+
+### System and storage diagnostics
+
+- Sample live [system activity](./mcp-api/tools/system/activity.md) and [disk I/O](./mcp-api/tools/disks/performance.md) over one or more intervals. Read CPU, memory, and I/O stalls with [System Pressure](./mcp-api/resources/System%20Pressure.md).
+- Check [disk space and inode counts](./mcp-api/tools/disks/free.md), inspect [software RAID](./mcp-api/tools/disks/raid.md), and list LVM physical volumes, volume groups, and logical volumes with [LVM Physical Volumes](./mcp-api/tools/lvm/pvs.md), [LVM Volume Groups](./mcp-api/tools/lvm/vgs.md), and [LVM Logical Volumes](./mcp-api/tools/lvm/lvs.md).
+- Find [deleted files that still occupy disk space](./mcp-api/tools/files/deleted-open.md) because a process keeps them open.
+- Check [clock synchronization](./mcp-api/resources/Time%20Synchronization.md), [active login sessions](./mcp-api/tools/users/sessions.md), [available package updates](./mcp-api/tools/system/packages.md), and the [reboot-required marker](./mcp-api/resources/System%20Reboot%20Required.md).
+
+### Linux Audit and process details
+
+- Read [Linux Audit status](./mcp-api/resources/Linux%20Audit%20Status.md) and [active audit rules](./mcp-api/resources/Linux%20Audit%20Rules.md). Each resource needs its own grant. If the worker lacks `auditctl`, it reports how to install it.
+- See which [AppArmor profiles and SELinux mode](./mcp-api/resources/Security%20Modules.md) the worker can read.
+- Check a process's [open file descriptor count and limits](./mcp-api/resource-templates/Process%20File%20Descriptor%20Usage.md) or read its [environment names](./mcp-api/resource-templates/Process%20Environment%20Names.md) and [individual variables](./mcp-api/resource-templates/Process%20Environment%20Variable.md).
+
+### Logs, files, and Docker
+
+- Search [plain or gzip-compressed files](./mcp-api/tools/files/read.md) and get matching line numbers. Filter [journal messages](./mcp-api/tools/logs/journal-control.md) or [Docker logs](./mcp-api/tools/docker/logs.md) by literal text.
+- Use `--regex` with Go regexp (RE2) to filter file lines, tar members, journal messages, and Docker logs. Use `--contains` for literal text.
+- [Read files from a tar archive](./mcp-api/tools/files/archive-read.md) without extracting it, [create an archive](./mcp-api/tools/files/archive-create.md), or [extract files](./mcp-api/tools/files/archive-extract.md) into a new directory. Use `--format tar --compression gz` to create a compressed tar archive or require gzip when extracting it.
+- Set `truncate: true` in [Update File](./mcp-api/tools/files/update.md) to empty a regular file while preserving its inode.
+- [Docker Exec](./mcp-api/tools/docker/exec.md) uses one deadline for all Docker API calls in the operation. The daemon's worker limit also applies.
+
+## 0.6.0
+
+You can upgrade from 0.5.1 with your existing configuration.
+
+### Streamable HTTP
+
+A client can connect to `/mcp` over HTTPS and send JSON-RPC requests using Streamable HTTP. The endpoint shares the daemon's token and grant checks. Codex can connect with a bearer token in `config.toml`. The existing SSE and stdio transports remain available, and `linuxctl` continues to use SSE for network connections. See [AI Agent Configuration](./ai-agent-configuration.md).
+
+### Disk and memory reporting
+
+- `disks/free` excludes reserved free blocks from used space. It calculates usage percent from used bytes and the space available to ordinary users. JSON field names and units stay the same.
+- `memory/usage` calculates used RAM as total RAM minus `MemAvailable`, as current versions of `free` do. When that field is missing or exceeds total RAM, mcpd estimates available memory from free memory, buffers, and reclaimable cache.
+
+### Crontab commands in `linuxctl`
+
+`explain crontabs` lists the read and write commands. `describe crontabs` requires an account name and reports a usage error before connecting if the name is missing. A plain `get crontabs` with no crontab prints a note on stderr and leaves stdout empty. `edit crontabs` keeps the edited file when a save is refused or cannot be confirmed. See [the crontab command reference](./linuxctl/command-reference.md#crontabs).
+
+### Compatibility checks
+
+A test now checks the published tool, resource, and template catalog against the daemon registry. The test includes the commands used to reach each entry from `linuxctl`.
+
+### Documentation
+
+The introduction, installation guide, configuration pages, and tool and resource reference use simpler language. The Tools page now includes links for common tasks. Search on the documentation site uses the pages for the version you are reading.
+
 ## 0.5.1
 
 A bug-fix release; upgrading from 0.5.0 needs no changes to your configs.
 
 ### Fixed: `linuxctl exec docker <container> -- <command>`
 
-In 0.5.0 this failed with `docker API returned 404: No such container: <command>`. The crontab work taught `linuxctl` to take a username as a positional word, and `docker/exec` also has an optional `user` argument ("run as this user inside the container"), so the container name was taken as the user and the first word of the command as the container. A required argument is now always filled first. The raw `docker/exec` tool and `linuxctl exec docker <container> --user root -- <command>` were not affected, and only 0.5.0 had the bug. See [`docker/exec`](./mcp-api/tools/docker/exec).
+In 0.5.0 this failed with `docker API returned 404: No such container: <command>`. The crontab work taught `linuxctl` to take a username as a positional word, and `docker/exec` also has an optional `user` argument ("run as this user inside the container"), so the container name was taken as the user and the first word of the command as the container. A required argument is now always filled first. The raw `docker/exec` tool and `linuxctl exec docker <container> --user root -- <command>` were not affected, and only 0.5.0 had the bug. See [`docker/exec`](./mcp-api/tools/docker/exec.md).
 
 ### Docs
 
-Six warning, danger, caution and tip boxes (among them the one on [`cron/manage`](./mcp-api/tools/cron/manage)) showed as plain text with literal `:::` in the 0.5.0 documentation. They render as boxes now, and danger boxes have a matching muted red.
+Six warning, danger, caution and tip boxes (among them the one on [`cron/manage`](./mcp-api/tools/cron/manage.md)) showed as plain text with literal `:::` in the 0.5.0 documentation. They render as boxes now, and danger boxes have a matching muted red.
 
 ## 0.5.0
 
@@ -45,7 +109,7 @@ sed -i -E 's#^(\s+)(container|image|volume)://:#\1docker-\2://:#' /etc/mcpd/conf
 systemctl restart mcpd        # or: linuxctl reload daemon
 ```
 
-The keyword forms of `linuxctl` (`linuxctl get docker container web-1 status`) are unchanged; only the explicit `linuxctl resource <uri>` form and raw `resources/read` calls use the new names. See [Docker templates](./mcp-api/resource-templates/Docker%20Container%20Introspection) and [mcp-sudo.yaml](./configuration/mcp-sudo).
+The keyword forms of `linuxctl` (`linuxctl get docker container web-1 status`) are unchanged; only the explicit `linuxctl resource <uri>` form and raw `resources/read` calls use the new names. See [Docker templates](./mcp-api/resource-templates/Docker%20Container%20Introspection.md) and [mcp-sudo.yaml](./configuration/mcp-sudo.md).
 
 ### New: crontabs - `cron/manage` and `crontab://`
 
@@ -53,13 +117,13 @@ Read, list and replace crontabs: `linuxctl get crontabs`, `linuxctl update cront
 
 - **Your own crontab needs no grant.** Another account's needs `privileged: true` and a rule naming it in your `cron/manage` grant: `users: {deploy: {view: true, edit: true}}`. Rules name accounts one by one (no wildcards), `edit` implies `view`, and `root` can be viewed but never edited.
 - **It runs as the target account**, through the `crontab` command, so `cron.allow` and `cron.deny` still apply and the syntax is checked by `crontab` itself. A stale `if_match` hash is refused.
-- **Writing a crontab schedules commands as that user, and the job outlives the session and the token.** mcpd stores the text exactly as given and does not inspect it; the named `edit` rule is the only control. Every write is audit-logged (size, lines, hash, never the content). Read the [crontab risks](./configuration/permissions-and-risks#crontabs) before granting `edit`.
+- **Writing a crontab schedules commands as that user, and the job outlives the session and the token.** mcpd stores the text exactly as given and does not inspect it; the named `edit` rule is the only control. Every write is audit-logged (size, lines, hash, never the content). Read the [crontab risks](./configuration/permissions-and-risks.md#crontabs) before granting `edit`.
 
-See [`cron/manage`](./mcp-api/tools/cron/manage) and [`crontab://`](./mcp-api/resource-templates/Crontab).
+See [`cron/manage`](./mcp-api/tools/cron/manage.md) and [`crontab://`](./mcp-api/resource-templates/Crontab.md).
 
 ### New: `timers/list` - systemd timers
 
-Lists the systemd timers of the host with the unit each starts, its schedule, next and last run, and last result. Read-only; `services/list` never showed them. See [`timers/list`](./mcp-api/tools/timers/list).
+Lists the systemd timers of the host with the unit each starts, its schedule, next and last run, and last result. Read-only; `services/list` never showed them. See [`timers/list`](./mcp-api/tools/timers/list.md).
 
 ### New: MCP annotations on every tool
 
@@ -80,7 +144,7 @@ The container image now has the `crontab` command, so `cron/manage` works in the
 
 ### Docs
 
-Real READMEs for every resource template, the [`docker/manage`](./mcp-api/tools/docker/manage) page lists all seven actions, and the [command reference](./linuxctl/command-reference) is in alphabetical order with `timers` and `crontabs` as their own sections.
+Real READMEs for every resource template, the [`docker/manage`](./mcp-api/tools/docker/manage.md) page lists all seven actions, and the [command reference](./linuxctl/command-reference.md) is in alphabetical order with `timers` and `crontabs` as their own sections.
 
 ## 0.4.1
 
@@ -94,11 +158,11 @@ In 0.4.0 the `docker/*` tools and `daemon/reload-config` were listed in `tools/l
 user testuser is not authorized to run docker/exec: the Docker socket is root-owned, so every docker/* tool needs `allowed: true` in its grant in mcp-sudo.yaml ...
 ```
 
-A wrong call no longer looks like a typo (`no read target ...`), and `get mcp-api tools`, `linuxctl` tab completion and any client's tool list show the same surface to every user. What a user may *do* is unchanged - it is still decided by [mcp-sudo.yaml](./configuration/mcp-sudo). The four Docker resource templates were already listed to everyone; the tools now match them.
+A wrong call no longer looks like a typo (`no read target ...`), and `get mcp-api tools`, `linuxctl` tab completion and any client's tool list show the same surface to every user. What a user may *do* is unchanged - it is still decided by [mcp-sudo.yaml](./configuration/mcp-sudo.md). The four Docker resource templates were already listed to everyone; the tools now match them.
 
 ### New: SSE keepalive
 
-An idle `/sse` stream now gets a `: ping` comment line every 20 seconds (`server.sse_keepalive_seconds` in [`daemon.yaml`](./configuration/daemon), read at startup). Bridges such as `mcp-remote` - what Claude Desktop uses - drop a stream that is silent for 300 seconds, reconnect with a new session and lose the calls in flight, for example while the agent waits for a human's approval. Clients ignore comment lines, so nothing else changes. Open sessions still survive a config reload; only the sessions of removed users, or users whose token changed, are closed.
+An idle `/sse` stream now gets a `: ping` comment line every 20 seconds (`server.sse_keepalive_seconds` in [`daemon.yaml`](./configuration/daemon.md), read at startup). Bridges such as `mcp-remote` - what Claude Desktop uses - drop a stream that is silent for 300 seconds, reconnect with a new session and lose the calls in flight, for example while the agent waits for a human's approval. Clients ignore comment lines, so nothing else changes. Open sessions still survive a config reload; only the sessions of removed users, or users whose token changed, are closed.
 
 ### Tests
 
@@ -114,9 +178,9 @@ Read and manage containers on the host through the Docker Engine API over its un
 
 | | |
 |---|---|
-| Read | [`docker/containers`](./mcp-api/tools/docker/containers), [`docker/images`](./mcp-api/tools/docker/images), [`docker/volumes`](./mcp-api/tools/docker/volumes), [`docker/networks`](./mcp-api/tools/docker/networks), [`docker/logs`](./mcp-api/tools/docker/logs) |
+| Read | [`docker/containers`](./mcp-api/tools/docker/containers.md), [`docker/images`](./mcp-api/tools/docker/images.md), [`docker/volumes`](./mcp-api/tools/docker/volumes.md), [`docker/networks`](./mcp-api/tools/docker/networks.md), [`docker/logs`](./mcp-api/tools/docker/logs.md) |
 | One object | `container://{name}/{view}`, `image://{name}/inspect`, `volume://{name}/inspect`, `docker-network://{name}/inspect` |
-| Act | [`docker/manage`](./mcp-api/tools/docker/manage) (start, stop, restart, kill, pause, unpause, remove), [`docker/exec`](./mcp-api/tools/docker/exec), [`docker/prune`](./mcp-api/tools/docker/prune) |
+| Act | [`docker/manage`](./mcp-api/tools/docker/manage.md) (start, stop, restart, kill, pause, unpause, remove), [`docker/exec`](./mcp-api/tools/docker/exec.md), [`docker/prune`](./mcp-api/tools/docker/prune.md) |
 
 ```bash
 linuxctl get docker containers
@@ -125,7 +189,7 @@ linuxctl restart docker web-1
 linuxctl exec docker web-1 ls /usr/share/nginx/html
 ```
 
-Every `docker/*` call runs as root (the socket is root-owned) and is refused without an explicit grant. The tools that name a container take a `containers:` list of name or ID globs - one list per tool, so `exec` can be narrower than `manage` - and `prune` takes a `prune:` list of the kinds it may reclaim; a grant with no list refuses everything. Details and examples: [mcp-sudo.yaml](./configuration/mcp-sudo).
+Every `docker/*` call runs as root (the socket is root-owned) and is refused without an explicit grant. The tools that name a container take a `containers:` list of name or ID globs - one list per tool, so `exec` can be narrower than `manage` - and `prune` takes a `prune:` list of the kinds it may reclaim; a grant with no list refuses everything. Details and examples: [mcp-sudo.yaml](./configuration/mcp-sudo.md).
 
 ### Fixed in `linuxctl`
 
@@ -149,7 +213,7 @@ claude mcp add web1 -- ssh admin@web1 mcpd stdio                    # a remote s
 claude mcp add app -- docker exec -i app mcpd stdio --user app      # inside a container
 ```
 
-Tool calls run as the OS user who started mcpd and **never as root**: `privileged: true` is refused and `mcp-sudo.yaml` is not read. Started as root (`docker exec`, a catalog's build), mcpd requires `--user NAME` and runs each call as that account. When to use it and when the network daemon is the better fit: [Stdio mode](./configuration/stdio-mode).
+Tool calls run as the OS user who started mcpd and **never as root**: `privileged: true` is refused and `mcp-sudo.yaml` is not read. Started as root (`docker exec`, a catalog's build), mcpd requires `--user NAME` and runs each call as that account. When to use it and when the network daemon is the better fit: [Stdio mode](./configuration/stdio-mode.md).
 
 ### Fixed
 

@@ -5,11 +5,9 @@ sidebar_position: 1
 
 # linuxctl CLI
 
-The `linuxctl` command-line interface allows users and AI agents to seamlessly interact with the Linux Model Context Protocol (MCP) Daemon (`mcpd`) running in the background.
+Use `linuxctl` to query a Linux host or run an operation through mcpd. Start with a verb and a group. For example, `linuxctl get memory usage` reports the server's memory and swap use.
 
-`linuxctl` speaks a small, uniform verb/group grammar (design rationale: `plan/linuxctl-redesign.md`) instead of a flat, one-off command per tool - every tool, resource, and resource template `mcpd` exposes is reachable through the same handful of words, discovered dynamically from the daemon's live schema on every invocation. Adding a new tool server-side makes it usable via `linuxctl` immediately, with no client code changes.
-
-This section is split into a few focused pages so every way of using `linuxctl` is easy to find:
+The CLI reads the server's list of tools and their arguments when it connects. Use `linuxctl explain <group>` to see what the server offers for that group.
 
 - **[Grammar & Commands](./grammar)** - the `<verb> <group> [target-keyword]` grammar itself, plus every standalone command (`ping`, `explain`, `resource`, `tool`).
 - **[MCP Meta-Group](./mcp-meta-group)** - `get mcp-api tools/resources/prompts/info`, for introspecting the MCP protocol itself (what this daemon does and doesn't implement).
@@ -32,7 +30,10 @@ linuxctl completion <bash|zsh>
 ## Options
 
 - `-server URL`
-  The URL of the `mcpd` server to connect to. Defaults to the `MCP_SERVER` environment variable, or `https://localhost:9091` if that's unset.
+  The daemon's base URL or its endpoint URL. Defaults to `MCP_SERVER`, then `https://localhost:9091`.
+
+- `--transport sse|streamable-http`
+  Select the network transport. Defaults to `MCP_TRANSPORT`, then `sse`. Put the option before the command.
 
 - `-token TOKEN`
   Bearer token for authentication. If not provided via this flag, the client looks for the `MCP_TOKEN` environment variable. Not needed for the local-only `mcpd` admin group.
@@ -59,6 +60,9 @@ linuxctl completion <bash|zsh>
 - `MCP_SERVER`
   Default for `-server`. Prefer this over a shell alias like `alias linuxctl="linuxctl -server ..."` - shell completion can't see through aliases.
 
+- `MCP_TRANSPORT`
+  Default for `--transport`, including shell completion.
+
 - `MCP_TLS_FINGERPRINT` (or `-tls-fingerprint`)
   Trust the server whose certificate has this SHA-256 fingerprint - the simplest way to trust mcpd's self-signed certificate from another machine. mcpd logs it at startup; `linuxctl describe mcpd tls` shows it on the daemon's host.
 
@@ -78,6 +82,19 @@ linuxctl ping
 linuxctl get files /etc/hosts
 linuxctl get disks free /
 ```
+
+## Select a transport
+
+Legacy SSE uses `/sse` and remains the default. Choose Streamable HTTP to use `/mcp`.
+
+```bash
+linuxctl --transport sse --server https://my-host:9091/sse get memory usage
+linuxctl --transport streamable-http --server https://my-host:9091/mcp get memory usage
+```
+
+Both commands use the same bearer token and TLS settings. If you give a base URL, linuxctl appends the selected path. Streamable HTTP uses `/mcp` on mcpd 0.6.0 or later and accepts JSON or SSE responses on the POST itself. It sends each operation once. If a connection drops after submission, check the operation's result before running it again. Press `Ctrl+C` to stop waiting and request cancellation. The operation might have already run.
+
+The `linuxctl stdio` bridge uses legacy SSE. For a direct stdio connection, run [`mcpd stdio`](../configuration/stdio-mode).
 
 See [Grammar & Commands](./grammar) for the full rules, or jump straight to the [Full Command Reference](./command-reference) for real, copy-pasteable examples across every tool.
 

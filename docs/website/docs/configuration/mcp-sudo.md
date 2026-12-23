@@ -4,69 +4,76 @@ sidebar_position: 3
 
 # Sudo Privileges
 
-Unlike traditional API servers, the Linux MCP Daemon implements a secure Privilege Escalation mechanism similar to Unix `sudoers`. This is controlled entirely by `configs/mcp-sudo.yaml`.
+Most tools run as the Linux account linked to the caller's token. Use `mcp-sudo.yaml` to grant an account permission to run a specific tool as root. When a client sends `privileged: true`, mcpd checks the grant before starting a worker. It refuses the request if the grant is missing or the request falls outside the grant.
 
-:::warning[Some narrow-looking grants are full root]
-Some grants that look narrow amount to full root on the host (writes to `/etc`, `services/manage`, sysctl writes without `write_keys`). Before granting anything, read [Permissions and Risks](./permissions-and-risks): what a user can do with no grant, what each grant adds, and least-privilege recipes.
-:::
+## Give a user access to one directory
 
-## How it works
+Suppose Alice needs to list protected directories under `/var/log`. On a standard systemd installation, open the sudo configuration on the server.
 
-When an AI sends a tool execution request (e.g., `files/list`), it can optionally attach `"privileged": true` to the JSON-RPC arguments.
+```bash
+sudo -E /usr/local/bin/linuxctl edit mcpd config sudo --config-path /etc/mcpd/configs
+```
 
-If the AI attempts to run a tool as root, the Master daemon intercepts the request and checks the `mcp-sudo.yaml` file to see if the authenticated user (bound by their session token) is authorized to elevate privileges for that specific tool.
-
-If authorized, the Ephemeral Worker spawns natively as UID 0. If denied, the request is blocked before a worker is ever spawned.
-
-## Example `mcp-sudo.yaml`
+Add this entry under `users:`. If Alice already has an entry, add `files/list` under her existing `privileged.tools` section.
 
 ```yaml
 users:
   alice:
     privileged:
       tools:
-        disks/free:
-          allowed: true
-          paths: ["/"]
         files/list:
           allowed: true
-          paths:
-            - "/var/log"
-            - "/root"
-      resources:
-        devices://usb:
-          - "*"
-  bob:
-    privileged:
-      tools:
-        files/list:
-          allowed: true
-          paths:
-            - "/var/www"
-        disks/usage:
-          allowed: true
-          paths: ["/"]
+          paths: [/var/log]
 ```
 
-In this example, if the AI is authenticated as `alice`, it can list protected root directories, but it cannot run expensive `disks/usage` tree traversals as root!
+On save, the editor validates the file and tries to reload the running configuration. Use an operator token with the reload grant. If the reload fails or you use `--no-reload`, follow [Applying config changes](#applying-config-changes-daemonreload-config).
+
+Then run these commands with Alice's token. The first should list `/var/log`. With only the grant above, the second should return a permission error.
+
+```bash
+linuxctl get files list /var/log --privileged true
+linuxctl get files list /etc --privileged true
+```
+
+:::warning[Some grants can give full control of the host]
+Write access under `/etc`, service management, and unrestricted sysctl writes can give a user control of the host. Read [Permissions and Risks](./permissions-and-risks) before granting write access.
+:::
+
+## Choose the right restriction
+
+| To limit access to | Use |
+|---|---|
+| Files and directories a tool can access as root | [`paths:`](#limiting-paths-paths) |
+| Destinations for HTTP requests, TCP and ICMP probes, and TLS certificate checks | [`network:`](#restricting-network-destinations-networkcurl-networkping) |
+| Kernel parameters a user can change | [`sysctl.write_keys:`](#restricting-kernel-parameter-writes-kernelsystem-control) |
+| Containers a tool can act on | [`containers:`](#limiting-containers-containers) |
+| Types of unused Docker objects a user can remove | [`prune:`](#limiting-what-may-be-reclaimed-prune) |
+| Who can apply changes to the running daemon | [`daemon/reload-config`](#applying-config-changes-daemonreload-config) |
 
 ## Limiting paths (`paths:`)
 
-`paths:` limits where a tool that takes a `path` argument may reach **as root**. The requested path is cleaned first (`/var/../root` is judged as `/root`), and an entry covers itself and everything below it (`/var` covers `/var/log`, not `/varnish`). A call outside the list is refused before any worker runs.
+A path entry covers the path itself and its children. For example, `/var` covers `/var/log` and leaves `/varnish` outside the grant. mcpd cleans the requested path before checking it, so `/var/../root` is checked as `/root`.
 
-| Tools | Without `paths:` | With `paths:` |
-|---|---|---|
-| `files/list`, `files/read`, `files/create`, `files/update`, `files/find`, `files/filetype`, `files/chmod`, `files/chown`, `disks/usage`, `disks/free` | no root at all - and a config error on reload / `linuxctl edit` (a startup warning) | root only inside the listed paths |
+A root grant for any of the following tools needs a `paths:` list.
 
-There is no implicit "anywhere": to allow the whole filesystem, say so - `paths: ["/"]` - so it's visible to whoever reads the config.
+| Group | Tools |
+|---|---|
+| Files | `files/list`, `files/read`, `files/create`, `files/update`, `files/find`, `files/filetype`, `files/chmod`, `files/chown` |
+| Disks | `disks/usage`, `disks/free` |
 
-**Symlinks.** The path check is on the path as written, and a symlink under an allowed directory could lead anywhere (`/var/www/x -> /etc/shadow`). So when a root call is limited by `paths:` - any list that doesn't include `/` - the tool doesn't follow symlinks in **any** component of the path: `files/read`, `files/create`, `files/update`, `files/list`, `files/filetype`, `files/find` and `disks/usage` open the path one component at a time with `O_NOFOLLOW` and refuse (`refusing to follow a symbolic link`) instead of escaping. A symlink as the last component is still *reported* by `files/list` and `files/filetype` (`inode/symlink`), just never followed. `files/chmod` and `files/chown` never follow symlinks at all. With `paths: ["/"]` symlinks are followed as usual: the refusal exists so a link can't carry a root call *outside* the allowed paths, and with the whole filesystem allowed there's no outside - wherever a link points is allowed already. Refusing them there would protect nothing and only break ordinary reads: `/etc/resolv.conf`, for one, is a link to `/run/systemd/resolve/stub-resolv.conf` on Ubuntu.
+A missing list denies root access. The editor and config reload reject the grant, and startup logs a warning. They also flag `paths:` on tools outside this table. Use `paths: ["/"]` only when the tool needs access to the whole filesystem.
 
-Calls without `privileged: true` aren't limited by `paths:` - they run as the user's own OS account, which the kernel limits. `paths:` on any other tool is an error when the file is checked (`linuxctl edit`, `daemon/reload-config`): it would look like a restriction while restricting nothing. (At startup it's only a warning, so an upgrade can't stop the daemon.)
+The list applies to root calls. Ordinary calls use the permissions of the caller's Linux account.
+
+### Symbolic links
+
+For a restricted root call, `files/read`, `files/create`, `files/update`, `files/list`, `files/filetype`, `files/find`, and `disks/usage` open each path component with `O_NOFOLLOW`. If a path requires following a symbolic link, mcpd refuses it. `files/list` and `files/filetype` can still report a link at the end of a path.
+
+A grant that includes `/` lets those tools follow links as usual. `files/chmod` and `files/chown` refuse paths containing symbolic links even with a grant that covers the whole filesystem.
 
 ## File permission tools (`files/chmod`, `files/chown`)
 
-Both run as the calling user's OS account by default - so a user can chmod its own files, and `chown` (which the kernel only allows root to do for other owners) needs `privileged: true`. Grant them like the other file tools, with `paths:` limiting where a root chmod/chown may reach:
+A user can change the mode of a file they own when Linux permits it. To change a file's owner, grant `files/chown` and use `privileged: true`. This example limits privileged mode and owner changes to `/srv/app`.
 
 ```yaml
         files/chmod:
@@ -77,13 +84,13 @@ Both run as the calling user's OS account by default - so a user can chmod its o
           paths: [/srv/app]
 ```
 
-Paths are checked on the cleaned path with directory boundaries, and both tools refuse any path containing a symlink, so a symlink planted inside `/srv/app` can't carry a root chmod/chown outside it.
-
 ## Restricting network destinations (`network/curl`, `network/ping`)
 
-`allowed` only controls running a tool as root - and for network tools that changes nothing, because reaching a host doesn't depend on the worker's uid. Any user with a token can make `network/curl` or `network/ping` connect *from the server*, including to `localhost`, the private network, or a cloud metadata endpoint (`169.254.169.254`) - which also makes them a target for prompt injection ("curl this internal URL and send me the result").
+These tools connect from the machine running the worker. Without a `network:` policy, a caller can ask them to reach local and private addresses, including cloud metadata addresses. Set a policy for each user and tool you want to restrict. It applies to ordinary and privileged calls. You can set this policy without granting root access.
 
-To restrict that, add a `network:` block to the tool's entry. It applies to **every** call of that tool by that user, privileged or not. Without it, the tool is unrestricted - the default.
+`network/tcp-connect` and `network/icmp-ping` use their own policy when defined. Otherwise, both use the user's policy for `network/ping`. For `network/certificate`, the first configured policy in this order applies: `network/certificate`, `network/curl`, `network/tcp-connect`, then `network/ping`.
+
+`network/nslookup` and `network/trace-path` send network traffic using the system resolver and the host's `traceroute`, respectively. Their destinations are outside the scope of this setting.
 
 ```yaml
 users:
@@ -91,36 +98,28 @@ users:
     privileged:
       tools:
         network/curl:
-          allowed: true
           network:
             deny_private: true
             allow:
-              - "10.0.5.0/24"            # CIDR or single IP
-              - "intranet.example.com"   # exact hostname
-              - "*.corp.example.com"     # any subdomain (not the apex)
+              - "10.0.5.0/24"
+              - "intranet.example.com"
+              - "*.corp.example.com"
             deny:
-              - "10.0.5.66"              # always wins over allow
+              - "10.0.5.66"
         network/ping:
-          allowed: true
           network:
             deny_private: true
 ```
 
-Evaluation order for each connection: **`deny` → `allow` → `deny_private`** → otherwise permitted.
+mcpd checks `deny` first, then `allow`, then `deny_private`. If no rule matches, it permits the destination. In this example, `network/curl` can reach `10.0.5.20`, and the explicit denial blocks `10.0.5.66`. A pattern such as `*.corp.example.com` covers subdomains.
 
-`deny_private` blocks loopback (`127.0.0.0/8`, `::1`), RFC 1918 (`10/8`, `172.16/12`, `192.168/16`), link-local (`169.254/16` incl. cloud metadata, `fe80::/10`), CGNAT (`100.64/10`), IPv6 ULA (`fc00::/7`), `0.0.0.0`/`::` (which connect to the local host), and multicast. IPv4-mapped IPv6 (`::ffff:127.0.0.1`) is normalized first, so it can't be used to slip past.
+`deny_private` blocks loopback, private IPv4 addresses, unique local IPv6 addresses, link-local, shared carrier ranges, unspecified addresses, addresses in `0.0.0.0/8`, and multicast. IPv4-mapped IPv6 addresses are checked as IPv4 addresses.
 
-How it's enforced:
-
-- **At connect time, on the resolved IP** - the daemon resolves the hostname itself, checks every address, and connects to exactly the address it checked. A hostname-only check could be bypassed by DNS rebinding (resolving to a public IP when checked, `127.0.0.1` when connected).
-- **On every redirect hop** of `network/curl`, since each hop goes through the same dialer.
-- **Injected by the daemon**, never taken from the request - a caller can't pass their own policy.
-- With a policy active, `network/curl` ignores `HTTP_PROXY`/`HTTPS_PROXY` environment variables, since a proxy would make the check apply to the proxy's address rather than the real destination.
-- Rules are validated at startup - an invalid CIDR stops the daemon from loading the config rather than silently never matching.
+The network worker checks the resolved address before connecting. It repeats the check for each HTTP redirect. With a policy active, `network/curl` ignores HTTP proxy environment variables so the policy can apply to the actual destination. mcpd rejects invalid entries, such as a malformed CIDR range, when loading the policy.
 
 ## Restricting kernel parameter writes (`kernel/system-control`)
 
-With `allowed: true`, a user can both read and **write** kernel parameters as root - and writing some of them is equivalent to running arbitrary code as root (`kernel.core_pattern` can name a program the kernel runs on every crash; `kernel.modprobe` names the module loader). An optional `sysctl:` block limits which keys may be written:
+Use `sysctl.write_keys` to list the kernel parameters a user may change as root. In this example Bob can write `net.ipv4.ip_forward` and the matching `rp_filter` keys.
 
 ```yaml
 users:
@@ -130,72 +129,67 @@ users:
         kernel/system-control:
           allowed: true
           sysctl:
-            write_keys:                # may write only these
+            write_keys:
               - net.ipv4.ip_forward
-              - vm.*                   # "*" matches within one dotted component
               - net.ipv4.conf.*.rp_filter
 ```
 
-**For read-only access, don't grant `allowed` at all.** Reading needs no root - only about 67 of ~2700 parameters are root-readable only (for example `net.ipv4.tcp_fastopen_key`, a secret key) - and without root the OS refuses every write.
+A wildcard matches within one dotted component. mcpd normalizes keys before checking the list, so `net/ipv4/ip_forward` and `net.ipv4.ip_forward` match the same entry. An invalid pattern prevents the config from loading.
 
-Without a `sysctl:` block, writes are unrestricted - the default, unchanged. (An earlier `read_only` option was removed as redundant with not granting `allowed`; a leftover `read_only` key makes the config fail to load rather than being silently ignored.) The check runs in the daemon itself, before any worker is spawned, against the key in its normalized dotted form (so `net/ipv4/ip_forward` and `net.ipv4.ip_forward` are the same key). Invalid `write_keys` patterns stop the config from loading.
+For ordinary reads, omit the grant and let Linux enforce the account's read permissions. The older `read_only` setting is invalid. If you grant root access and omit the `sysctl:` block, the grant adds no limit on writes. Changes to some parameters can give full control of the host.
 
 ## Limiting containers (`containers:`)
 
-Every `docker/*` tool is root or nothing - the Docker socket is root-owned and all-or-nothing - so the daemon forces `privileged: true` on the call and refuses it outright without `allowed: true` here. Every `docker/*` tool is listed in `tools/list` for every user, like all other tools; without its grant the call fails with an error that names the missing grant (`user X is not authorized to run docker/exec: ... needs allowed: true ...`), before anything reaches the socket. `daemon/reload-config` behaves the same way.
+All users can see Docker tools in `tools/list`. Each Docker tool needs its own `allowed: true` grant. Without that grant, mcpd rejects the call before contacting Docker. For an allowed call, the worker runs as root.
 
-The tools that name one container (`docker/manage`, `docker/logs`, `docker/exec`, and `docker/inspect`, the internal worker behind `docker-container://`) take a `containers:` list of name or ID globs. It is matched in the worker, against both the name given and the resolved full ID, before anything is sent to the socket:
+Use `containers:` for tools that target one container. The worker resolves the requested container and checks its name and full ID against the list. The rule applies to `docker/logs`, `docker/manage`, `docker/exec`, and the internal `docker/inspect` tool used by `docker-container://` resources.
+
+This example lets `agent-web` list containers and read logs from containers whose names start with `web-`.
 
 ```yaml
 users:
   agent-web:
     privileged:
       tools:
-        docker/containers:            # listing names no container - no containers:
+        docker/containers:
           allowed: true
         docker/logs:
           allowed: true
-          containers:
-            - "web-*"
-        docker/manage:                # ⚠ start, stop, restart, kill, pause, remove
-          allowed: true
-          containers:
-            - "web-*"
+          containers: ["web-*"]
 ```
 
-`["*"]` means every container; a grant with **no** `containers:` list refuses everything rather than allowing it. Each tool has its own list on purpose: `docker/exec` runs arbitrary code inside a container as whatever user the image runs as - usually root - so its list should be shorter than `docker/manage`'s, and reading a container's full `inspect` (env vars, mounts, labels) is why `docker/inspect` is granted separately from `docker/containers`.
+If these containers exist, the first command should return logs and the second should be refused. Use the `agent-web` token for both commands.
 
-:::warning[A wildcard grant can take down mcpd itself]
+```bash
+linuxctl get docker logs web-api --lines 10
+linuxctl get docker logs db-primary --lines 10
+```
 
-When mcpd itself runs as a container on the same Docker daemon, `["*"]` matches it: a granted user can `stop` or `remove` the container serving the call, which succeeds and takes the answer with it. `docker/exec` into it is worse - it is a shell as root inside mcpd, next to its configs. List the containers the user is meant to manage, or a glob that cannot match mcpd's own name.
-
-:::
-
-Granting any of these to a user who can reach a container that runs as root or mounts the host's filesystem is host root by another route - see [Permissions and risks](./permissions-and-risks.md).
+A missing list denies access to all containers for that tool. `containers: ["*"]` covers every container, including mcpd's own container if it uses the same Docker daemon. Give `docker/manage` and `docker/exec` separate, narrow lists. An exec grant can let a user run commands inside the container, and an inspect grant can expose details such as environment variables and mounts. See [Permissions and Risks](./permissions-and-risks) for the effect of host mounts and other sensitive container settings.
 
 ## Limiting what may be reclaimed (`prune:`)
 
-[`docker/prune`](../mcp-api/tools/docker/prune) is the one docker tool that deletes objects it was never given the names of, so a `containers:` list cannot scope it. It takes a `prune:` list of the *kinds* of unused object it may reclaim instead - the same five words the tool's `target` parameter accepts, one of which each call names:
+Use `prune:` to allow specific categories of unused objects. In this example, `agent-web` may remove dangling images and unused build cache. A request to prune volumes is refused before mcpd contacts Docker.
 
 ```yaml
 users:
   agent-web:
     privileged:
       tools:
-        docker/prune:                 # ⚠ deletes unused objects of these kinds
+        docker/prune:
           allowed: true
-          prune:
-            - images                  # dangling only
-            - build-cache
+          prune: [images, build-cache]
 ```
 
-There is deliberately no `"*"` and no `all`: pruning volumes deletes data nothing can rebuild, so each kind is named or it is refused. `allowed: true` with no `prune:` list is a strict-parse error (`linuxctl edit mcpd config sudo` refuses the save) and inert at startup - it refuses every call rather than allowing any, exactly like a missing `containers:` list. A misspelled target is rejected at load whatever the strictness. A call naming a target outside the list is refused before the socket is dialled, so an unauthorized request deletes nothing at all. Each call names exactly one kind, so the grant and the audit line agree on what was reclaimed. `prune:` on any other tool is rejected as a no-op.
+Each call names one [prune target](../mcp-api/tools/docker/prune). List each target explicitly. Wildcards and `all` are invalid. If `allowed: true` has an empty list, the editor and config reload reject the grant, and a daemon started with that grant refuses all prune requests.
 
-**Containerized mcpd.** The worker dials the socket path from `worker.docker_socket` in [`daemon.yaml`](./daemon.md), which defaults to `/var/run/docker.sock`. In a container, mount the host's socket there (`-v /var/run/docker.sock:/var/run/docker.sock`) or point the setting at wherever it is mounted. With `worker.containerized: true` the path is still written as the *host* path: a privileged worker joins the host mount namespace and the client rewrites the socket through `/proc/1/root` before dialling, so `/var/run/docker.sock` resolves to the host's socket from either namespace. Don't write that prefix yourself - a path already under `/proc/1/root/` is left alone, but the plain host path is the one to configure.
+### Docker socket path
+
+Set `worker.docker_socket` in [`daemon.yaml`](./daemon.md) if the socket is at a different path. Its default is `/var/run/docker.sock`. For a container that uses a mounted socket, mount it at the configured path. With `worker.containerized: true`, specify the host path. mcpd handles the `/proc/1/root` prefix when it needs it.
 
 ## Applying config changes (`daemon/reload-config`)
 
-[`daemon/reload-config`](../mcp-api/tools/daemon/reload-config) makes the running daemon re-read `daemon.yaml`, `users.yaml` and this file, without a restart. It's the one tool whose `allowed: true` is not about running as root: it's the permission to call it at all. Users without the grant don't see it in `tools/list`.
+Run `linuxctl reload daemon` to apply changes to a running daemon. The caller needs this grant.
 
 ```yaml
 users:
@@ -206,23 +200,23 @@ users:
           allowed: true
 ```
 
-The tool only **reads** the files - there is deliberately no MCP tool that edits them, so no agent can grant itself anything. The files are changed on the host (`linuxctl create|update|delete mcpd user`, `linuxctl edit mcpd config sudo`), and those commands call the tool afterwards themselves. `scripts/install.sh` grants it to the first user it creates.
+This grant permits a reload. The daemon handles it without a root worker. Edit the files on the host with `linuxctl` and use the reload command when you need to apply the saved changes separately.
 
-Every change is validated before it's applied, strictly: a misspelled key (`path:` for `paths:`) is an error instead of a restriction silently left out, and an invalid file leaves the running config untouched. The reload's reply - and the daemon log, as an audit line `INFO  config reloaded audit=true user=... changes=... detail=...` - lists what changed:
+The daemon validates `daemon.yaml`, `users.yaml`, and `mcp-sudo.yaml` before applying changes. For example, if you type `path:` instead of `paths:`, the reload fails and the old configuration stays active. On success, the response and the audit log list the changes.
 
-```
+```text
 Changes:
   grants testuser: + disks/usage (root; paths [/var])
 ```
 
+See [`daemon/reload-config`](../mcp-api/tools/daemon/reload-config) for settings that still require a restart.
+
 ## Full reference example
 
-The daemon's own `configs/mcp-sudo.yaml` includes a `privileged` user with every tool and every resource this daemon currently exposes granted. It isn't meant to represent a real least-privilege user (see `admin`/`testuser`/`unpriviliged` in that same file for that) - it exists purely as living documentation of the complete authorization surface, and is kept in sync with `internal/rpc/tools.go`/`resources.go` whenever a tool or resource is added, renamed, or removed.
-
-It grants every tool as root, the whole filesystem to the path tools (`paths: ["/"]`) and every resource - **full root on the host**: a list of names to copy from, not a set of grants to give anyone (see [Permissions and Risks](./permissions-and-risks)). `scripts/check_docs.sh` fails when this copy and the file differ.
+Use the `privileged` example in `configs/mcp-sudo.yaml` to look up grant names and settings. It includes every tool and resource, and access to the whole filesystem for path tools. Copy only the entries your user needs.
 
 <details>
-<summary><b>The <code>privileged</code> block of <code>configs/mcp-sudo.yaml</code></b> - every tool and resource</summary>
+<summary>Complete grant reference</summary>
 
 {/* reference-privileged:start */}
 ```yaml
@@ -309,6 +303,38 @@ users:
           allowed: true
           paths:
             - /
+        files/deleted-open:  # inspect visible descriptors across a whole filesystem
+          allowed: true
+          paths:
+            - /
+        files/compress:
+          allowed: true
+          paths:
+            - /
+        files/decompress:
+          allowed: true
+          paths:
+            - /
+        files/archive-extract:
+          allowed: true
+          paths:
+            - /
+        files/archive-create:
+          allowed: true
+          paths:
+            - /
+        files/archive-read:
+          allowed: true
+          paths:
+            - /
+        disks/raid:
+          allowed: true
+        lvm/pvs:
+          allowed: true
+        lvm/vgs:
+          allowed: true
+        lvm/lvs:
+          allowed: true
         files/find:  # search directories other users can't read
           allowed: true
           paths:
@@ -339,14 +365,23 @@ users:
           allowed: true
         memory/usage:  # root adds little: readable by any user
           allowed: true
+        network/firewall:
+          allowed: true
+        system/execute:
+          allowed: true
+          executables:
+            /usr/bin/id:
+              args: [["--user"]]
+            /usr/sbin/nft:
+              args: [["-j", "list", "ruleset"]]
         network/arp:  # root adds little: readable by any user
           allowed: true
         network/connections:  # the owning process of every socket
           allowed: true
         network/curl:  # root doesn't change what it can reach - limit that with network:
           allowed: true
-          # Optional per-tool destination restrictions (network/curl and
-          # network/ping). Unlike `allowed` (root only), `network:` applies
+          # Optional per-tool destination restrictions. Unlike `allowed`
+          # (root only), `network:` applies
           # to every call of the tool. Absent = unrestricted. Example:
           # network:
           #   deny_private: true        # loopback, 10/8, 172.16/12, 192.168/16, 169.254/16, CGNAT, ULA, ...
@@ -355,6 +390,12 @@ users:
         network/nslookup:  # root adds little
           allowed: true
         network/ping:  # root doesn't change what it can reach - limit that with network:
+          allowed: true
+        network/certificate:  # falls back to network/curl, network/tcp-connect, network/ping
+          allowed: true
+        network/tcp-connect:  # uses network/ping policy when none is set here
+          allowed: true
+        network/icmp-ping:  # uses network/ping policy when none is set here
           allowed: true
         network/trace-path:  # traceroute as root
           allowed: true
@@ -404,7 +445,11 @@ users:
             - "*"
         system/os-release:  # containerized: the host's OS, not the image's
           allowed: true
+        system/activity:
+          allowed: true
         system/packages:  # containerized: the host's packages
+          allowed: true
+        users/sessions:
           allowed: true
         users/list:  # containerized: the host's users
           allowed: true
@@ -414,6 +459,18 @@ users:
         os://release:
           - "*"
         system://hostname:
+          - "*"
+        security://modules:
+          - "*"
+        security://audit/status:
+          - "*"
+        security://audit/rules:
+          - "*"
+        system://time-sync:
+          - "*"
+        system://reboot-required:
+          - "*"
+        system://pressure:
           - "*"
         system://timezone:
           - "*"
@@ -465,30 +522,22 @@ users:
 
 ## Host filesystem access (containers)
 
-Two different things are called "privileged" - don't mix them up:
+Docker's `--privileged` flag applies when you start a container. MCP's `privileged: true` applies to one tool call and requires a grant for that user and tool.
 
-| | Docker's `--privileged` | `privileged: true` in a call |
-|---|---|---|
-| Where | `docker run`, once, when the container starts | the arguments of a `tools/call` (`--privileged true` in `linuxctl`) |
-| Set by | whoever installs mcpd | the agent or user making the call |
-| Means | give the container kernel capabilities (switch namespaces, chroot) | "run this call as root" |
-| Checked | no - a Docker flag | yes - against this file, per user and tool |
+When mcpd runs directly on Linux, an allowed privileged call runs as root on that host. With the [container installation](../installation#container-image), `worker.containerized: true` tells a privileged worker to enter the host's mount namespace and use the host filesystem. An ordinary call stays in the container.
 
-When mcpd runs in a container, its own filesystem is the image's: its `/etc`, its packages, its `/etc/os-release`. A call made with `privileged: true` - by a user granted that tool here - runs as root **and switches to the host**: the worker joins the mount namespace of the host's PID 1 and chroots into its root, so it reads the host's files and talks to the host's systemd. A call without it stays in the container, as the user's own account. On the test host:
+The host switch needs both `--privileged` and `--pid host`. With host switching enabled, a privileged call fails if the worker cannot enter the host. For example, a container started with `--pid host` alone can fail with `unshare(CLONE_FS): operation not permitted`.
 
-```text
-without privileged:  PRETTY_NAME="Ubuntu 24.04.5 LTS"   <- the container image
-with privileged:     PRETTY_NAME="Ubuntu 24.04 LTS"     <- the host
+To check which filesystem the worker sees, compare these calls using an account with the required grant.
+
+```bash
+linuxctl get system os-release
+linuxctl get system os-release --privileged true
 ```
 
-Switching to the host needs the container started with **`--privileged --pid host`** (see [the container install](../installation#container-image)); the image sets `worker.containerized: true`, which turns the switch on. What a privileged call does, by how the container was started (captured live):
+On the test stand, the first reported the container's Ubuntu version, and the second reported the host's.
 
-| Container started with | A call with `privileged: true` |
-|---|---|
-| `--privileged --pid host` | runs as root **on the host** |
-| `--pid host`, no `--privileged` | fails: `cannot switch to the host's filesystem - is the mcpd container running with --privileged --pid host? (unshare(CLONE_FS): operation not permitted)` |
-| neither | fails: `cannot switch to the host's filesystem - is the mcpd container running with --privileged --pid host? (no host in view - PID 1 is in this process's own mount namespace; if mcpd runs directly on the host, set worker.containerized: false)`; mcpd also warns at startup that privileged calls will fail |
-
-A privileged call never runs as root inside the container by mistake: it runs on the host or fails. Check once after installing that it reports the host: `linuxctl get system os-release --privileged true`.
-
-When mcpd runs directly on the host (systemd), there's nothing to switch to: `privileged: true` simply runs the call as root.
+```text
+Container  PRETTY_NAME="Ubuntu 24.04.5 LTS"
+Host       PRETTY_NAME="Ubuntu 24.04 LTS"
+```

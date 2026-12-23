@@ -13,20 +13,21 @@ This document outlines the core architectural principles, naming conventions, an
 
 ## 2. Architecture: Ephemeral Workers
 *   **Strict Isolation**: The main daemon loop (`mcpd`) MUST NOT directly read system files (e.g., `/proc`, `/sys`) or execute external binaries.
-*   **Worker Spawn**: All hardware reads, system queries, and tool executions MUST be routed through isolated ephemeral workers via `worker.SpawnWorker(toolName, args)`. 
-*   **Worker Mode**: The worker executes the tool (via `mcpd worker <tool_name> <args>`), returns JSON to `stdout`, and terminates immediately.
+*   **Worker Spawn**: All hardware reads, system queries, and tool executions MUST be routed through isolated ephemeral workers via `worker.SpawnWorker`.
+*   **Worker Mode**: The worker executes the tool (`mcpd worker <tool_name>`, arguments on stdin), returns its result on `stdout`, and terminates immediately.
 
 ## 3. Modular Codebase
-*   **No Monoliths**: Avoid adding extensive logic to `cmd/mcpd/main.go`. The daemon is split logically (e.g., `types.go`, `http.go`, `rpc.go`).
+*   **No Monoliths**: Avoid adding extensive logic to `cmd/mcpd/main.go`. The daemon is split logically (e.g., `cmd/mcpd/types.go`, `cmd/mcpd/http.go`, `internal/rpc/`).
 *   **Adding New Tools**:
     1. Create the logic under `internal/tools/<group>/<command>/<command>.go`.
-    2. Add the tool switch case in `cmd/mcpd/main.go` (in the `mcpd worker` block).
-    3. Register the tool in the JSON-RPC schema (`getToolsList`) inside `cmd/mcpd/rpc.go`. Make sure to include `"tools_group": "<group>"`.
-    4. Ensure the tool is handled in the main execution router (`tools/call` handler in `cmd/mcpd/rpc.go`).
+    2. Register it in the `handlers` map in `cmd/mcpd/main.go` (worker mode).
+    3. Register the schema in `internal/rpc/tools.go` (`HandleToolsList`), including `"tools_group": "<group>"`.
+    4. Route it in `HandleToolsCall` in the same file.
+    5. Follow the full checklist (docs, grants, lists) in `CLAUDE.md`.
 
 ## 4. CLI (`linuxctl`)
-*   **Direct Mapping**: The CLI maps arguments directly to the backend. Running `linuxctl <group> <command>` evaluates exactly to the tool name `<group>/<command>`. 
-*   **No Smart Routers**: Do not use suffix matching or fuzzy logic to map CLI commands to MCP tools.
+*   **Schema-driven grammar**: `linuxctl <verb> <group> [target-keyword] [args]`, resolved against the daemon's live schema. `linuxctl tool <group>/<command>` calls a tool by its exact name.
+*   **No guessing**: Do not use fuzzy matching; a keyword that matches nothing is refused.
 
 ## 5. Security & Sudo (`mcp-sudo.yaml`)
 *   **Privilege Check**: The daemon MUST intercept and authorize all `tools/call` and `resources/read` requests against `configs/mcp-sudo.yaml`.
@@ -42,6 +43,22 @@ This document outlines the core architectural principles, naming conventions, an
 *   **GoDoc Standard**: Maintain rigorous GoDoc comments on all exported functions, types, and structs across the codebase to ensure automatic documentation generators provide meaningful output.
 *   **Developer Documentation**: The website documentation (`docs/website/`) is tightly coupled to the codebase. When introducing new tools, behaviors, or privileges, you MUST correspondingly create or update the relevant Markdown documentation in `docs/website/docs/` based on your commits.
 *   **README Requirements**: If you modify tool code, add a new tool, or rename an existing tool, you MUST update the associated `README.md` (both the tool's individual README and the main project README if applicable) to reflect the correct command names, configurations, and arguments.
+
+### MCP tool pages
+
+Use the same section order for pages under `docs/website/docs/mcp-api/tools/`.
+
+1. Use a short title derived from the tool name and show the exact MCP identifier under **Tool Name**. Describe what the caller does and receives before explaining implementation details.
+2. Add **Arguments** with the columns **Argument**, **Type**, **Required** and **Description**. Match the MCP schema. Include defaults, validation and required grants where applicable.
+3. Add **Usage**. For each task, add a short explanation, a command or MCP request in a code block, and its recorded output immediately below. Use the format produced by the invocation.
+
+### Recorded command output
+
+- Run the command or request shown in the example against the documented build and settings. Copy the actual stdout, stderr or MCP response. Keep the requested output format, field names and values. For Linuxctl, capture outputs on the test VPS or in an isolated Linux environment on that VPS.
+- Show the actual error for an example that demonstrates a refusal. For an example that successfully prints nothing, say that stdout is empty and give the observed exit status when it helps the reader verify the result.
+- State when an output is an excerpt, when values have been redacted, and when the command ran against a test fixture. Keep enough of the response to show the behavior the example explains.
+- When showing both human-readable and JSON output, keep the command above the output and put only the two responses in Docusaurus tabs. Label the tabs **Text** and **JSON** and select **Text** by default. State which output flag produces each form.
+- Keep reference syntax, configuration snippets and commands that cannot yet be verified out of sections that show executed examples. Present a command as verified after recording its response.
 
 ## 8. Testing Strategy
 *   **Go Unit Tests**: Standard library `testing` is used for internal business logic and modular components (e.g., `config`, `auth`). Keep tests adjacent to the code they verify (`config_test.go`).

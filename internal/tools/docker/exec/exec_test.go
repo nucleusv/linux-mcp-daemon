@@ -119,3 +119,19 @@ func TestExecJSONAndValidation(t *testing.T) {
 		t.Errorf("a missing command should say it wants an argv array, got %v", err)
 	}
 }
+
+func TestExecSharesDeadlineAcrossRequests(t *testing.T) {
+	e := engine(t, `{"ExitCode":0,"Running":false}`)
+	defer e.Close()
+	e.Delay("POST", "/containers/"+fullID+"/exec", 700*time.Millisecond)
+	e.Delay("POST", "/exec/exec123/start", 700*time.Millisecond)
+	_, err := call(e, map[string]interface{}{
+		"_containers": []string{"*"},
+		"container": "web-1",
+		"command": []string{"true"},
+		"timeout": 1,
+	})
+	if err == nil || !strings.Contains(err.Error(), "did not finish within 1s") {
+		t.Fatalf("expected one deadline for exec create and start, got %v", err)
+	}
+}

@@ -51,7 +51,10 @@ func Exec(argsJSON []byte) (string, error) {
 		timeout = maxTimeout
 	}
 
-	c := args.Client(time.Duration(timeout) * time.Second)
+	budget := time.Duration(timeout) * time.Second
+	ctx, cancel := context.WithTimeout(context.Background(), budget)
+	defer cancel()
+	c := args.Client(budget).WithContext(ctx)
 	id, name, err := docker.Authorize(c, args.Container, args.Containers)
 	if err != nil {
 		return "", err
@@ -94,7 +97,7 @@ func Exec(argsJSON []byte) (string, error) {
 		Running  bool `json:"Running"`
 	}
 	if err := c.GetJSON("/exec/"+created.ID+"/json", &state); err != nil {
-		return "", err
+		return "", timedOut(name, timeout, err)
 	}
 
 	if docker.Structured(args.OutputFormat) {

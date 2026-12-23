@@ -1,32 +1,33 @@
 package rpc
 
 import (
-	"github.com/nucleusv/linux-mcp-daemon/internal/logging"
-
-	"github.com/nucleusv/linux-mcp-daemon/internal/version"
-
 	"encoding/json"
+
+	"github.com/nucleusv/linux-mcp-daemon/internal/logging"
+	"github.com/nucleusv/linux-mcp-daemon/internal/version"
 )
 
 func (h *RPCHandler) ProcessJSONRPC(session *Session, req JSONRPCRequest) {
-	resp := JSONRPCResponse{
-		JSONRPC: "2.0",
-		ID:      req.ID,
-	}
-
-	// A message without an id is a notification (notifications/initialized,
-	// notifications/cancelled, ...): JSON-RPC forbids answering it. Over SSE
-	// a stray answer went unnoticed; over stdio the client reads it as an
-	// unexpected message. MCP never sends a request with a null id.
 	if req.ID == nil {
 		return
 	}
+	resp := h.DispatchJSONRPC(session, req, "2024-11-05")
+	select {
+	case session.Event <- resp:
+	case <-session.Done:
+	}
+}
+
+// DispatchJSONRPC executes one request and returns its encoded response.
+// The transport handles notifications and delivers the reply.
+func (h *RPCHandler) DispatchJSONRPC(session *Session, req JSONRPCRequest, protocolVersion string) string {
+	resp := JSONRPCResponse{JSONRPC: "2.0", ID: req.ID}
 
 	switch req.Method {
 	case "initialize":
-		h.HandleInitialize(&resp)
+		h.handleInitialize(&resp, protocolVersion)
 	case "ping":
-		// Ping is just an empty map, handled implicitly
+		resp.Result = map[string]interface{}{}
 	case "resources/list":
 		h.HandleResourcesList(&resp)
 	case "resources/templates/list":
@@ -45,12 +46,12 @@ func (h *RPCHandler) ProcessJSONRPC(session *Session, req JSONRPCRequest) {
 	// root, process environments, journal lines - and the daemon's own log
 	// is readable by anyone in the adm/systemd-journal groups.
 	logging.Debug("JSON-RPC response", "method", req.Method, "id", req.ID, "bytes", len(respBytes), "error", resp.Error != nil)
-	session.Event <- string(respBytes)
+	return string(respBytes)
 }
 
-func (h *RPCHandler) HandleInitialize(resp *JSONRPCResponse) {
+func (h *RPCHandler) handleInitialize(resp *JSONRPCResponse, protocolVersion string) {
 	resp.Result = map[string]interface{}{
-		"protocolVersion": "2024-11-05",
+		"protocolVersion": protocolVersion,
 		"capabilities": map[string]interface{}{
 			"tools":     map[string]interface{}{},
 			"resources": map[string]interface{}{},

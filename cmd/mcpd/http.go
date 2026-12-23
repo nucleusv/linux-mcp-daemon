@@ -185,7 +185,7 @@ func handleSSE(w http.ResponseWriter, r *http.Request) {
 		sessionsMu.Lock()
 		delete(sessions, uniqueSessionID)
 		sessionsMu.Unlock()
-		close(session.Event)
+		session.Close()
 		logging.Debug("SSE session closed", "user", sessionUser, "session", uniqueSessionID)
 	}()
 

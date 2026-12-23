@@ -1,8 +1,19 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # List
 
 **Tool Name**: `processes/list`
 
-Lists processes (PID, PPID, user, state, RSS, command) read from `/proc`. Read-only. Use it to find a PID, filter by `user` or one `pid`, or sort by memory. For the CPU/memory header and %CPU on every row use `processes/top`; for the process that owns a port `network/connections`; to signal a process `processes/delete`; for deep per-PID metrics the `process://<pid>/<target>` resource. Sorted by PID unless `sort_by` is `mem` (RSS, largest first) or `cpu` (samples for 0.5 s, so the call takes at least that long, and only then does `cpu_percent` appear); `limit` applies after sorting. Kernel threads appear as `[name]`. Command lines can contain secrets passed as arguments. Text output is a table; `output_format: json` returns an array of objects (pid, user, comm, state, ppid, rss_bytes, cmdline, cpu_percent). Sizes are bytes unless `human_readable`.
+Find a process or inspect its basic details. It reads PID, parent PID, owner, state, resident memory, and command from `/proc`.
+
+Use it to find a PID, filter by `user` or one `pid`, or sort by memory. For the CPU/memory header and %CPU on every row use `processes/top`; for the process that owns a port `network/connections`; to signal a process `processes/delete`; for deep per-PID metrics the `process://<pid>/<target>` resource.
+
+Sorted by PID unless `sort_by` is `mem` (RSS, largest first) or `cpu` (samples for 0.5 s, so the call takes at least that long, and only then does `cpu_percent` appear); `limit` applies after sorting. Kernel threads appear as `[name]`.
+
+Command lines can contain secrets passed as arguments. Text output is a table; `output_format: json` returns an array of objects (pid, user, comm, state, ppid, rss_bytes, cmdline, cpu_percent).
+
+Sizes are bytes unless `human_readable`.
 
 Text output is a table like `ps` (`PID PPID USER STAT RSS COMMAND`); RSS is in **bytes** by default, `human_readable: true` prints it in powers of 1024.
 
@@ -18,9 +29,11 @@ Text output is a table like `ps` (`PID PPID USER STAT RSS COMMAND`); RSS is in *
 | `sort_by` | string | no | pid (default), mem (RSS, largest first) or cpu (samples for 0.5 s) |
 | `user` | string | no | Exact username |
 
-## Example
+## Usage
 
-Every example below shows the equivalent `linuxctl` command and the raw MCP JSON-RPC call it resolves to. The raw call always follows the same two-step pattern (see [MCP API overview](../../overview) for the full explanation): open an SSE stream to get a one-time POST endpoint, then POST the JSON-RPC request there - the result streams back on the SSE connection.
+<span id="example" />
+
+Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -68,6 +81,24 @@ linuxctl get processes --sort_by mem --limit 1 -o json
 ```
 
 Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- pid: 1005
+  user: root
+  comm: dockerd
+  state: S
+  ppid: 1
+  rss_bytes: 172650496
+  cmdline: /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 [
   {
@@ -81,6 +112,9 @@ Output:
   }
 ]
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 
@@ -102,6 +136,23 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+PID   PPID  USER  STAT  RSS        COMMAND
+1005  1     root  S     172650496  /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+917   1     root  S     62439424   /usr/bin/containerd
+386   1     root  S     27918336   /sbin/multipathd -d -s
+724   1     root  S     21233664   /usr/bin/python3 /usr/bin/networkd-dispatcher --run-startup-triggers
+741   1     root  S     19267584   /usr/sbin/NetworkManager --no-daemon
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -116,5 +167,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>

@@ -1,8 +1,6 @@
 package curl
 
 import (
-	"github.com/nucleusv/linux-mcp-daemon/internal/netpolicy"
-
 	"bytes"
 	"crypto/tls"
 	"encoding/json"
@@ -11,6 +9,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/nucleusv/linux-mcp-daemon/internal/netpolicy"
 )
 
 // CurlArgs defines the parameters for the network/curl tool.
@@ -24,6 +24,7 @@ type CurlArgs struct {
 	OutputFormat string            `json:"output_format,omitempty"` // OutputFormat specifies the desired output format. Defaults to text.
 	Timeout      int               `json:"timeout,omitempty"`       // Timeout is the request timeout in seconds. Defaults to 10.
 	MaxBody      int               `json:"max_body,omitempty"`      // MaxBody caps the returned body in bytes (default 1 MiB, at most 10 MiB).
+	Timings      bool              `json:"timings,omitempty"`
 	// NetworkPolicy is injected by the daemon from mcp-sudo.yaml (never
 	// taken from the caller); nil means unrestricted.
 	NetworkPolicy *netpolicy.Policy `json:"_network_policy,omitempty"`
@@ -35,6 +36,7 @@ type CurlResponse struct {
 	Headers    map[string]string `json:"headers"`
 	Body       string            `json:"body"`
 	Truncated  bool              `json:"truncated,omitempty"` // Body was cut at max_body.
+	Timings    []hopTiming       `json:"timings,omitempty"`
 }
 
 func Curl(argsJSON []byte) (string, error) {
@@ -97,6 +99,24 @@ func Curl(argsJSON []byte) (string, error) {
 	for k, v := range args.Headers {
 		req.Header.Set(k, v)
 	}
+	var elapsed []hopTiming
+	var hop *hopTrace
+	if args.Timings {
+		baseContext := req.Context()
+		hop = new(hopTrace)
+		req = hop.attach(req)
+		client.CheckRedirect = func(next *http.Request, previous []*http.Request) error {
+			if len(previous) >= 10 {
+				return fmt.Errorf("stopped after 10 redirects")
+			}
+			elapsed = append(elapsed, hop.result(next.Response.StatusCode))
+			hop = new(hopTrace)
+			// Redirects inherit the initial context. Install a fresh trace without
+			// composing its hooks with those for the previous request.
+			*next = *hop.attach(next.WithContext(baseContext))
+			return nil
+		}
+	}
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -120,6 +140,9 @@ func Curl(argsJSON []byte) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("failed to read response body: %v", err)
 	}
+	if hop != nil {
+		elapsed = append(elapsed, hop.result(resp.StatusCode))
+	}
 
 	respHeaders := make(map[string]string)
 	for k, v := range resp.Header {
@@ -132,6 +155,7 @@ func Curl(argsJSON []byte) (string, error) {
 		Headers:    respHeaders,
 		Body:       string(bodyBytes),
 		Truncated:  truncated,
+		Timings:    elapsed,
 	}
 
 	// No HTML escaping: bodies are usually HTML, and Go's default turns
