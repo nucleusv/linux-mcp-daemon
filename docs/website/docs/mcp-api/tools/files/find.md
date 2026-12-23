@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Find
 
 **Tool Name**: `files/find`
@@ -28,7 +31,9 @@ Results are sorted by path, with each file's size in **bytes** by default; `huma
 | `size` | string | no | '+100M' larger than 100 MiB, '-10k' smaller than 10 KiB; units b c w k M G, rounded up to the unit |
 | `type` | string | no | f file, d directory, l symlink, b, c, p, s; or a comma list such as 'f,d' |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -110,6 +115,20 @@ linuxctl get files find /var/log --name auth.log --privileged true -o json
 ```
 
 Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- path: /var/log/auth.log
+  size: 4537003
+  type: f
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 [
   {
@@ -119,6 +138,9 @@ Output:
   }
 ]
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 
@@ -140,6 +162,39 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+33531      /var/log/alternatives.log
+0          /var/log/apport.log
+94761      /var/log/apt/history.log
+243110     /var/log/apt/term.log
+4537003    /var/log/auth.log
+42214      /var/log/boot.log
+61229      /var/log/bootstrap.log
+4739       /var/log/cloud-init-output.log
+84179      /var/log/cloud-init.log
+1031647    /var/log/dpkg.log
+6696       /var/log/installer/block/discover.log
+3346       /var/log/installer/cloud-init-output.log
+56132      /var/log/installer/cloud-init.log
+113137     /var/log/installer/curtin-install.log
+31         /var/log/installer/subiquity-client-debug.log
+30         /var/log/installer/subiquity-client-info.log
+31         /var/log/installer/subiquity-server-debug.log
+30         /var/log/installer/subiquity-server-info.log
+335030     /var/log/kern.log
+5427       /var/log/unattended-upgrades/unattended-upgrades-dpkg.log
+0          /var/log/unattended-upgrades/unattended-upgrades-shutdown.log
+1133       /var/log/unattended-upgrades/unattended-upgrades.log
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -154,5 +209,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>

@@ -124,6 +124,19 @@ func TestCoerceFlagTypesArray(t *testing.T) {
 	}
 }
 
+func TestCoerceFlagTypesObject(t *testing.T) {
+	schema := map[string]interface{}{
+		"properties": map[string]interface{}{
+			"headers": map[string]interface{}{"type": "object"},
+		},
+	}
+	args := map[string]interface{}{"headers": `{"Accept":"application/json"}`}
+	coerceFlagTypes(schema, args)
+	if want := map[string]interface{}{"Accept": "application/json"}; !reflect.DeepEqual(args["headers"], want) {
+		t.Errorf("headers = %#v, want %#v", args["headers"], want)
+	}
+}
+
 // The same array parameter, filled positionally. Bare words are the argv;
 // a lone JSON array is that array - which used to be passed on as one literal
 // word, so `exec docker fr011-probe '["hostname"]'` ran a program actually

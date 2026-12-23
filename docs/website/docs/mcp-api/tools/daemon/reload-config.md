@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Reload-Config
 
 **Tool Name**: `daemon/reload-config`
@@ -22,9 +25,15 @@ The daemon writes every reload as an audit line - at any log level - with the ca
 
 ## Arguments
 
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| None | — | — | This tool takes no arguments. |
+
 This tool takes no arguments.
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -74,6 +83,21 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Reloaded configs/daemon.yaml, configs/users.yaml and configs/mcp-sudo.yaml.
+Changes:
+  user testuser: added
+  grants testuser: + disks/usage (root; paths [/var])
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -88,5 +112,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>

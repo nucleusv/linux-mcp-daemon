@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Manage
 
 **Tool Name**: `cron/manage`
@@ -47,6 +50,14 @@ users:
             test_user: {view: true, edit: true}
 ```
 
+## Usage
+
+<span id="example" />
+
+For CLI examples such as `describe crontabs <user>` and `edit crontabs`, see the [crontab command reference](../../../linuxctl/command-reference#crontabs).
+
+The same data is available as the [`crontab://{user}/{view}`](../../resource-templates/Crontab) resource template, under the same rules.
+
 ### Check an account without a crontab
 
 ```bash
@@ -54,30 +65,6 @@ linuxctl get crontabs
 ```
 
 For an account with no crontab, the command succeeds and leaves stdout empty. It prints `No crontab for the current account.` on stderr. In a script, use `linuxctl get crontabs -o json` and check `exists` to distinguish a missing crontab from a present one with zero jobs.
-
-<details>
-<summary><b>linuxctl</b></summary>
-
-Your own crontab needs no grant (output from an Ubuntu 24.04 VPS, as `fr-test`):
-
-```bash
-linuxctl update crontabs --content "$(cat mycron.txt)"
-```
-```text
-Crontab of fr-test replaced: 4 lines, sha256 9703f4a065f38cb417e1cf8040dc24eb25332c0f919155869e2f2fc894e6bb77 (was e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855)
-```
-`e3b0c442...` is the hash of an empty crontab, so this account had none before.
-
-```bash
-linuxctl get crontabs
-```
-```text
-
-## Example
-
-For CLI examples such as `describe crontabs <user>` and `edit crontabs`, see the [crontab command reference](../../../linuxctl/command-reference#crontabs).
-
-The same data is available as the [`crontab://{user}/{view}`](../../resource-templates/Crontab) resource template, under the same rules.
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -105,6 +92,32 @@ MAILTO=ops@example.com
 ```bash
 linuxctl get crontabs --output json
 ```
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+user: fr-test
+exists: true
+lines: 4
+jobs: 2
+bytes: 119
+sha256: 9703f4a065f38cb417e1cf8040dc24eb25332c0f919155869e2f2fc894e6bb77
+content: '# nightly backup
+
+  MAILTO=ops@example.com
+
+  30 2 * * * /usr/local/bin/backup.sh
+
+  */15 * * * * /usr/local/bin/healthcheck.sh
+
+  '
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "user": "fr-test",
@@ -116,6 +129,9 @@ linuxctl get crontabs --output json
   "content": "# nightly backup\nMAILTO=ops@example.com\n30 2 * * * /usr/local/bin/backup.sh\n*/15 * * * * /usr/local/bin/healthcheck.sh\n"
 }
 ```
+
+</TabItem>
+</Tabs>
 `jobs` counts the lines cron runs: not comments, not `NAME=value` lines.
 
 `--output table` and `--output wide` print the same fields one per line, `--output yaml` as YAML (output from the same host, as `fr-test`):

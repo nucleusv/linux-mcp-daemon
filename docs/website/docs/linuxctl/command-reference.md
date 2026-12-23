@@ -16,39 +16,43 @@ linuxctl get processes env 1234 TZ
 linuxctl get users sessions
 ```
 
-## Inspect host status
+## Read pressure and search logs
 
 ```bash
 linuxctl get system pressure
 linuxctl get system reboot-required
 linuxctl get system time-sync
 linuxctl get network firewall --view rules
-linuxctl get security lsm
+linuxctl get security modules
 linuxctl get security audit-status
 linuxctl get security audit-rules
 linuxctl get system activity --view vmstat --count 3 --interval_seconds 2
 linuxctl get network certificate example.org --port 443
 linuxctl get system packages --view upgradable
 linuxctl get disks raid
-```
-
-## Search logs and archives
-
-```bash
 linuxctl get files /var/log/nginx/error.log.1.gz --compression gzip --contains timeout
 linuxctl get files archive-read /tmp/support.tar.gz --member nginx/error.log --contains timeout
+linuxctl compress files /tmp/app.log --destination /tmp/app.log.gz
+linuxctl decompress files /tmp/app.log.gz --destination /tmp/app-copy.log
+linuxctl create files archive /tmp/report --destination /tmp/report.tar.gz --format tar --compression gz
+linuxctl create files extracted /tmp/report.tar.gz --destination /tmp/unpacked --format tar --compression gz
 linuxctl get logs journal --unit nginx.service --since "1 hour ago" --contains timeout --max_matches 20
 linuxctl get docker logs web --contains timeout --max_matches 20
+linuxctl execute command /usr/bin/id -- --user
 ```
 
-## Compress and extract files
+For `execute command`, pass the full executable path and put its arguments after `--`. The caller needs an exact command and argument grant. See [`system/execute`](../mcp-api/tools/system/execute.md).
 
-These commands write new files or directories. Use destination paths that do not exist.
+### Filter files and logs with regular expressions
+
+Use `--regex` with Go regexp (RE2) syntax. Quote the pattern or pass it as a quoted shell variable. Use `--contains` instead for a literal match. Patterns can contain up to 4,096 bytes.
 
 ```bash
-linuxctl create files compressed /tmp/app.log --destination /tmp/app.log.gz --operation gzip
-linuxctl create files archive /tmp/report --destination /tmp/report.tar.gz --format tar.gz
-linuxctl create files extracted /tmp/report.tar.gz --destination /tmp/unpacked
+pattern='(?i)upstream timed out|connection refused'
+linuxctl get files /var/log/nginx/error.log.1.gz --compression gzip --regex "$pattern"
+linuxctl get files archive-read /tmp/support.tar.gz --member nginx/error.log --regex "$pattern"
+linuxctl get logs journal --unit nginx.service --since '1 hour ago' --regex "$pattern"
+linuxctl get docker logs web --regex "$pattern"
 ```
 
 ## crontabs

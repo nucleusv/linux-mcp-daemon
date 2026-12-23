@@ -14,6 +14,7 @@ import (
 
 // ReadFileArgs defines the parameters for the files/read tool.
 type ReadFileArgs struct {
+	searchArgs
 	Path      string `json:"path"`                 // Path is the absolute path to the file to read. Required.
 	Offset    *int64 `json:"offset,omitempty"`     // Offset is the starting byte offset. Takes precedence if limit is set and lines are not.
 	Limit     *int64 `json:"limit,omitempty"`      // Limit is the maximum number of bytes to read. Defaults to 10KB safely.
@@ -48,6 +49,9 @@ func Read(argsJSON []byte) (string, error) {
 		return "", fmt.Errorf("failed to open file: %v", err)
 	}
 	defer file.Close()
+	if args.Compression != "" || args.Contains != nil || args.Regex != nil || args.MaxMatches != nil || args.TailLines != nil || args.IgnoreCase {
+		return searchText(file, args)
+	}
 
 	// Detect if file is binary
 	{

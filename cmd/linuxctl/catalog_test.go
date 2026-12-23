@@ -110,10 +110,18 @@ func buildCatalog(t *testing.T) string {
 		// The resolver also accepts `get <group> <command>` for tools that change
 		// things; list the form the docs teach.
 		switch {
+		case tool.Name == "files/archive-extract":
+			verbs = []string{"create"}
 		case verbShaped[tool.LinuxctlVerb] || tool.LinuxctlVerb == "reload":
 			verbs = []string{tool.LinuxctlVerb}
 		case isMutationOnly(tool):
 			verbs = actions
+			if isFileCreationTool(tool) {
+				verbs = append(verbs, "create")
+			}
+			if tool.Name == fileCompressionTool {
+				verbs = append(verbs, "compress", "decompress", "gzip", "gunzip")
+			}
 		}
 		_, command, _ := strings.Cut(tool.Name, "/")
 		var calls []string

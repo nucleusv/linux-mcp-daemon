@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # List
 
 **Tool Name**: `services/list`
@@ -21,7 +24,9 @@ To change a service use `services/manage`, for one unit's details the `service:/
 | `privileged` | boolean | no | Run as root (may be required depending on policies) |
 | `sub_state` | string | no | Exact state: 'running', 'exited' or 'dead' |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -61,6 +66,22 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+[active] ssh.service
+  State: running (active) | Load: loaded
+  Desc: OpenBSD Secure Shell server
+
+Hint: To read detailed properties of a specific service, use the resource: service://<name>/status
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -75,6 +96,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

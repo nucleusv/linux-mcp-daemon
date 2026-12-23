@@ -2,14 +2,15 @@ package ping
 
 import (
 	"context"
-
-	"github.com/nucleusv/linux-mcp-daemon/internal/netpolicy"
-
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"strings"
+	"syscall"
 	"time"
+
+	"github.com/nucleusv/linux-mcp-daemon/internal/netpolicy"
 )
 
 // PingArgs defines the parameters for the network/ping tool.
@@ -29,9 +30,18 @@ type PingResponse struct {
 	Success   bool    `json:"success"`
 	LatencyMs float64 `json:"latency_ms"`
 	Error     string  `json:"error,omitempty"`
+	Status    string  `json:"status,omitempty"`
 }
 
 func Ping(argsJSON []byte) (string, error) {
+	return connect(argsJSON, false)
+}
+
+func TCPConnect(argsJSON []byte) (string, error) {
+	return connect(argsJSON, true)
+}
+
+func connect(argsJSON []byte, requirePort bool) (string, error) {
 	var args PingArgs
 	if err := json.Unmarshal(argsJSON, &args); err != nil {
 		return "", fmt.Errorf("invalid arguments: %v", err)
@@ -43,6 +53,9 @@ func Ping(argsJSON []byte) (string, error) {
 	}
 
 	port := args.Port
+	if requirePort && (port < 1 || port > 65535) {
+		return "", fmt.Errorf("port must be an integer from 1 to 65535")
+	}
 	if port <= 0 {
 		port = 80 // Default to HTTP port for TCP ping
 	}
@@ -73,6 +86,19 @@ func Ping(argsJSON []byte) (string, error) {
 	} else {
 		resp.Success = true
 		conn.Close()
+	}
+	if requirePort {
+		var networkError net.Error
+		switch {
+		case err == nil:
+			resp.Status = "connected"
+		case errors.Is(err, syscall.ECONNREFUSED):
+			resp.Status = "refused"
+		case errors.Is(err, context.DeadlineExceeded), errors.As(err, &networkError) && networkError.Timeout():
+			resp.Status = "timeout"
+		default:
+			resp.Status = "error"
+		}
 	}
 
 	out, err := json.MarshalIndent(resp, "", "  ")

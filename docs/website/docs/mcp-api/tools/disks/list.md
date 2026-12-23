@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # List
 
 **Tool Name**: `disks/list`
@@ -19,7 +22,9 @@ SIZE is in **bytes** by default; `human_readable: true` prints it like `lsblk`.
 | `output_format` | string | no | Use json for structured output (yaml, table and wide return the same JSON); default is text |
 | `privileged` | boolean | no | Run as root - in containerized deployments, reads the host's mount table for MOUNTPOINTS |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -154,6 +159,24 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+NAME            MAJ:MIN RM        SIZE RO TYPE MOUNTPOINTS
+sda               8:0    0 64424509440  0 disk
+├─sda1            8:1    0  2146435072  0 part /boot
+└─sda2            8:2    0 62277025792  0 part
+  ├─vg4114-swap 252:0    0  3955228672  0 lvm  [SWAP]
+  └─vg4114-root 252:1    0 58317602816  0 lvm  /
+sr0              11:0    1        2048  1 rom
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -168,5 +191,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>

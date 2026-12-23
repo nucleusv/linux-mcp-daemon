@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # List
 
 **Tool Name**: `timers/list`
@@ -19,7 +22,9 @@ Unprivileged calls need the host's systemd bus (a bare-metal or VM host); inside
 | `pattern` | string | no | Wildcard on the timer name (e.g. 'apt*', '*.timer', '*daily*'); no other wildcards |
 | `privileged` | boolean | no | Run as root (needed inside a container to reach the host's systemd; needs a grant) |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -47,6 +52,29 @@ JSON, one timer:
 ```bash
 linuxctl get timers --pattern "logrotate*" --output json
 ```
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- name: logrotate.timer
+  description: Daily rotation of log files
+  load_state: loaded
+  active_state: active
+  sub_state: waiting
+  unit: logrotate.service
+  next_run: '2026-09-30T00:00:00Z'
+  last_run: '2026-09-29T00:00:01Z'
+  schedule:
+  - OnCalendar=*-*-* 00:00:00
+  persistent: true
+  result: success
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 [
   {
@@ -66,6 +94,9 @@ linuxctl get timers --pattern "logrotate*" --output json
   }
 ]
 ```
+
+</TabItem>
+</Tabs>
 
 A timer that has never fired shows `never`, and monotonic schedules are written as in a unit file:
 ```bash

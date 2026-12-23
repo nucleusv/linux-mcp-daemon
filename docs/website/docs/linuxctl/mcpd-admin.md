@@ -80,6 +80,8 @@ Discarded the edit - /etc/mcpd/configs/mcp-sudo.yaml left unchanged.
 
 Consistent-but-suspicious edits are saved with a warning, e.g. `mcp-sudo.yaml has grants for "alice", which isn't an mcpd user`.
 
+For examples that start with an access denial, edit the grant, and retry after reload, see [Grant exact arguments](../mcp-api/tools/system/execute#try-a-command-and-grant-its-exact-arguments) and [Check Elasticsearch cluster health](../mcp-api/tools/network/curl#check-elasticsearch-cluster-health).
+
 ## Why `create`/`delete` touch both files atomically
 
 Doing this by hand (editing `users.yaml` and `mcp-sudo.yaml` as two separate manual edits) is exactly how a stale privilege grant survives a user being "deleted" and later recreated under the same name - if only one file gets edited, the other file's old grants silently persist and apply to whoever gets that username next. `linuxctl create mcpd user` always writes a **fresh** `mcp-sudo.yaml` block (only the `--grant`ed tools), overwriting any stale leftover entry rather than merging with it, and `linuxctl delete mcpd user` always removes both files' entries together.

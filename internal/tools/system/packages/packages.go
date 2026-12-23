@@ -14,6 +14,7 @@ import (
 type GetPackagesArgs struct {
 	OutputFormat string `json:"output_format,omitempty"` // OutputFormat specifies the desired output format (e.g. "json"). Defaults to text.
 	Name         string `json:"name,omitempty"`          // Name filters packages by name: a glob ("linux-*", "*ssl*") or an exact name.
+	View         string `json:"view,omitempty"`          // View is installed (default) or upgradable.
 }
 
 // Package describes a single installed package, normalized across the
@@ -35,10 +36,16 @@ func List(argsJSON []byte) (string, error) {
 			return "", fmt.Errorf("invalid arguments: %v", err)
 		}
 	}
+	if args.View != "" && args.View != "installed" && args.View != "upgradable" {
+		return "", fmt.Errorf("invalid package view %q: use installed or upgradable", args.View)
+	}
 
 	manager, err := detectManager()
 	if err != nil {
 		return "", err
+	}
+	if args.View == "upgradable" {
+		return listUpgradable(manager, args)
 	}
 
 	var pkgs []Package

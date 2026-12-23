@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Arp
 
 **Tool Name**: `network/arp`
@@ -16,7 +19,9 @@ When nothing matches the output is `null`, not `[]`.
 | --- | --- | --- | --- |
 | `interface` | string | no | Exact interface name such as eth0; omit for all interfaces |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -77,6 +82,43 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+[
+  {
+    "ip_address": "172.29.172.2",
+    "hw_type": "0x1",
+    "flags": "0x2",
+    "hw_address": "52:db:73:89:f9:26",
+    "mask": "*",
+    "device": "amn0"
+  },
+  {
+    "ip_address": "172.17.0.3",
+    "hw_type": "0x1",
+    "flags": "0x2",
+    "hw_address": "6a:14:de:e7:cd:85",
+    "mask": "*",
+    "device": "docker0"
+  },
+  {
+    "ip_address": "172.29.172.4",
+    "hw_type": "0x1",
+    "flags": "0x0",
+    "hw_address": "00:00:00:00:00:00",
+    "mask": "*",
+    "device": "amn0"
+  },
+...
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -91,6 +133,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

@@ -71,3 +71,18 @@ func TestRead(t *testing.T) {
 		t.Errorf("Open files result missing expected fields: %s", res5)
 	}
 }
+
+func TestSelectEnvironment(t *testing.T) {
+	data := []byte("OTHER=synthetic-secret\x00EMPTY=\x00KEY=a=b\x00")
+	for _, tc := range []struct{ name, want string }{
+		{"", `["EMPTY","KEY","OTHER"]`},
+		{"KEY", `{"name":"KEY","present":true,"value":"a=b"}`},
+		{"EMPTY", `{"name":"EMPTY","present":true,"value":""}`},
+		{"ABSENT", `{"name":"ABSENT","present":false}`},
+	} {
+		got, err := selectEnvironment(data, tc.name)
+		if err != nil || got != tc.want {
+			t.Errorf("%q returned %q, %v", tc.name, got, err)
+		}
+	}
+}

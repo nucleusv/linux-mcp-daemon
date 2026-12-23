@@ -7,14 +7,16 @@ sidebar_label: 'Release Notes'
 
 What changed in each release, and what to do when upgrading. Every release, with its binaries, packages and the full commit list, is on [GitHub Releases](https://github.com/nucleusv/linux-mcp-daemon/releases).
 
-## Unreleased
+<span id="unreleased" />
 
-These changes are in development. Use the documentation for your installed version when operating a released build.
+## 0.7.0
 
 ### MCP clients and linuxctl
 
 - Select [Streamable HTTP in linuxctl](./linuxctl/command-reference.md) with `--transport streamable-http`. Legacy SSE remains the default.
 - MCP discovery describes what each tool or resource returns, how to select a view, and which calls need permissions or can change state. See [MCP API Overview](./mcp-api/overview.md).
+- Execute a command with `linuxctl execute command`. The grant must match the executable path and every argument before the worker starts. See [`system/execute`](./mcp-api/tools/system/execute.md).
+- Use `linuxctl compress files` and `linuxctl decompress files` for gzip. The CLI uses `files/compress` and `files/decompress`. Scripts using `create files compressed --operation` still work. See [Compress a File](./mcp-api/tools/files/compress.md) and [Decompress a Gzip File](./mcp-api/tools/files/decompress.md).
 
 ### Network diagnostics
 
@@ -33,13 +35,14 @@ These changes are in development. Use the documentation for your installed versi
 ### Linux Audit and process details
 
 - Read [Linux Audit status](./mcp-api/resources/Linux%20Audit%20Status.md) and [active audit rules](./mcp-api/resources/Linux%20Audit%20Rules.md). Each resource needs its own grant. If the worker lacks `auditctl`, it reports how to install it.
-- See which [AppArmor profiles and SELinux mode](./mcp-api/resources/Linux%20Security%20Modules.md) the worker can read.
+- See which [AppArmor profiles and SELinux mode](./mcp-api/resources/Security%20Modules.md) the worker can read.
 - Check a process's [open file descriptor count and limits](./mcp-api/resource-templates/Process%20File%20Descriptor%20Usage.md) or read its [environment names](./mcp-api/resource-templates/Process%20Environment%20Names.md) and [individual variables](./mcp-api/resource-templates/Process%20Environment%20Variable.md).
 
 ### Logs, files, and Docker
 
 - Search [plain or gzip-compressed files](./mcp-api/tools/files/read.md) and get matching line numbers. Filter [journal messages](./mcp-api/tools/logs/journal-control.md) or [Docker logs](./mcp-api/tools/docker/logs.md) by literal text.
-- [Read files from a tar archive](./mcp-api/tools/files/archive-read.md) without extracting it, [create an archive](./mcp-api/tools/files/archive-create.md), or [extract files](./mcp-api/tools/files/archive-extract.md) into a new directory. Use [Compress](./mcp-api/tools/files/compress.md) for gzip and gunzip.
+- Use `--regex` with Go regexp (RE2) to filter file lines, tar members, journal messages, and Docker logs. Use `--contains` for literal text.
+- [Read files from a tar archive](./mcp-api/tools/files/archive-read.md) without extracting it, [create an archive](./mcp-api/tools/files/archive-create.md), or [extract files](./mcp-api/tools/files/archive-extract.md) into a new directory. Use `--format tar --compression gz` to create a compressed tar archive or require gzip when extracting it.
 - Set `truncate: true` in [Update File](./mcp-api/tools/files/update.md) to empty a regular file while preserving its inode.
 - [Docker Exec](./mcp-api/tools/docker/exec.md) uses one deadline for all Docker API calls in the operation. The daemon's worker limit also applies.
 

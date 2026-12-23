@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Chmod
 
 **Tool Name**: `files/chmod`
@@ -23,7 +26,9 @@ Modes follow GNU chmod exactly (verified in tests across many modes), including 
 | `privileged` | boolean | no | Run as root - needed for files you don't own. Needs a grant for this tool in mcp-sudo.yaml and a `paths:` entry covering the path |
 | `recursive` | boolean | no | Also apply to everything below a directory (symlinks are skipped, never followed) |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -91,6 +96,18 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+/tmp/demo/deploy.sh: 0644 (-rw-r--r--) -> 0744 (-rwxr--r--)
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -105,5 +122,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>

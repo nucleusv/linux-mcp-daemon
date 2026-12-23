@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # List
 
 **Tool Name**: `files/list`
@@ -25,7 +28,9 @@ On permission denied retry with `privileged: true` if granted (root calls also n
 | `reverse` | boolean | no | Reverse the sort order (ls -r) |
 | `sort` | string | no | Sort by name (default), size (largest first) or time (newest first) One of: `name`, `size`, `time`. |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -73,6 +78,29 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+total 4.9M
+-rw-r--r-- 1 root    root              33K Sep 23 21:03 alternatives.log
+-rw-r----- 1 root    adm                 0 Jun  6  2024 apport.log
+drwxr-xr-x 2 root    root             4.0K Sep 23 21:02 apt
+-rw-r----- 1 syslog  adm              924K Sep 24 02:42 auth.log
+-rw------- 1 root    root              14K Sep 23 18:44 boot.log
+-rw-r--r-- 1 root    root              60K Apr 23  2024 bootstrap.log
+-rw-rw---- 1 root    utmp             1.5M Sep 24 02:42 btmp
+drwxr-x--- 2 _chrony _chrony          4.0K Sep 23 18:42 chrony
+-rw-r----- 1 root    adm              4.7K Jun  6  2024 cloud-init-output.log
+-rw-r----- 1 root    adm               83K Jun  6  2024 cloud-init.log
+drwxr-xr-x 2 root    root             4.0K Apr 19  2024 dist-upgrade
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -87,5 +115,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>

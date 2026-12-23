@@ -77,7 +77,7 @@ The POST returns HTTP 202. The response with ID `1` appears in the first termina
 
 ## Full Catalog
 
-Look up the 63 tools, 17 fixed resources and 14 resource templates in this reference.
+Use this list to look up a tool name, a resource URI, or the parameters in a resource template.
 
 ### Resources, by group
 
@@ -87,7 +87,7 @@ Look up the 63 tools, 17 fixed resources and 14 resource templates in this refer
 - [`system://hostname`](./resources/System%20Hostname.md) - Reports the system hostname.
 - [`system://time-sync`](./resources/Time%20Synchronization.md) - Shows clock synchronization and measurements from chrony or systemd-timesyncd.
 - [`system://reboot-required`](./resources/System%20Reboot%20Required.md) - Checks the distribution’s reboot marker.
-- [`system://pressure`](./resources/System%20Pressure.md) - Reports current kernel pressure stall metrics.
+- [`system://pressure`](./resources/System%20Pressure.md) - Read current kernel pressure stall metrics.
 - [`system://timezone`](./resources/System%20Timezone.md) - Reports the configured IANA time zone.
 - [`system://locale`](./resources/System%20Locale.md) - Configured locale settings (LANG, LC_*).
 
@@ -104,7 +104,7 @@ Look up the 63 tools, 17 fixed resources and 14 resource templates in this refer
 - [`kernel://modules`](./resources/Kernel%20Modules.md) - Loaded kernel drivers (lsmod equivalent).
 
 **security**
-- [`security://lsm`](./resources/Linux%20Security%20Modules.md) - Reports visible AppArmor profiles and SELinux enforcement.
+- [`security://modules`](./resources/Security%20Modules.md) - Reports visible AppArmor profiles and SELinux enforcement.
 - [`security://audit/status`](./resources/Linux%20Audit%20Status.md) - Reports kernel audit state, backlog and lost records.
 - [`security://audit/rules`](./resources/Linux%20Audit%20Rules.md) - Lists active kernel audit rules in order.
 
@@ -117,14 +117,15 @@ Look up the 63 tools, 17 fixed resources and 14 resource templates in this refer
 
 **files**
 - [`files/list`](./tools/files/list) - Lists one directory like `ls -l` (permissions, owner, size, dates, symlink targets; dotfiles with `all`).
-- [`files/compress`](./tools/files/compress) - Compresses or expands gzip into a new file.
+- [`files/compress`](./tools/files/compress) - Writes a gzip copy of a regular file.
+- [`files/decompress`](./tools/files/decompress) - Expands a gzip file into a new file.
 - [`files/archive-create`](./tools/files/archive-create) - Writes a directory to a new tar or tar.gz file.
 - [`files/archive-extract`](./tools/files/archive-extract) - Expands tar into a new directory, with limits on entries and data.
 - [`files/archive-read`](./tools/files/archive-read) - Lists tar entries or reads a text member without extracting files.
 - [`files/read`](./tools/files/read) - Reads a text file as raw text: by line range or byte range, default cap 10 KiB, binary refused.
 - [`files/create`](./tools/files/create) - Writes a whole file (creates parents, replaces existing content; empty content only touches).
 - [`files/update`](./tools/files/update) - Appends text to a file or replaces specified lines.
-- [`files/deleted-open`](./tools/files/deleted-open) - Lists open file descriptors that refer to deleted files on a filesystem.
+- [`files/deleted-open`](./tools/files/deleted-open) - List open descriptors for deleted files on a filesystem.
 - [`files/find`](./tools/files/find) - Searches a directory tree by name, type, age or size (no result cap, so narrow it).
 - [`files/filetype`](./tools/files/filetype) - Determines a file's MIME type natively (what `file -b --mime-type` answers).
 - [`files/chmod`](./tools/files/chmod) - Changes permission bits (octal or symbolic); never follows symlinks.
@@ -170,6 +171,7 @@ Look up the 63 tools, 17 fixed resources and 14 resource templates in this refer
 - [`services/manage`](./tools/services/manage) - Control systemd services (start, stop, restart, enable, disable).
 - [`services/list`](./tools/services/list) - Lists systemd services with optional filtering.
 - [`system/os-release`](./tools/system/os-release) - Retrieves Linux distribution and kernel version.
+- [`system/execute`](./tools/system/execute) - Executes a command after checking the executable path and exact argument array.
 - [`system/activity`](./tools/system/activity) - Samples live CPU, load, memory, paging, disk and interface activity.
 - [`system/packages`](./tools/system/packages) - Lists installed packages, auto-detecting the package manager (dpkg, apk; rpm-based systems aren't supported natively yet).
 

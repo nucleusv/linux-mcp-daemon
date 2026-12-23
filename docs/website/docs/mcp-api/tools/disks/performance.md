@@ -1,33 +1,28 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Performance
 
 **Tool Name**: `disks/performance`
 
 Read a block device's I/O counters from `/proc/diskstats`. It reports completed and merged requests, 512-byte sectors, time spent, in-flight requests, and weighted I/O time.
 
-Use `device` to select a block device such as `sda`. Find its name with `disks/list`. Without `device`, the tool lists all visible block devices except `loop*` and `ram*`. An unknown name returns `no such block device`.
+Counters accumulate from boot. To measure rates, pass `count` and `interval_seconds`. Each result covers one interval and includes bytes and operations per second for reads and writes, plus mean request time in milliseconds. Without `device` all devices are listed except `loop*` and `ram*`; a name such as `sda` (find them with `disks/list`) selects one, and an unknown name gives `no such block device`.
 
-## Read counters or measure rates
-
-With neither `count` nor `interval_seconds`, the tool reads cumulative counters once. The default output is a text table. With `output_format: json` or `yaml`, it returns an array of device records.
-
-Set `count` or `interval_seconds` to sample across intervals. The response contains a `samples` array in JSON by default or YAML when requested. Each sample includes its end time, elapsed seconds, transferred bytes and completed operations per second for reads and writes, and mean request times in milliseconds. A missing, newly visible, or reset device has a status field in place of rates for that interval.
-
-```bash
-linuxctl get disks performance vda --count 3 --interval_seconds 2
-```
-
-Use `disks/free` to check capacity or `disks/health` to read SMART data.
+The snapshot defaults to a text table. Select JSON or YAML for an array of counter records. Interval sampling returns a `samples` object in JSON by default and supports YAML. For capacity use `disks/free`. For drive health use `disks/health`.
 
 ## Arguments
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
 | `count` | integer | no | Number of intervals, 1–10. Defaults to one in sampling mode. |
-| `interval_seconds` | integer | no | Delay between reads, from 1 to 10 seconds. Defaults to 1 in sampling mode. Multiply by `count` to get the requested duration, up to 20 seconds. |
+| `interval_seconds` | integer | no | Delay between reads, 1–10 seconds. Total requested duration may be at most 20 seconds. |
 | `device` | string | no | Block device name such as 'sda' (see disks/list); omit for all except loop* and ram* |
-| `output_format` | string | no | Use `json` or `yaml` for structured output. The default is a text table for one read and JSON for interval samples. |
+| `output_format` | string | no | JSON or YAML. The default is a text table for a snapshot and JSON for interval samples. |
 
-## Measure I/O over two intervals
+## Usage
+
+### Measure I/O over two intervals
 
 Use `disks/list` to find the block device name, then collect two samples about two seconds apart. The first read provides the baseline for the first sample.
 
@@ -36,6 +31,38 @@ linuxctl get disks performance vda --count 2 --interval_seconds 2 -o json
 ```
 
 Example response
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+samples:
+- ended_at: '2026-11-18T12:00:02Z'
+  elapsed_seconds: 2
+  devices:
+  - device_name: vda
+    reads_per_second: 20
+    writes_per_second: 8
+    read_bytes_per_second: 81920
+    write_bytes_per_second: 32768
+    mean_read_ms: 1.5
+    mean_write_ms: 3
+- ended_at: '2026-11-18T12:00:04Z'
+  elapsed_seconds: 2
+  devices:
+  - device_name: vda
+    reads_per_second: 0
+    writes_per_second: 12
+    read_bytes_per_second: 0
+    write_bytes_per_second: 49152
+    mean_read_ms: null
+    mean_write_ms: 4
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
 
 ```json
 {
@@ -74,9 +101,12 @@ Example response
 }
 ```
 
+</TabItem>
+</Tabs>
+
 The second interval had writes and no completed reads, so `mean_read_ms` is `null`. A device added, removed, or reset during an interval has a `status` of `new`, `missing`, or `reset` and no rates for that interval.
 
-## Example
+### Example
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -114,6 +144,20 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Device       Reads        Writes       SectRead     SectWrite    I/O(ms)
+----------------------------------------------------------------------------
+vda          18284        208946       1869176      5710280      26466
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -128,6 +172,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

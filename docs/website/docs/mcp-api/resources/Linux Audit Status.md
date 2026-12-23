@@ -1,10 +1,9 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Linux Audit Status
 
 **URI**: `security://audit/status`
-
-```bash
-linuxctl get security audit-status
-```
 
 Read the running kernel's audit status. The daemon runs `auditctl -s` and returns these fields. [auditctl manual](https://man7.org/linux/man-pages/man8/auditctl.8.html)
 
@@ -19,7 +18,56 @@ Read the running kernel's audit status. The daemon runs `auditctl -s` and return
 
 The MCP account needs an explicit `security://audit/status` grant under `privileged.resources` in [`mcp-sudo.yaml`](../../configuration/mcp-sudo). The elevated worker needs `auditctl` and access to the kernel audit interface. A container can share the host kernel while its worker is denied access. The resource returns an error if the command is missing, access is denied, or the interface is unavailable.
 
+## Arguments
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `uri` | string | yes | Exact URI `security://audit/status` for `resources/read`. Requires an explicit resource grant in `mcp-sudo.yaml`. |
+
+## Usage
+
+```bash
+linuxctl get security audit-status
+```
+
+On an Ubuntu test host with auditing disabled, `linuxctl get security audit-status` returned:
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+scope: host kernel
+enabled: 0
+backlog_limit: 64
+lost: 0
+backlog: 0
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
+{
+  "scope": "host kernel",
+  "enabled": 0,
+  "backlog_limit": 64,
+  "lost": 0,
+  "backlog": 0
+}
+```
+
+</TabItem>
+</Tabs>
+
 ## Install auditctl
+
+With the resource grant in place, a worker that lacks `auditctl` reports:
+
+```text
+Error: auditctl not found where the MCPd worker runs. Install it with apt install auditd (Debian/Ubuntu), dnf install audit (RHEL/Fedora), or apk add audit (Alpine) (Code: -32603)
+```
 
 If MCPd reports `auditctl not found`, install the package in the environment where the worker runs. A systemd deployment uses the host's package. A container worker that runs in its own filesystem needs the package in the image. If MCPd runs the elevated worker in the host filesystem, install the package on the host.
 

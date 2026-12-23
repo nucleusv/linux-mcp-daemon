@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Health
 
 **Tool Name**: `disks/health`
@@ -15,7 +18,9 @@ The reply is smartctl's JSON verbatim (keys such as smart_status, temperature, a
 | `device` | string | yes | Bare kernel device name such as 'sda' or 'nvme0n1' (never a path) |
 | `privileged` | boolean | no | Run as root - required to read SMART data. Needs a grant for this tool in mcp-sudo.yaml |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -76,6 +81,43 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+{
+  "json_format_version": [
+    1,
+    0
+  ],
+  "smartctl": {
+    "version": [
+      7,
+      4
+    ],
+    "pre_release": false,
+    "svn_revision": "5530",
+    "platform_info": "x86_64-linux-6.8.0-142-generic",
+    "build_info": "(local build)",
+    "argv": [
+      "smartctl",
+      "-j",
+      "-a",
+      "/dev/vda"
+    ],
+    "messages": [
+      {
+        "string": "/dev/vda: Unable to detect device type",
+        "severity": "error"
+      }
+...
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -90,6 +132,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

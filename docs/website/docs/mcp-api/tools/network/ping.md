@@ -1,8 +1,13 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Ping
 
 **Tool Name**: `network/ping`
 
-Check whether the worker can open a TCP connection to a host and port. The tool opens one connection and closes it. Existing clients can continue to use `network/ping` for TCP checks. For new clients, use [TCP Connect](tcp-connect.md) to check a port or [ICMP Ping](icmp-ping.md) to send ICMP echo requests.
+Existing calls still use TCP. Use [TCP Connect](tcp-connect.md) to check a specific port in new integrations, or [ICMP Ping](icmp-ping.md) to send ICMP echo requests.
+
+Check whether the worker can open a TCP connection to a host and port. The tool opens one connection and closes it.
 
 The port must accept TCP connections. The default port is 80. Single attempt, no loss statistics; latency includes DNS resolution.
 
@@ -20,7 +25,9 @@ For DNS only use `network/nslookup`, for the hop path `network/trace-path`, for 
 | `port` | number | no | TCP port, whole number (default 80) |
 | `timeout` | number | no | Seconds, whole number (default 5) |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -32,6 +39,22 @@ linuxctl get network ping 127.0.0.1
 ```
 
 Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+host: 127.0.0.1
+port: 80
+success: false
+latency_ms: 0.264
+error: 'dial tcp 127.0.0.1:80: connect: connection refused'
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "host": "127.0.0.1",
@@ -41,6 +64,9 @@ Output:
   "error": "dial tcp 127.0.0.1:80: connect: connection refused"
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 
@@ -62,6 +88,22 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+host: 127.0.0.1
+port: 80
+success: false
+latency_ms: 0.264
+error: 'dial tcp 127.0.0.1:80: connect: connection refused'
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -76,6 +118,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

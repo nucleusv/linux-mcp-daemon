@@ -86,16 +86,11 @@ A user can change the mode of a file they own when Linux permits it. To change a
 
 ## Restricting network destinations (`network/curl`, `network/ping`)
 
-Set a `network:` policy to limit where `network/curl`, `network/ping`, `network/tcp-connect`, `network/icmp-ping`, and `network/certificate` can connect from the worker. The policy applies to ordinary and privileged calls. You can set it without granting root. With no applicable policy, the tools can also reach local and private addresses accessible to the worker, including cloud metadata addresses.
+These tools connect from the machine running the worker. Without a `network:` policy, a caller can ask them to reach local and private addresses, including cloud metadata addresses. Set a policy for each user and tool you want to restrict. It applies to ordinary and privileged calls. You can set this policy without granting root access.
 
-`network/tcp-connect` and `network/icmp-ping` use their own policy when present. Otherwise, they use the user's `network/ping` policy. For `network/certificate`, mcpd uses the first policy it finds in this order.
+`network/tcp-connect` and `network/icmp-ping` use their own policy when defined. Otherwise, both use the user's policy for `network/ping`. For `network/certificate`, the first configured policy in this order applies: `network/certificate`, `network/curl`, `network/tcp-connect`, then `network/ping`.
 
-1. `network/certificate`
-2. `network/curl`
-3. `network/tcp-connect`
-4. `network/ping`
-
-`network/nslookup` uses the system resolver. `network/trace-path` runs `traceroute`. This setting covers the five tools listed above.
+`network/nslookup` and `network/trace-path` send network traffic using the system resolver and the host's `traceroute`, respectively. Their destinations are outside the scope of this setting.
 
 ```yaml
 users:
@@ -316,6 +311,10 @@ users:
           allowed: true
           paths:
             - /
+        files/decompress:
+          allowed: true
+          paths:
+            - /
         files/archive-extract:
           allowed: true
           paths:
@@ -368,6 +367,13 @@ users:
           allowed: true
         network/firewall:
           allowed: true
+        system/execute:
+          allowed: true
+          executables:
+            /usr/bin/id:
+              args: [["--user"]]
+            /usr/sbin/nft:
+              args: [["-j", "list", "ruleset"]]
         network/arp:  # root adds little: readable by any user
           allowed: true
         network/connections:  # the owning process of every socket
@@ -454,7 +460,7 @@ users:
           - "*"
         system://hostname:
           - "*"
-        security://lsm:
+        security://modules:
           - "*"
         security://audit/status:
           - "*"

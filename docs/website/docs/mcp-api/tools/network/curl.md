@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Curl
 
 **Tool Name**: `network/curl`
@@ -27,7 +30,9 @@ For DNS use `network/nslookup`, for TCP reachability `network/ping`, for local f
 | `timeout` | number | no | Whole seconds (default 10; the 30 s worker limit caps it) |
 | `timings` | boolean | no | Return a timing row for each HTTP response, including redirects. Defaults to false. |
 
-## Measure HTTP response times
+## Usage
+
+### Measure HTTP response times
 
 Pass `--timings true` to see where the request spends time. Replace the example URL with the service you want to check.
 
@@ -36,6 +41,23 @@ linuxctl get network curl http://127.0.0.1:8080/health --timings true -o json
 ```
 
 This `timings` array came from a Linux test server that waited 60 ms before responding. Connecting took about 1 ms. The first response byte arrived after about 63 ms.
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- status_code: 200
+  dns_ms: null
+  connect_ms: 0.959638
+  tls_ms: null
+  first_byte_ms: 62.934612
+  total_ms: 63.439194
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
 
 ```json
 [
@@ -50,11 +72,14 @@ This `timings` array came from a Linux test server that waited 60 ms before resp
 ]
 ```
 
+</TabItem>
+</Tabs>
+
 The DNS, TCP and TLS fields are durations for those phases. A skipped phase is `null`. For example, an IP address needs no DNS lookup, plain HTTP needs no TLS, and a reused connection needs none of the three.
 
 `first_byte_ms` starts at the beginning of that request. For a redirect, `total_ms` ends when the client receives the redirect response headers. For the final response, it includes reading the body up to the tool's size limit.
 
-### Compare a redirect and its destination
+#### Compare a redirect and its destination
 
 Use the same flag on a URL that redirects. In this example, the HTTP server on the worker redirects `/old-health` to `/health`.
 
@@ -63,6 +88,29 @@ linuxctl get network curl http://127.0.0.1:8080/old-health --timings true -o jso
 ```
 
 The rows in `timings` follow the request order. This example shows a quick redirect (`302`), followed by a slower `200` on the same connection.
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- status_code: 302
+  dns_ms: null
+  connect_ms: 0.9
+  tls_ms: null
+  first_byte_ms: 1.2
+  total_ms: 1.3
+- status_code: 200
+  dns_ms: null
+  connect_ms: null
+  tls_ms: null
+  first_byte_ms: 62.4
+  total_ms: 62.8
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
 
 ```json
 [
@@ -85,7 +133,130 @@ The rows in `timings` follow the request order. This example shows a quick redir
 ]
 ```
 
-## Example
+</TabItem>
+</Tabs>
+
+### Check Elasticsearch cluster health
+
+Run the request from the MCPd worker. Use an Elasticsearch API key with the cluster `monitor` privilege. In production use the cluster's trusted HTTPS URL. [Elasticsearch cluster health API](https://www.elastic.co/docs/api/elasticsearch/operation/operation-cluster-health)
+
+#### Allow the destination in MCPd
+
+The example uses a loopback HTTP fixture on a VPS. With `deny_private: true`, the initial request is refused before it reaches the HTTP server.
+
+```console
+$ linuxctl get network curl http://127.0.0.1:19200/_cluster/health -o json
+http request failed: Get "http://127.0.0.1:19200/_cluster/health": destination 127.0.0.1 (127.0.0.1) is a private/internal address, blocked by this user's network policy (deny_private)
+```
+
+Edit `mcp-sudo.yaml` on the MCPd host with [the configuration editor](../../../linuxctl/mcpd-admin#editing-a-config-file-by-hand-linuxctl-edit-mcpd-config). Merge the destination into the caller's existing rule and apply the change with `linuxctl reload daemon` using a token with the reload grant.
+
+```yaml
+users:
+  nobody:
+    privileged:
+      tools:
+        network/curl:
+          network:
+            deny_private: true
+            allow: ["127.0.0.1"]
+```
+
+The loopback exception allows connections to that address. The policy matches destinations at the address or hostname level. Elasticsearch checks authentication and privileges for its API endpoints.
+
+#### Read the HTTP status and response body
+
+From the caller's session, run the request without an API key to check whether the service can be reached. The examples use `jq` to decode `body`, which `network/curl` returns as a string.
+
+```bash
+es_url=http://127.0.0.1:19200
+linuxctl get network curl "$es_url/_cluster/health" -o json |
+  jq '{status_code, body: (.body | fromjson)}'
+```
+
+The fixture returned this authentication response. HTTP 401 means the worker reached the server.
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+status_code: 401
+body:
+  error:
+    type: security_exception
+    reason: missing authentication credentials for REST request [/_cluster/health]
+  status: 401
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
+{
+  "status_code": 401,
+  "body": {
+    "error": {
+      "type": "security_exception",
+      "reason": "missing authentication credentials for REST request [/_cluster/health]"
+    },
+    "status": 401
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+In Bash, read the API key into the shell and send it in the Authorization header.
+
+```bash
+read -rsp 'Elasticsearch API key: ' es_key
+printf '\n'
+es_headers=$(printf 'ApiKey %s' "$es_key" | jq -Rs '{Authorization: .}')
+linuxctl get network curl "$es_url/_cluster/health" --headers "$es_headers" -o json |
+  jq '{status_code, body: (.body | fromjson)}'
+unset es_key es_headers
+```
+
+The authenticated request returned HTTP 200. The fixture represents a healthy one-node cluster.
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+status_code: 200
+body:
+  cluster_name: docs-fixture
+  status: green
+  number_of_nodes: 1
+  active_primary_shards: 1
+  unassigned_shards: 0
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
+{
+  "status_code": 200,
+  "body": {
+    "cluster_name": "docs-fixture",
+    "status": "green",
+    "number_of_nodes": 1,
+    "active_primary_shards": 1,
+    "unassigned_shards": 0
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Example
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -97,6 +268,23 @@ linuxctl get network curl http://127.0.0.1:9091/ping
 ```
 
 Output (Ubuntu 24.04 VPS):
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+status_code: 400
+status: 400 Bad Request
+headers: {}
+body: 'Client sent an HTTP request to an HTTPS server.
+
+  '
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "status_code": 400,
@@ -105,6 +293,9 @@ Output (Ubuntu 24.04 VPS):
   "body": "Client sent an HTTP request to an HTTPS server.\n"
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 
@@ -126,6 +317,23 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+status_code: 400
+status: 400 Bad Request
+headers: {}
+body: 'Client sent an HTTP request to an HTTPS server.
+
+  '
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -140,6 +348,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

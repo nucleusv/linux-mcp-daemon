@@ -6,7 +6,7 @@ set -f
 
 # Everything target-specific is an env var; the defaults are the local
 # k8s stand (configs/daemon.yaml). Point it at a VPS stand, e.g. on the host:
-#   DAEMON_URL=https://localhost:9092 MCP_CA_CERT=/etc/mcpd-docker/configs/tls/mcpd.crt \
+#   DAEMON_URL=https://127.0.0.1:19442 MCP_CA_CERT=/path/to/test-docker.crt \
 #   TOKEN=... PRIV_TOKEN=... UNPRIV_TOKEN=... LINUXCTL=$(which linuxctl) \
 #   SERVICE=ssh.service SVC_PATTERN='ssh*' CURL_URL=https://example.com \
 #   LOGINS_MAY_FAIL=no bash test_linuxctl.sh

@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # List
 
 **Tool Name**: `cpu/list`
@@ -15,7 +18,9 @@ It does not report sockets, cores or threads separately, and `topology_only` has
 | `output_format` | string | no | Use json for structured output (yaml, table and wide return the same JSON); default is text |
 | `topology_only` | boolean | no | Has no effect: accepted but ignored, the output is the same |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -55,6 +60,22 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+CPU Information (Total Processors: 4)
+Vendor ID: 0x61
+Model Name: 8
+CPU MHz/BogoMIPS: 48.00
+Cache Size: N/A
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -69,6 +90,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

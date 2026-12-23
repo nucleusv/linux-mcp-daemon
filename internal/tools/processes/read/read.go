@@ -27,7 +27,18 @@ func Read(argsJSON []byte) (string, error) {
 		return "", fmt.Errorf("invalid pid: %d", args.PID)
 	}
 
+	if args.Target == "env-names" || strings.HasPrefix(args.Target, "env/") {
+		return readEnvironmentView(args)
+	}
 	switch args.Target {
+	case "fd-usage":
+		root, err := os.OpenRoot(fmt.Sprintf("/proc/%d", args.PID))
+		if err != nil {
+			return "", fmt.Errorf("open process directory: %w", err)
+		}
+		defer root.Close()
+		return readDescriptorUsage(root, args.PID)
+
 	case "status":
 		content, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", args.PID))
 		if err != nil {

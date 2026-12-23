@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nucleusv/linux-mcp-daemon/internal/docker"
+	"github.com/nucleusv/linux-mcp-daemon/internal/textmatch"
 )
 
 // maxLogBytes caps one answer. A container that has logged a gigabyte must
@@ -17,14 +18,18 @@ const maxLogBytes = 1 << 20
 
 type Args struct {
 	docker.CommonArgs
-	Container    string `json:"container,omitempty"`
-	Lines        int    `json:"lines,omitempty"`
-	Since        string `json:"since,omitempty"`
-	Until        string `json:"until,omitempty"`
-	Timestamps   bool   `json:"timestamps,omitempty"`
-	Stdout       *bool  `json:"stdout,omitempty"`
-	Stderr       *bool  `json:"stderr,omitempty"`
-	OutputFormat string `json:"output_format,omitempty"`
+	Contains     *string `json:"contains,omitempty"`
+	Regex        *string `json:"regex,omitempty"`
+	IgnoreCase   bool    `json:"ignore_case,omitempty"`
+	MaxMatches   *int    `json:"max_matches,omitempty"`
+	Container    string  `json:"container,omitempty"`
+	Lines        int     `json:"lines,omitempty"`
+	Since        string  `json:"since,omitempty"`
+	Until        string  `json:"until,omitempty"`
+	Timestamps   bool    `json:"timestamps,omitempty"`
+	Stdout       *bool   `json:"stdout,omitempty"`
+	Stderr       *bool   `json:"stderr,omitempty"`
+	OutputFormat string  `json:"output_format,omitempty"`
 }
 
 func Logs(argsJSON []byte) (string, error) {
@@ -33,6 +38,26 @@ func Logs(argsJSON []byte) (string, error) {
 		return "", fmt.Errorf("invalid arguments: %v", err)
 	}
 
+	matches := 20
+	if args.MaxMatches != nil {
+		matches = *args.MaxMatches
+	}
+	search := args.Contains != nil || args.Regex != nil
+	if !search && (args.IgnoreCase || args.MaxMatches != nil) {
+		return "", fmt.Errorf("contains or regex is required for ignore_case or max_matches")
+	}
+	match, err := textmatch.Compile(args.Contains, args.Regex, args.IgnoreCase)
+	if err != nil {
+		return "", err
+	}
+	if search {
+		if args.Lines != 0 {
+			return "", fmt.Errorf("use max_matches with contains or regex instead of lines")
+		}
+		if matches < 1 || matches > 100 {
+			return "", fmt.Errorf("max_matches must be from 1 to 100")
+		}
+	}
 	c := args.Client(60 * time.Second)
 	id, name, err := docker.Authorize(c, args.Container, args.Containers)
 	if err != nil {
@@ -42,6 +67,9 @@ func Logs(argsJSON []byte) (string, error) {
 	tail := 100
 	if args.Lines > 0 {
 		tail = args.Lines
+	}
+	if search {
+		tail = maxSearchLines
 	}
 	since, err := engineTime(args.Since)
 	if err != nil {
@@ -64,6 +92,9 @@ func Logs(argsJSON []byte) (string, error) {
 		return "", err
 	}
 	defer body.Close()
+	if search {
+		return searchLogs(body, args, name, id, matches, match)
+	}
 
 	// Combined, not split: `docker logs` shows both streams interleaved in
 	// the order they were recorded, and splitting them loses the chronology.

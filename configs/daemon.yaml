@@ -33,3 +33,5 @@ logging:
 tools:
   disks/usage:
     timeout_seconds: 300
+  docker/exec:
+    timeout_seconds: 305

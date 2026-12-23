@@ -27,8 +27,9 @@ type PrivilegedConfig struct {
 }
 
 type ToolPrivilege struct {
-	Allowed bool     `yaml:"allowed"`
-	Paths   []string `yaml:"paths"`
+	Allowed     bool                `yaml:"allowed"`
+	Paths       []string            `yaml:"paths"`
+	Executables map[string]ExecRule `yaml:"executables,omitempty"`
 	// Containers restricts which containers a docker/* tool that names one
 	// may touch (name or ID globs). It is per-tool, like Paths, so a
 	// docker/exec grant and a docker/manage grant for the same user name
@@ -152,6 +153,19 @@ func ParseSudoConfig(data []byte, strict bool) (*SudoConfig, error) {
 	// Validation
 	for username, userSudo := range cfg.Users {
 		for toolName, privs := range userSudo.Privileged.Tools {
+			if privs.Executables != nil && toolName != HostExecTool {
+				return nil, fmt.Errorf("user %q, tool %q: executables applies only to system/execute", username, toolName)
+			}
+			for executable, rule := range privs.Executables {
+				if len(rule.Args) == 0 {
+					return nil, fmt.Errorf("user %q: system/execute executable %q needs an args list", username, executable)
+				}
+				for _, args := range rule.Args {
+					if args == nil || !HostExecSupported(executable, args, false) {
+						return nil, fmt.Errorf("user %q: unsupported system/execute invocation for %q", username, executable)
+					}
+				}
+			}
 			if privs.Sysctl != nil {
 				if privs.Sysctl.RemovedReadOnly != nil {
 					return nil, fmt.Errorf("user '%s', tool '%s': sysctl.read_only is no longer supported - for read-only access remove `allowed` (reading needs no root, and without root the OS refuses writes); to limit writes use sysctl.write_keys", username, toolName)
@@ -238,8 +252,8 @@ func (c *SudoConfig) NetworkPolicy(username, toolName string) *netpolicy.Policy 
 // everywhere" default; `paths: ["/"]` says so explicitly. `paths:` on any
 // other tool would restrict nothing, so the config loader rejects it.
 var PathTools = map[string]bool{
-	"files/list": true, "files/read": true, "files/create": true, "files/update": true,
-	"files/find": true, "files/filetype": true, "files/chmod": true, "files/chown": true,
+	"files/list": true, "files/compress": true, "files/decompress": true, "files/archive-create": true, "files/archive-extract": true, "files/archive-read": true, "files/read": true, "files/create": true, "files/update": true,
+	"files/deleted-open": true, "files/find": true, "files/filetype": true, "files/chmod": true, "files/chown": true,
 	"disks/free": true, "disks/usage": true,
 }
 

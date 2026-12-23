@@ -1,4 +1,7 @@
-# Usage
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Disk Usage
 
 **Tool Name**: `disks/usage`
 
@@ -30,7 +33,9 @@ Sizes are in **bytes** by default; `human_readable: true` prints them like `du -
 | `separate_dirs` | boolean | no | For directories do not include size of subdirectories (-S) |
 | `threshold` | integer | no | Bytes: a positive value hides entries smaller than this, a negative value hides larger ones (printed lines only) |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -102,6 +107,29 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Directory sizes (up to depth 1, largest first):
+79605760	/var/log
+64258048	/var/log/journal
+966656	/var/log/installer
+376832	/var/log/apt
+16384	/var/log/unattended-upgrades
+4096	/var/log/chrony
+4096	/var/log/dist-upgrade
+4096	/var/log/private
+4096	/var/log/sysstat
+---
+Total size of /var/log: 79605760
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -116,5 +144,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>

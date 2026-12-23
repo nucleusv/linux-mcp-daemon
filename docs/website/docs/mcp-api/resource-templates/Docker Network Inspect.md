@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Docker Network Inspect
 
 **URI Template**: `docker-network://{name}/inspect`
@@ -10,7 +13,17 @@ A read needs two grants in [mcp-sudo.yaml](../../configuration/mcp-sudo.md): the
 
 Only an inspect fills `Containers`. The network **listing** (`GET /networks`, what `docker/networks` calls) returns that map empty however many containers are attached, which is why the tool cross-references the container list to print its `Attached` line. Here the addresses come with their prefix length (`10.10.0.2/24`) and each endpoint's MAC, neither of which the listing has.
 
-## Example
+## Arguments
+
+Substitute the values below and pass the completed URI as the string argument `uri` to `resources/read`.
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | yes | Name or ID of the Docker network to inspect. |
+
+<span id="example" />
+
+## Usage
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
@@ -22,6 +35,59 @@ linuxctl resource docker-network://appnet/inspect
 ```
 
 Output (Docker-in-Docker test host, `web-1` and `db-1` attached):
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Name: appnet
+Id: 784013297bf883171e64f96e7a43b58df73682cf5b16ffdb95504e6019eb3bdd
+Created: '2026-09-27T10:39:54.320776261Z'
+Scope: local
+Driver: bridge
+EnableIPv4: true
+EnableIPv6: false
+IPAM:
+  Driver: default
+  Options: {}
+  Config:
+  - Subnet: 10.10.0.0/24
+    Gateway: 10.10.0.1
+Internal: false
+Attachable: false
+Ingress: false
+ConfigFrom:
+  Network: ''
+ConfigOnly: false
+Options: {}
+Labels:
+  app: demo
+  owner: fr013
+Containers:
+  80d3cf9c8b3c4f5ed7b5a9d52c9f97d9759f585d0e9214f54646725eda7c0363:
+    Name: db-1
+    EndpointID: 3dcfbfe6688fdaafc8e32dffb0587a51a3ff6d0a7ae46a19985abdf2ff631238
+    MacAddress: ea:b6:a8:d6:f2:a6
+    IPv4Address: 10.10.0.3/24
+    IPv6Address: ''
+  e36aeba4369a725068b13142ef53c541abdfbaf857cfdc4b8370210e095a2099:
+    Name: web-1
+    EndpointID: 5fe1fba9407d63987593f8f555baf418e6acd980dddc0679f381c1a2d45d296a
+    MacAddress: d2:f1:3d:54:42:8b
+    IPv4Address: 10.10.0.2/24
+    IPv6Address: ''
+Status:
+  IPAM:
+    Subnets:
+      10.10.0.0/24:
+        IPsInUse: 5
+        DynamicIPsAvailable: 251
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "Name": "appnet",
@@ -82,6 +148,9 @@ Output (Docker-in-Docker test host, `web-1` and `db-1` attached):
 }
 ```
 
+</TabItem>
+</Tabs>
+
 `Status.IPAM` is the address-pool accounting - `IPsInUse: 5` on a /24 with `DynamicIPsAvailable: 251` is the gateway plus the two containers plus the reserved network and broadcast addresses. It is the fastest way to answer "is this network running out of addresses", which no other tool here reports.
 
 `Containers` is keyed by full container ID, so joining it to a `docker/containers` listing is by `full_id`, not by name.
@@ -102,6 +171,59 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response (the `text` field holds the JSON above; shown here as it arrives on the wire):
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Name: appnet
+Id: 784013297bf883171e64f96e7a43b58df73682cf5b16ffdb95504e6019eb3bdd
+Created: '2026-09-27T10:39:54.320776261Z'
+Scope: local
+Driver: bridge
+EnableIPv4: true
+EnableIPv6: false
+IPAM:
+  Driver: default
+  Options: {}
+  Config:
+  - Subnet: 10.10.0.0/24
+    Gateway: 10.10.0.1
+Internal: false
+Attachable: false
+Ingress: false
+ConfigFrom:
+  Network: ''
+ConfigOnly: false
+Options: {}
+Labels:
+  app: demo
+  owner: fr013
+Containers:
+  80d3cf9c8b3c4f5ed7b5a9d52c9f97d9759f585d0e9214f54646725eda7c0363:
+    Name: db-1
+    EndpointID: 3dcfbfe6688fdaafc8e32dffb0587a51a3ff6d0a7ae46a19985abdf2ff631238
+    MacAddress: ea:b6:a8:d6:f2:a6
+    IPv4Address: 10.10.0.3/24
+    IPv6Address: ''
+  e36aeba4369a725068b13142ef53c541abdfbaf857cfdc4b8370210e095a2099:
+    Name: web-1
+    EndpointID: 5fe1fba9407d63987593f8f555baf418e6acd980dddc0679f381c1a2d45d296a
+    MacAddress: d2:f1:3d:54:42:8b
+    IPv4Address: 10.10.0.2/24
+    IPv6Address: ''
+Status:
+  IPAM:
+    Subnets:
+      10.10.0.0/24:
+        IPsInUse: 5
+        DynamicIPsAvailable: 251
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -117,6 +239,9 @@ Response (the `text` field holds the JSON above; shown here as it arrives on the
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

@@ -88,6 +88,8 @@ func runStdio(args []string) {
 	worker.Containerized = false
 
 	h := rpc.NewRPCHandler(&config.SudoConfig{}, timeout, tools, &requestGroup, rpcCache, &cacheMu, resourceCache)
+	h.LVMStatus = probeLVM
+	logLVMStatus()
 	logging.Info("serving MCP over stdio", "version", version.Version, "transport", "stdio", "user", username)
 	serveStdio(h, username, os.Stdin, os.Stdout)
 }

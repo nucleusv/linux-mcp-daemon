@@ -6,6 +6,43 @@ import (
 	"testing"
 )
 
+func TestFileCompressionVerbs(t *testing.T) {
+	reg := Registry{Tools: []ToolDef{{
+		Name: fileCompressionTool, ToolsGroup: "files", LinuxctlVerb: "compressed",
+		InputSchema: map[string]interface{}{
+			"properties": map[string]interface{}{"operation": nil, "destination": nil},
+		},
+	}}}
+	for _, tc := range []struct{ verb, operation string }{{"compress", "gzip"}, {"decompress", "gunzip"}} {
+		t.Run(tc.verb, func(t *testing.T) {
+			source := []string{"/tmp/input"}
+			action, err := Resolve(reg, tc.verb, "files", source)
+			if err != nil || action.Tool.Name != fileCompressionTool ||
+				action.Args["operation"] != tc.operation || !reflect.DeepEqual(action.Positional, source) {
+				t.Fatalf("resolved to %+v, err %v", action, err)
+			}
+			if !contains(completeWords(reg, []string{""}), tc.verb) ||
+				!contains(completeWords(reg, []string{tc.verb, ""}), "files") {
+				t.Fatal("verb or group is missing from completion")
+			}
+			flags := completeWords(reg, []string{tc.verb, "files", "--"})
+			if !contains(flags, "--destination") || contains(flags, "--operation") {
+				t.Fatalf("unexpected flags %v", flags)
+			}
+		})
+	}
+	legacy, err := Resolve(reg, "create", "files", []string{"compressed", "/tmp/input"})
+	if err != nil || legacy.Tool.Name != fileCompressionTool || len(legacy.Args) != 0 ||
+		!reflect.DeepEqual(legacy.Positional, []string{"/tmp/input"}) {
+		t.Fatalf("legacy command resolved to %+v, err %v", legacy, err)
+	}
+	reg.Tools = append(reg.Tools, ToolDef{Name: fileDecompressionTool, ToolsGroup: "files", LinuxctlVerb: "decompress"})
+	action, err := Resolve(reg, "decompress", "files", []string{"/tmp/input"})
+	if err != nil || action.Tool.Name != fileDecompressionTool || len(action.Args) != 0 {
+		t.Fatalf("decompress resolved to %+v, err %v", action, err)
+	}
+}
+
 func TestCompleteMcpdAndReload(t *testing.T) {
 	granted := Registry{Tools: []ToolDef{{Name: "daemon/reload-config", ToolsGroup: "daemon", LinuxctlVerb: "reload"}}}
 	cases := []struct {

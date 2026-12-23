@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Trace-Path
 
 **Tool Name**: `network/trace-path`
@@ -17,7 +20,9 @@ Returns traceroute's raw text; there is no `output_format`. Use `network/ping` f
 | `host` | string | yes | Target hostname or IP address |
 | `max_hops` | integer | no | Maximum hops (default 30, capped at 255); keep it low, the 30 s worker limit kills slow traces |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -58,6 +63,23 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+traceroute to 1.1.1.1 (1.1.1.1), 5 hops max, 60 byte packets
+ 1  2.57.243.2 (2.57.243.2)  1.526 ms  1.472 ms  1.481 ms
+ 2  212.237.216.242 (212.237.216.242)  0.664 ms  0.634 ms  0.644 ms
+ 3  162.158.236.14 (162.158.236.14)  1.410 ms  1.423 ms  1.439 ms
+ 4  162.158.236.11 (162.158.236.11)  1.883 ms  1.902 ms 162.158.236.13 (162.158.236.13)  12.654 ms
+ 5  one.one.one.one (1.1.1.1)  1.130 ms  1.106 ms  1.085 ms
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -72,6 +94,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

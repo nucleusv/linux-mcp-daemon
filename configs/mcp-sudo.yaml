@@ -64,6 +64,10 @@ users:
           allowed: true
         network/ping:
           allowed: true
+        network/tcp-connect:
+          allowed: true
+        network/icmp-ping:
+          allowed: true
         network/trace-path:
           allowed: true
         memory/usage:
@@ -201,6 +205,38 @@ users:
           allowed: true
           paths:
             - /
+        files/deleted-open:  # inspect visible descriptors across a whole filesystem
+          allowed: true
+          paths:
+            - /
+        files/compress:
+          allowed: true
+          paths:
+            - /
+        files/decompress:
+          allowed: true
+          paths:
+            - /
+        files/archive-extract:
+          allowed: true
+          paths:
+            - /
+        files/archive-create:
+          allowed: true
+          paths:
+            - /
+        files/archive-read:
+          allowed: true
+          paths:
+            - /
+        disks/raid:
+          allowed: true
+        lvm/pvs:
+          allowed: true
+        lvm/vgs:
+          allowed: true
+        lvm/lvs:
+          allowed: true
         files/find:  # search directories other users can't read
           allowed: true
           paths:
@@ -231,14 +267,23 @@ users:
           allowed: true
         memory/usage:  # root adds little: readable by any user
           allowed: true
+        network/firewall:
+          allowed: true
+        system/execute:
+          allowed: true
+          executables:
+            /usr/bin/id:
+              args: [["--user"]]
+            /usr/sbin/nft:
+              args: [["-j", "list", "ruleset"]]
         network/arp:  # root adds little: readable by any user
           allowed: true
         network/connections:  # the owning process of every socket
           allowed: true
         network/curl:  # root doesn't change what it can reach - limit that with network:
           allowed: true
-          # Optional per-tool destination restrictions (network/curl and
-          # network/ping). Unlike `allowed` (root only), `network:` applies
+          # Optional per-tool destination restrictions. Unlike `allowed`
+          # (root only), `network:` applies
           # to every call of the tool. Absent = unrestricted. Example:
           # network:
           #   deny_private: true        # loopback, 10/8, 172.16/12, 192.168/16, 169.254/16, CGNAT, ULA, ...
@@ -247,6 +292,12 @@ users:
         network/nslookup:  # root adds little
           allowed: true
         network/ping:  # root doesn't change what it can reach - limit that with network:
+          allowed: true
+        network/certificate:  # falls back to network/curl, network/tcp-connect, network/ping
+          allowed: true
+        network/tcp-connect:  # uses network/ping policy when none is set here
+          allowed: true
+        network/icmp-ping:  # uses network/ping policy when none is set here
           allowed: true
         network/trace-path:  # traceroute as root
           allowed: true
@@ -296,7 +347,11 @@ users:
             - "*"
         system/os-release:  # containerized: the host's OS, not the image's
           allowed: true
+        system/activity:
+          allowed: true
         system/packages:  # containerized: the host's packages
+          allowed: true
+        users/sessions:
           allowed: true
         users/list:  # containerized: the host's users
           allowed: true
@@ -306,6 +361,18 @@ users:
         os://release:
           - "*"
         system://hostname:
+          - "*"
+        security://modules:
+          - "*"
+        security://audit/status:
+          - "*"
+        security://audit/rules:
+          - "*"
+        system://time-sync:
+          - "*"
+        system://reboot-required:
+          - "*"
+        system://pressure:
           - "*"
         system://timezone:
           - "*"

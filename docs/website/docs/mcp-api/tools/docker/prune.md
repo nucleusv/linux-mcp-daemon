@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Prune
 
 **Tool Name**: `docker/prune`
@@ -45,7 +48,9 @@ And because each call is its own decision, the same compounding risk now spans c
 
 :::
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -71,6 +76,22 @@ linuxctl prune docker volumes -o json
 ```
 
 Output - the anonymous volume goes, the named `fr012-named` and the in-use `app-data` stay:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+target: volumes
+deleted:
+- c5724212278f01cb0b2e4bb36ebc051c2af0c9ba29c652b49062c2b5fbf880cb
+count: 1
+space_reclaimed_bytes: 0
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "target": "volumes",
@@ -81,6 +102,9 @@ Output - the anonymous volume goes, the named `fr012-named` and the in-use `app-
   "space_reclaimed_bytes": 0
 }
 ```
+
+</TabItem>
+</Tabs>
 
 A target outside this user's `prune:` list refuses the call, before the socket is dialled:
 ```text
@@ -114,6 +138,21 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+containers: 1 removed, 4.0 KiB reclaimed
+  97a565be7b77
+
+Total reclaimed: 4.0 KiB
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
     "jsonrpc": "2.0",
@@ -128,6 +167,9 @@ Response:
     }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

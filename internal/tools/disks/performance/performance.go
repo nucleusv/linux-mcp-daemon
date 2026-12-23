@@ -12,8 +12,10 @@ import (
 )
 
 type PerformanceArgs struct {
-	Device       string `json:"device,omitempty"`
-	OutputFormat string `json:"output_format,omitempty"`
+	Count           *int   `json:"count"`
+	IntervalSeconds *int   `json:"interval_seconds"`
+	Device          string `json:"device,omitempty"`
+	OutputFormat    string `json:"output_format,omitempty"`
 }
 
 type DeviceStat struct {
@@ -41,9 +43,52 @@ func Performance(args []byte) (string, error) {
 		}
 	}
 
+	if params.Count != nil || params.IntervalSeconds != nil {
+		return sample(params)
+	}
+	stats, err := readStats(params.Device)
+	if err != nil {
+		return "", err
+	}
+	if params.Device != "" && len(stats) == 0 {
+		return "", fmt.Errorf("no such block device %q (see disks/list for device names)", params.Device)
+	}
+
+	if params.OutputFormat == "yaml" {
+		out, err := yaml.Marshal(stats)
+		if err != nil {
+			return "", err
+		}
+		return string(out), nil
+	} else if params.OutputFormat == "json" {
+		out, err := json.MarshalIndent(stats, "", "  ")
+		if err != nil {
+			return "", err
+		}
+		return string(out), nil
+	}
+
+	// Default table/text format
+	var sb strings.Builder
+	sb.WriteString(fmt.Sprintf("%-12s %-12s %-12s %-12s %-12s %-12s\n", "Device", "Reads", "Writes", "SectRead", "SectWrite", "I/O(ms)"))
+	sb.WriteString(strings.Repeat("-", 76) + "\n")
+	for _, s := range stats {
+		sb.WriteString(fmt.Sprintf("%-12s %-12d %-12d %-12d %-12d %-12d\n",
+			s.DeviceName,
+			s.ReadsCompleted,
+			s.WritesCompleted,
+			s.SectorsRead,
+			s.SectorsWritten,
+			s.TimeDoingIosMs,
+		))
+	}
+	return sb.String(), nil
+}
+
+func readStats(device string) ([]DeviceStat, error) {
 	file, err := os.Open("/proc/diskstats")
 	if err != nil {
-		return "", fmt.Errorf("failed to open /proc/diskstats: %v", err)
+		return nil, fmt.Errorf("failed to open /proc/diskstats: %v", err)
 	}
 	defer file.Close()
 
@@ -63,12 +108,12 @@ func Performance(args []byte) (string, error) {
 		devName := fields[2]
 
 		// Filter by device if requested
-		if params.Device != "" && devName != params.Device {
+		if device != "" && devName != device {
 			continue
 		}
 
 		// Loop devices/partitions (e.g., loop0, ram0) are often noisy, filter them out unless explicitly requested
-		if params.Device == "" && (strings.HasPrefix(devName, "loop") || strings.HasPrefix(devName, "ram")) {
+		if device == "" && (strings.HasPrefix(devName, "loop") || strings.HasPrefix(devName, "ram")) {
 			continue
 		}
 
@@ -106,39 +151,7 @@ func Performance(args []byte) (string, error) {
 	}
 
 	if err := scanner.Err(); err != nil {
-		return "", fmt.Errorf("error reading /proc/diskstats: %v", err)
+		return nil, fmt.Errorf("error reading /proc/diskstats: %v", err)
 	}
-	if params.Device != "" && len(stats) == 0 {
-		return "", fmt.Errorf("no such block device %q (see disks/list for device names)", params.Device)
-	}
-
-	if params.OutputFormat == "yaml" {
-		out, err := yaml.Marshal(stats)
-		if err != nil {
-			return "", err
-		}
-		return string(out), nil
-	} else if params.OutputFormat == "json" {
-		out, err := json.MarshalIndent(stats, "", "  ")
-		if err != nil {
-			return "", err
-		}
-		return string(out), nil
-	}
-
-	// Default table/text format
-	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("%-12s %-12s %-12s %-12s %-12s %-12s\n", "Device", "Reads", "Writes", "SectRead", "SectWrite", "I/O(ms)"))
-	sb.WriteString(strings.Repeat("-", 76) + "\n")
-	for _, s := range stats {
-		sb.WriteString(fmt.Sprintf("%-12s %-12d %-12d %-12d %-12d %-12d\n",
-			s.DeviceName,
-			s.ReadsCompleted,
-			s.WritesCompleted,
-			s.SectorsRead,
-			s.SectorsWritten,
-			s.TimeDoingIosMs,
-		))
-	}
-	return sb.String(), nil
+	return stats, nil
 }

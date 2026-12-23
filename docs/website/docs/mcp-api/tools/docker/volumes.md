@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Volumes
 
 **Tool Name**: `docker/volumes`
@@ -19,7 +22,9 @@ For one volume's details use the `docker-volume://<name>/inspect` resource, for 
 | `output_format` | string | no | Use json for structured output (yaml, table and wide return the same JSON); default is text |
 | `pattern` | string | no | Only volumes whose name matches this glob |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -45,6 +50,26 @@ linuxctl get docker volumes -o json
 ```
 
 Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- created: '2026-09-27T10:04:49Z'
+  driver: local
+  in_use_by:
+  - web-1
+  labels: null
+  mountpoint: /var/lib/docker/volumes/app-data/_data
+  name: app-data
+  options: null
+  scope: local
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 [
   {
@@ -61,6 +86,9 @@ Output:
   }
 ]
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 
@@ -82,6 +110,23 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+app-data
+  Driver: local | Scope: local
+  Mountpoint: /var/lib/docker/volumes/app-data/_data
+  In use by: web-1
+
+Hint: For one volume's options and labels, read docker-volume://<name>/inspect
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -96,5 +141,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>

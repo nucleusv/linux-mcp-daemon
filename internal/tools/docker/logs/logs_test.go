@@ -109,3 +109,38 @@ func TestLogsNeedsGrant(t *testing.T) {
 		t.Errorf("must refuse before dialing, saw %v", e.Requests())
 	}
 }
+
+func TestLogsSearchBeforeDefaultTail(t *testing.T) {
+	const stamp = "2026-09-27T10:00:00.000000000Z"
+	e, err := fakeengine.New(map[string]string{
+		"GET /containers/web-1/json": fakeengine.Inspect(fullID, "web-1"),
+		"GET /containers/" + fullID + "/logs": fakeengine.Frame(2, stamp+" WARN ") +
+			fakeengine.Frame(2, "upstream a.b\n") + strings.Repeat(fakeengine.Frame(1, "ready\n"), 150),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+
+	out, err := call(e, map[string]interface{}{"container": "web-1", "contains": "A.B", "ignore_case": true, "timestamps": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var result struct {
+		Matches []logMatch
+	}
+	if err := json.Unmarshal([]byte(out), &result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Matches) != 1 || result.Matches[0] != (logMatch{Stream: "stderr", Timestamp: stamp, Line: "WARN upstream a.b"}) {
+		t.Fatal(out)
+	}
+	q, _ := e.Called("GET", "/containers/"+fullID+"/logs")
+	if !strings.Contains(q, "tail=10000") {
+		t.Fatal(q)
+	}
+	out, err = call(e, map[string]interface{}{"container": "web-1", "regex": `^WARN upstream a\.b$`, "timestamps": true})
+	if err != nil || !strings.Contains(out, "WARN upstream a.b") {
+		t.Fatalf("regex search: %s, %v", out, err)
+	}
+}

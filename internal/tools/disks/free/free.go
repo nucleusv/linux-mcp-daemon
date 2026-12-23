@@ -44,6 +44,10 @@ func renderFree(args GetFreeArgs, stat syscall.Statfs_t) (string, error) {
 		if totalInodes > 0 {
 			usePercent = float64(usedInodes) / float64(totalInodes) * 100
 		}
+		if args.OutputFormat == "json" || args.OutputFormat == "yaml" || args.OutputFormat == "table" || args.OutputFormat == "wide" {
+			b, err := json.Marshal(map[string]any{"path": args.Path, "total_inodes": totalInodes, "used_inodes": usedInodes, "free_inodes": freeInodes, "use_percent": usePercent})
+			return string(b), err
+		}
 		result := fmt.Sprintf("Filesystem inodes on %s\n", args.Path)
 		result += fmt.Sprintf("Total Inodes: %d\n", totalInodes)
 		result += fmt.Sprintf("Used Inodes:  %d (%.1f%%)\n", usedInodes, usePercent)

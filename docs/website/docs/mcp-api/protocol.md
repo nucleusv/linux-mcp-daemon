@@ -3,103 +3,330 @@ sidebar_label: 'Protocol Methods'
 sidebar_position: 1.5
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Protocol Methods
 
-Call `initialize` to learn the server's protocol version and capabilities. Then use the discovery methods to list tools and resource addresses. See the [MCP API overview](./overview#calling-the-api-directly-with-curl) for complete curl commands for Streamable HTTP and legacy SSE.
+Start with `initialize` to learn the server's protocol version and capabilities. Then use `tools/list`, `resources/list`, or `resources/templates/list` to find the tool names, arguments, and resource URIs.
+
+The responses below were captured on Ubuntu 24.04 over legacy SSE. For connection steps for SSE or Streamable HTTP, see [MCP API Overview](./overview).
 
 ## `initialize`
 
-Send `initialize` when opening a connection. The response gives you the protocol version to use, the server name and version, and the server's capabilities.
+The first call of a session: the protocol version and what the server implements.
+
+```bash
+# POST to the endpoint the SSE stream gave you (see the Overview), then read the reply on the stream
+curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from the SSE stream>" \
+  -H "Authorization: Bearer $MCP_TOKEN" -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "id": "1", "method": "initialize", "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "curl", "version": "1"}}}'
+```
+
+Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+jsonrpc: '2.0'
+id: '1'
+result:
+  capabilities:
+    resources: {}
+    tools: {}
+  protocolVersion: '2024-11-05'
+  serverInfo:
+    name: linux-mcp-daemon
+    version: 0.5.0
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
 
 ```json
 {
   "jsonrpc": "2.0",
-  "id": 1,
-  "method": "initialize",
-  "params": {
-    "protocolVersion": "2025-06-18",
-    "capabilities": {},
-    "clientInfo": { "name": "example-client", "version": "1.0" }
+  "id": "1",
+  "result": {
+    "capabilities": {
+      "resources": {},
+      "tools": {}
+    },
+    "protocolVersion": "2024-11-05",
+    "serverInfo": {
+      "name": "linux-mcp-daemon",
+      "version": "0.5.0"
+    }
   }
 }
 ```
 
-mcpd declares `tools` and `resources`. Resource subscriptions, prompts, logging and completion are outside those capabilities. To print the initialization response from your server, run `linuxctl get mcp-api info`. See the [MCP meta-group](../linuxctl/mcp-meta-group) for the discovery commands.
+</TabItem>
+</Tabs>
+
+mcpd implements `tools` and `resources` (without subscriptions); `prompts`, `logging` and `completion` aren't declared - see [the `mcp-api` meta-group](../linuxctl/mcp-meta-group) for the details.
 
 ## `tools/list`
 
-Send `{"jsonrpc":"2.0","id":2,"method":"tools/list"}` to get `result.tools`. Each entry gives you the name to send to `tools/call`, the argument schema and hints about what the call does.
+This method returns the tool names and input schemas. The description can also show which calls your account is allowed to run as root. Here is one entry.
 
-This abbreviated `disks/free` entry shows the structure of a tool definition.
+```bash
+# POST to the endpoint the SSE stream gave you (see the Overview), then read the reply on the stream
+curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from the SSE stream>" \
+  -H "Authorization: Bearer $MCP_TOKEN" -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/list"}'
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+annotations:
+  destructiveHint: false
+  idempotentHint: true
+  openWorldHint: false
+  readOnlyHint: true
+  title: Filesystem free space
+description: 'Reports space on the ONE filesystem holding `path` (statfs, like `df` for a single path):
+  total, used and free bytes and use percent (`human_readable` for GiB). Read-only; `path` must be absolute.
+  It does not name the device or mount point: use `disks/mounts` for that, `disks/list` for block devices,
+  `disks/usage` to see which folders use the space. There is no all-filesystems mode; call it once per
+  mount point. `free_bytes` is available to non-root users. `used_bytes` excludes all free blocks, including
+  reserved ones. `use_percent` is 100 × used / (used + available), with fractional precision. With `inodes:
+  true`, the tool reports inode counts as text or JSON. `human_readable` applies only to byte counts.
+  Text output is three lines; `output_format: json` returns an object (path, total_bytes, used_bytes,
+  free_bytes, use_percent, plus total_human, used_human, free_human with `human_readable`). `privileged:
+  true` (a grant, and a `paths:` entry for root) only for paths you cannot stat.'
+inputSchema:
+  properties:
+    human_readable:
+      description: Sizes like 53.2 GiB (df -h); default is bytes
+      type: boolean
+    inodes:
+      description: Report inode counts instead of block usage (-i); the reply is always plain text and
+        ignores output_format and human_readable
+      type: boolean
+    output_format:
+      description: Use json for structured output (yaml, table and wide return the same JSON); default
+        is text
+      type: string
+    path:
+      description: Absolute path to check
+      type: string
+    privileged:
+      description: Run as root. Needs a grant for this tool in mcp-sudo.yaml and a `paths:` entry covering
+        the path, otherwise refused
+      type: boolean
+  required:
+  - path
+  type: object
+linuxctl_verb: free
+name: disks/free
+tools_group: disks
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Filesystem free space"
+  },
+  "description": "Reports space on the ONE filesystem holding `path` (statfs, like `df` for a single path): total, used and free bytes and use percent (`human_readable` for GiB). Read-only; `path` must be absolute. It does not name the device or mount point: use `disks/mounts` for that, `disks/list` for block devices, `disks/usage` to see which folders use the space. There is no all-filesystems mode; call it once per mount point. `free_bytes` is available to non-root users. `used_bytes` excludes all free blocks, including reserved ones. `use_percent` is 100 × used / (used + available), with fractional precision. With `inodes: true`, the tool reports inode counts as text or JSON. `human_readable` applies only to byte counts. Text output is three lines; `output_format: json` returns an object (path, total_bytes, used_bytes, free_bytes, use_percent, plus total_human, used_human, free_human with `human_readable`). `privileged: true` (a grant, and a `paths:` entry for root) only for paths you cannot stat.",
+  "inputSchema": {
+    "properties": {
+      "human_readable": {
+        "description": "Sizes like 53.2 GiB (df -h); default is bytes",
+        "type": "boolean"
+      },
+      "inodes": {
+        "description": "Report inode counts instead of block usage (-i); the reply is always plain text and ignores output_format and human_readable",
+        "type": "boolean"
+      },
+      "output_format": {
+        "description": "Use json for structured output (yaml, table and wide return the same JSON); default is text",
+        "type": "string"
+      },
+      "path": {
+        "description": "Absolute path to check",
+        "type": "string"
+      },
+      "privileged": {
+        "description": "Run as root. Needs a grant for this tool in mcp-sudo.yaml and a `paths:` entry covering the path, otherwise refused",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "type": "object"
+  },
+  "linuxctl_verb": "free",
+  "name": "disks/free",
+  "tools_group": "disks"
+}
+```
+
+</TabItem>
+</Tabs>
+
+| Field | Meaning |
+|---|---|
+| `name` | What `tools/call` takes: `<group>/<command>` |
+| `description` | What the tool does, which tool to use instead for related questions, and - for a few tools, when the user holds a root grant - a note saying so |
+| `annotations` | MCP hints for clients: `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` - what needs a confirmation |
+| `inputSchema` | JSON Schema of the arguments; `required` lists the mandatory ones |
+| `tools_group`, `linuxctl_verb` | mcpd's own additions, for `linuxctl`'s `<verb> <group>` grammar; MCP clients ignore them |
+
+To list all tools exposed by your daemon, run `linuxctl get mcp-api tools`. See the [tool reference](./overview#tools-by-group) for arguments and examples.
+
+### What differs between users
+
+Every user sees the tool catalog. MCPd checks permissions when a tool is called. For some tools, the description also tells the caller when their account has a root grant. See [mcp-sudo.yaml](../configuration/mcp-sudo).
+
+The following `disks/free` excerpts show the difference for users without and with a root grant.
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+name: disks/free
+description: '... : true` (a grant, and a `paths:` entry for root) only for paths you cannot stat.'
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
 
 ```json
 {
   "name": "disks/free",
-  "description": "Report space on the filesystem that contains the absolute path.",
-  "inputSchema": {
-    "type": "object",
-    "required": ["path"],
-    "properties": {
-      "path": { "type": "string" },
-      "human_readable": { "type": "boolean" },
-      "inodes": { "type": "boolean" },
-      "output_format": { "type": "string" },
-      "privileged": { "type": "boolean" }
-    }
-  },
-  "annotations": {
-    "title": "Filesystem free space",
-    "readOnlyHint": true,
-    "destructiveHint": false,
-    "idempotentHint": true,
-    "openWorldHint": false
-  },
-  "tools_group": "disks",
-  "linuxctl_verb": "free"
+  "description": "... : true` (a grant, and a `paths:` entry for root) only for paths you cannot stat."
 }
 ```
 
-| Field | Meaning |
-|---|---|
-| `name` | The tool name to pass to `tools/call`. |
-| `description` | What the tool does and when to use it. |
-| `inputSchema` | The JSON Schema for the `arguments` object. |
-| `annotations` | Client hints about the call, such as whether it reads data or may change state. |
-| `tools_group`, `linuxctl_verb` | mcpd extensions used by `linuxctl` to organize commands. |
+</TabItem>
+</Tabs>
 
-All authenticated users see the same tool names. For some tools, a description can include a note about the current user's root grant. The daemon checks grants and any path or other restrictions when the user calls the tool. See [Sudo Privileges](../configuration/mcp-sudo).
+<Tabs>
+<TabItem value="text" label="Text" default>
 
-Run `linuxctl get mcp-api tools` to see your server's list. The [Tools reference](./overview#tools-by-group) covers all 63 tools in this version.
+Readable rendering of the response shown in JSON.
+
+```text
+name: disks/free
+description: '... ry for root) only for paths you cannot stat. (Authorized for ''privileged: true'')'
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
+{
+  "name": "disks/free",
+  "description": "... ry for root) only for paths you cannot stat. (Authorized for 'privileged: true')"
+}
+```
+
+</TabItem>
+</Tabs>
+
+So an agent learns from `tools/list` alone where `privileged: true` would be honored - and cannot use the list to find out what other users were granted.
 
 ## `resources/list`
 
-Send `{"jsonrpc":"2.0","id":3,"method":"resources/list"}` to get `result.resources`. Take an entry's `uri` and pass it to `resources/read`.
+Read a fixed resource by passing its `uri` to `resources/read`. Here is one entry.
+
+```bash
+# POST to the endpoint the SSE stream gave you (see the Overview), then read the reply on the stream
+curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from the SSE stream>" \
+  -H "Authorization: Bearer $MCP_TOKEN" -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "id": "1", "method": "resources/list"}'
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+description: 'Native system uname information (kernel version, node name). Hint: For CPU hardware architecture
+  use cpu/list tool.'
+group: system
+linuxctl_verb: uname
+mimeType: text/plain
+name: OS Uname
+uri: os://uname
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
 
 ```json
 {
-  "name": "OS Uname",
-  "uri": "os://uname",
-  "description": "Returns the daemon's system name, node name, kernel release and build version, and machine architecture as text. Use os://release for the Linux distribution version.",
-  "mimeType": "text/plain",
+  "description": "Native system uname information (kernel version, node name). Hint: For CPU hardware architecture use cpu/list tool.",
   "group": "system",
-  "linuxctl_verb": "uname"
+  "linuxctl_verb": "uname",
+  "mimeType": "text/plain",
+  "name": "OS Uname",
+  "uri": "os://uname"
 }
 ```
 
-Run `linuxctl get mcp-api resources` to list fixed resources and resource templates on your server. See [Resources by group](./overview#resources-by-group) for the 17 fixed URIs in this version.
+</TabItem>
+</Tabs>
+
+To list resources and resource templates exposed by your daemon, run `linuxctl get mcp-api resources`. See [Resources, by group](./overview#resources-by-group) for fixed addresses.
 
 ## `resources/templates/list`
 
-Send `{"jsonrpc":"2.0","id":4,"method":"resources/templates/list"}` to get `result.resourceTemplates`. Fill in the placeholders in a `uriTemplate` to get a concrete URI for `resources/read`.
+A resource template contains a parameter such as `{pid}` or `{name}`. Fill in the parameter before you call `resources/read`. Here is one entry.
+
+```bash
+# POST to the endpoint the SSE stream gave you (see the Overview), then read the reply on the stream
+curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from the SSE stream>" \
+  -H "Authorization: Bearer $MCP_TOKEN" -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "id": "1", "method": "resources/templates/list"}'
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+description: Reads any file on the system. Append /stat for file metadata, /content for contents, or /type
+  for file type.
+group: files
+mimeType: text/plain
+name: File Reader
+uriTemplate: file:///{path}
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
 
 ```json
 {
-  "name": "File Reader",
-  "uriTemplate": "file:///{path}",
-  "description": "Reads a file by absolute path. The default and /content return up to 10 KiB of content. Use /stat for JSON metadata or /type for MIME type. The caller's file permissions apply unless an elevated resource grant covers the path.",
+  "description": "Reads any file on the system. Append /stat for file metadata, /content for contents, or /type for file type.",
+  "group": "files",
   "mimeType": "text/plain",
-  "group": "files"
+  "name": "File Reader",
+  "uriTemplate": "file:///{path}"
 }
 ```
 
-For example, the URI `file:///etc/os-release` reads the contents of `/etc/os-release`. See [Resource templates by group](./overview#resource-templates-by-group) for all 14 patterns in this version.
+</TabItem>
+</Tabs>
+
+The [resource template reference](./overview#resource-templates-by-group) lists the supported URI patterns. The live `resources/templates/list` response includes templates added in the server version you are running.

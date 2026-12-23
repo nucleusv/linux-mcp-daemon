@@ -10,7 +10,7 @@
 [![Release](https://img.shields.io/github/v/release/nucleusv/linux-mcp-daemon)](https://github.com/nucleusv/linux-mcp-daemon/releases)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Linux MCP daemon MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/nucleusv/linux-mcp-daemon/badges/score.svg)](https://glama.ai/mcp/servers/nucleusv/linux-mcp-daemon)
-[![Linux MCP daemon (mcpd) on mcprush](https://mcprush.com/badge/linux-mcp-daemon-mcpd/score.svg)](https://mcprush.com/to/linux-mcp-daemon-mcpd?ref=badge)
+![Linux MCP daemon (mcpd) on Mcprush](https://mcprush.com/badge/linux-mcp-daemon-mcpd/score.svg)
 
 `mcpd` lets an AI agent look after a Linux server without handing it a shell. It is an MCP server, written in Go, that offers the agent a set of clearly defined tools and lets the server's administrator decide what each agent is allowed to do.
 
@@ -30,7 +30,7 @@ The whole thing is a single program. It runs directly on a host, in Docker or in
 
 ## What it covers
 
-There are 48 tools, plus "resources" that can be read by address, such as `os://uname`. The full list is in the [MCP API docs](https://nucleusv.github.io/linux-mcp-daemon/mcp-api/overview).
+The MCP API provides tools and addressable resources such as `os://uname`. See the [MCP API reference](https://nucleusv.github.io/linux-mcp-daemon/mcp-api/overview/) for the full catalog.
 
 | Group | Tools | What for |
 |---|---|---|
@@ -65,12 +65,14 @@ curl -fsSL https://raw.githubusercontent.com/nucleusv/linux-mcp-daemon/main/scri
 
 Installation requires an amd64 or arm64 machine with `sudo` and `curl`. (Bare `ubuntu` and `debian` containers have neither: as root, run `apt update && apt install -y curl ca-certificates`, then pipe the script to plain `bash`.)
 
-The installer downloads the latest release and **checks its sha256 checksum**. It installs `mcpd` and `linuxctl` in `/usr/local/bin`, writes fresh config files to `/etc/mcpd/configs`, creates a first user called `mcp` and starts the service. It **shows that user's token only once**, so it should be saved straight away. A first test looks like this:
+The installer verifies the release archive's SHA-256 checksum. On a fresh Linux installation, it puts `mcpd` and `linuxctl` in `/usr/local/bin`, writes configuration to `/etc/mcpd/configs`, creates the `mcp` account, and starts the service. Save the token when the installer displays it. Replace the fingerprint placeholder with the full value printed by the installer, including the `sha256:` prefix. Enter the token at the prompt below.
 
 ```bash
 export MCP_SERVER=https://127.0.0.1:9091
-export MCP_TLS_FINGERPRINT=<printed by the installer>
-export MCP_TOKEN=<token printed by the installer>
+export MCP_TLS_FINGERPRINT='REPLACE_WITH_INSTALLER_FINGERPRINT'
+read -rsp 'MCP token: ' MCP_TOKEN
+printf '\n'
+export MCP_TOKEN
 linuxctl get system os-release
 linuxctl get processes top
 ```
@@ -235,4 +237,4 @@ Pushing a SemVer tag (`git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`) r
 [Apache License 2.0](LICENSE) - see also [NOTICE](NOTICE).
 
 [![Linux MCP daemon MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/nucleusv/linux-mcp-daemon/badges/card.svg)](https://glama.ai/mcp/servers/nucleusv/linux-mcp-daemon)
-[![Linux MCP daemon (mcpd) MCP server](https://mcprush.com/badge/linux-mcp-daemon-mcpd/card.svg)](https://mcprush.com/to/linux-mcp-daemon-mcpd?ref=badge)
+![Linux MCP daemon (mcpd) MCP server on Mcprush](https://mcprush.com/badge/linux-mcp-daemon-mcpd/card.svg)

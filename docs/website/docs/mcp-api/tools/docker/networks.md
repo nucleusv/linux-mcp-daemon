@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Networks
 
 **Tool Name**: `docker/networks`
@@ -20,7 +23,9 @@ Only the flags that are set are printed - `internal`, `attachable`, `ingress`, `
 | `output_format` | string | no | Use json for structured output (yaml, table and wide return the same JSON); default is text |
 | `pattern` | string | no | Only networks whose name matches this glob (e.g. 'app-*') |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -77,6 +82,39 @@ linuxctl get docker networks --pattern appnet -o json
 ```
 
 Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- attachable: false
+  containers:
+  - db-1 (10.10.0.3)
+  - web-1 (10.10.0.2)
+  created: '2026-09-27T10:39:54.320776261Z'
+  driver: bridge
+  full_id: 784013297bf883171e64f96e7a43b58df73682cf5b16ffdb95504e6019eb3bdd
+  gateways:
+  - 10.10.0.1
+  id: 784013297bf8
+  ingress: false
+  internal: false
+  ipam_driver: default
+  ipv6: false
+  labels:
+    app: demo
+    owner: fr013
+  name: appnet
+  options: {}
+  scope: local
+  subnets:
+  - 10.10.0.0/24
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 [
   {
@@ -110,6 +148,9 @@ Output:
 ]
 ```
 
+</TabItem>
+</Tabs>
+
 </details>
 
 <details>
@@ -130,6 +171,23 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+appnet (784013297bf8)
+  Driver: bridge | Scope: local
+  Subnet: 10.10.0.0/24 | Gateway: 10.10.0.1
+  Attached: db-1 (10.10.0.3), web-1 (10.10.0.2)
+
+Hint: For one network's IPAM, options and per-container addresses, read docker-network://<name>/inspect
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
     "jsonrpc": "2.0",
@@ -144,6 +202,9 @@ Response:
     }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

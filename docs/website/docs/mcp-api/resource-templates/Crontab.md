@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Crontab
 
 **URI Template**: `crontab://{user}/{view}`
@@ -6,7 +9,18 @@ Read a user’s crontab or check its metadata. Use `crontab://<user>/text` for t
 
 The same rules govern this resource and `cron/manage`. The caller can read their own crontab under their Linux account. For another account, grant `view: true` for that account in the [`cron/manage` grant](../../configuration/mcp-sudo). Treat read access as sensitive because job commands can contain credentials.
 
-## Example
+## Arguments
+
+Substitute the values below and pass the completed URI as the string argument `uri` to `resources/read`.
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `user` | string | yes | Linux account whose crontab to read. Other accounts require a matching `cron/manage` view grant. |
+| `view` | string | yes | `text` for the crontab contents or `info` for metadata. |
+
+<span id="example" />
+
+## Usage
 
 <details>
 <summary><b>linuxctl</b></summary>
@@ -16,6 +30,23 @@ linuxctl resource crontab://fr-test/info
 ```
 
 Output (Ubuntu 24.04 VPS):
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+user: fr-test
+exists: true
+lines: 4
+jobs: 2
+bytes: 119
+sha256: 9703f4a065f38cb417e1cf8040dc24eb25332c0f919155869e2f2fc894e6bb77
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "user": "fr-test",
@@ -26,6 +57,9 @@ Output (Ubuntu 24.04 VPS):
   "sha256": "9703f4a065f38cb417e1cf8040dc24eb25332c0f919155869e2f2fc894e6bb77"
 }
 ```
+
+</TabItem>
+</Tabs>
 
 ```bash
 linuxctl resource crontab://fr-test/text

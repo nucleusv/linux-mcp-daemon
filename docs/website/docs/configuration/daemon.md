@@ -2,6 +2,9 @@
 sidebar_position: 1
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Master Daemon Configuration
 
 Use `daemon.yaml` to set the ports, certificates, request limits, worker timeouts, and logging. A standard systemd or container installation keeps the file in `/etc/mcpd/configs`.
@@ -90,9 +93,33 @@ mcpd logs to stderr (the systemd journal, `docker logs`, `kubectl logs`) with Go
 
 `format: json` writes one JSON object per line with every field keyed (`time`, `level`, `msg`, ...) - use it when journald, Loki or ELK should pick the fields apart:
 
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+time: '2026-09-24T10:41:26.138Z'
+level: INFO
+msg: tool call
+user: testuser
+session: 6471f456fbb2aa86-1
+tool: system/os-release
+privileged: false
+duration_ms: 4
+ok: true
+args: '{}'
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {"time":"2026-09-24T10:41:26.138Z","level":"INFO","msg":"tool call","user":"testuser","session":"6471f456fbb2aa86-1","tool":"system/os-release","privileged":false,"duration_ms":4,"ok":true,"args":"{}"}
 ```
+
+</TabItem>
+</Tabs>
 
 | Level | What it adds |
 |---|---|
@@ -101,9 +128,9 @@ mcpd logs to stderr (the systemd journal, `docker logs`, `kubectl logs`) with Go
 | `info` (default) | startup, one line per tool call (`user`, `session`, `tool`, `privileged`, `duration_ms`, `ok`, redacted `args`, `error`), config reloads, UID pins |
 | `debug` | RPC details such as method, ID and response size, and SSE sessions opening and closing |
 
-Audit lines record operations such as changes to files, services, or configuration. They are written at every log level. With `access_log: true`, mcpd also logs a line for each incoming HTTP request.
+Audit lines record operations such as changes to files, services, or configuration. They are written at every log level. With `access_log: true`, mcpd also logs a line for each HTTP request.
 
-Network tool calls, including `network/curl` requests that change data on a remote service, use the standard mcpd tool log. mcpd writes these logs independently of [Linux Audit](<../mcp-api/resources/Linux Audit Status.md>).
+Network tool calls use the standard mcpd tool log. This includes `network/curl` calls that change data on a remote service, such as POST or DELETE. These logs work without Linux Audit.
 
 mcpd redacts recognized sensitive fields in logged arguments and leaves out tool response bodies. Protect access to the logs and keep tokens out of request URLs. You can reload changes to the logging level, format, and access log setting.
 

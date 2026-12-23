@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # List
 
 **Tool Name**: `processes/list`
@@ -26,7 +29,9 @@ Text output is a table like `ps` (`PID PPID USER STAT RSS COMMAND`); RSS is in *
 | `sort_by` | string | no | pid (default), mem (RSS, largest first) or cpu (samples for 0.5 s) |
 | `user` | string | no | Exact username |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -76,6 +81,24 @@ linuxctl get processes --sort_by mem --limit 1 -o json
 ```
 
 Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- pid: 1005
+  user: root
+  comm: dockerd
+  state: S
+  ppid: 1
+  rss_bytes: 172650496
+  cmdline: /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 [
   {
@@ -89,6 +112,9 @@ Output:
   }
 ]
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 
@@ -110,6 +136,23 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+PID   PPID  USER  STAT  RSS        COMMAND
+1005  1     root  S     172650496  /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+917   1     root  S     62439424   /usr/bin/containerd
+386   1     root  S     27918336   /sbin/multipathd -d -s
+724   1     root  S     21233664   /usr/bin/python3 /usr/bin/networkd-dispatcher --run-startup-triggers
+741   1     root  S     19267584   /usr/sbin/NetworkManager --no-daemon
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -124,5 +167,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>

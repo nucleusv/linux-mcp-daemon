@@ -8,8 +8,11 @@ import (
 
 	"github.com/nucleusv/linux-mcp-daemon/internal/config"
 	"github.com/nucleusv/linux-mcp-daemon/internal/logging"
+	"github.com/nucleusv/linux-mcp-daemon/internal/textmatch"
 	sudorules "github.com/nucleusv/linux-mcp-daemon/internal/tools/auth/sudo-rules"
 	systemcontrol "github.com/nucleusv/linux-mcp-daemon/internal/tools/kernel/system-control"
+	hostexec "github.com/nucleusv/linux-mcp-daemon/internal/tools/system/execute"
+
 	"github.com/nucleusv/linux-mcp-daemon/internal/worker"
 )
 
@@ -18,48 +21,59 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 	// between the authorization check and the call it authorizes.
 	sudoCfg := h.Sudo()
 	// Dynamically generate the tools list based on sudo rules.
-	listDesc := "Lists the entries of ONE directory like `ls -l` (dotfiles, `.` and `..` are hidden unless `all: true`): type and permissions, link count, owner, group, size, modification time and symlink targets (symlinks are shown, never followed). Read-only, not recursive, no entry cap; `path` must be absolute. For a recursive or filtered search use `files/find`, for a directory's total size `disks/usage`, for a file's MIME type `files/filetype`. On permission denied retry with `privileged: true` if granted (root calls also need a `paths:` entry covering the path). Text output is `ls -l` lines (`Directory is empty.` when empty; `long: false` gives names only, directories suffixed `/`). `output_format: json` returns an array of objects (name, type, mode, mode_octal, links, owner, group, uid, gid, size, modified, is_dir, target), `[]` when empty."
+	listDesc := "List the immediate entries in the absolute directory `path`. Like `ls -l`, it shows permissions, link counts, owners, sizes, modification times and symlink targets. Entry symlinks are listed without following them. Set `all` to true to include dotfiles, `.` and `..`. Set `long` to false to list only names in text output. JSON returns an array of entries, or `[]` for an empty listing. Results are uncapped. For recursive search use `files/find`. Root access requires a tool grant and a `paths` entry covering the directory."
 	if sudoCfg.CanRunAsRoot(session.User, "files/list") {
-		listDesc += " (Hint: You are authorized to run this tool as root. Use 'privileged: true' if you receive permission denied errors on sensitive paths)."
+		listDesc += " Your account has a root grant for this tool. Set `privileged` to true to use it."
 	}
 
-	dfDesc := "Reports space on the ONE filesystem holding `path` (statfs, like `df` for a single path): total, used and free bytes and use percent (`human_readable` for GiB). Read-only; `path` must be absolute. It does not name the device or mount point: use `disks/mounts` for that, `disks/list` for block devices, `disks/usage` to see which folders use the space. There is no all-filesystems mode; call it once per mount point. `free_bytes` is available to non-root users. `used_bytes` excludes all free blocks, including reserved ones. `use_percent` is 100 × used / (used + available), with fractional precision. `inodes: true` returns inode counts as plain text and ignores `output_format` and `human_readable`. Text output is three lines; `output_format: json` returns an object (path, total_bytes, used_bytes, free_bytes, use_percent, plus total_human, used_human, free_human with `human_readable`). `privileged: true` (a grant, and a `paths:` entry for root) only for paths you cannot stat."
+	dfDesc := "Report space on the filesystem that contains the absolute `path`, like `df` for one path. The result includes total bytes, used bytes, bytes available to non-root users and percent used. Used bytes exclude all free blocks, including reserved blocks. The percentage uses used bytes divided by used plus available bytes. Set `inodes` to true to see inode counts. Set `output_format` to `json` for a structured result. Use `disks/mounts` to find mount points or `disks/usage` to measure a directory tree. Root access requires a tool grant and a `paths` entry covering the path."
 	if sudoCfg.CanRunAsRoot(session.User, "disks/free") {
-		dfDesc += " (Authorized for 'privileged: true')"
+		dfDesc += " Your account has a root grant for this tool. Set `privileged` to true to use it."
 	}
 
-	duDesc := "Measures how much disk space a directory tree uses (native walk, like `du`). Read-only. For the free space of a whole filesystem use `disks/free`; to find individual big files use `files/find` with `size`. By default the reply is one grand total; `max_depth: N` also lists directories up to N levels deep, largest first; `all: true` adds a per-file list (text output only). Sizes are allocated blocks unless `apparent_size: true`; hard links count once, symlinks are never followed. `exclude` patterns containing `/` match the full path (`/proc`, `/var/lib/*`), others the base name. Unreadable directories are skipped silently, so an unprivileged total can under-count: use `privileged: true` (a grant with a `paths:` entry). Results are cached for 60 s per user and arguments. The shipped config allows 300 s, otherwise the default is 30 s. Text ends with `Total size of PATH: N`; `output_format: json` returns an object (path, total_size, human_size with `human_readable`, directory_sizes as a path-to-bytes map only when `max_depth` > 0)."
+	duDesc := "Measure the disk space used by the directory tree at the absolute `path`, like `du`. The default output is one total. Set `max_depth` to include directory totals or set `all` to true for a per-file list in text output. Counts allocated blocks by default. Set `apparent_size` to true for logical file sizes. Each hard-linked file counts once, and the walk avoids symlink targets. Patterns in `exclude` match full paths when they contain `/` and base names otherwise. Unreadable directories are skipped and can reduce the total. Root access requires a tool grant and a `paths` entry covering the path. Identical requests from the same user are cached for 60 seconds. JSON includes `total_size` and, with `max_depth` above 0, `directory_sizes` in bytes. Use `disks/free` for filesystem capacity."
 	if sudoCfg.CanRunAsRoot(session.User, "disks/usage") {
-		duDesc += " (Authorized for 'privileged: true' to traverse protected subdirectories)"
+		duDesc += " Your account has a root grant for this tool. Set `privileged` to true to use it."
 	}
 
-	filetypeDesc := "Returns a file's MIME type, like `file -b --mime-type`, detected natively from its first 8 KiB (no file(1) needed); read-only, `path` must be absolute. A symlink is reported as `inode/symlink` (never followed); directories, devices, fifos and sockets as `inode/...`. Use it before `files/read`, which refuses binary files. For size, permissions or ownership use `files/list`; for contents `files/read`. The reply is always one plain-text line (no `output_format`). `privileged: true` (a grant, and for root a `paths:` entry) reads files your account cannot."
+	filetypeDesc := "Identify the MIME type of the file at the absolute `path`, like `file -b --mime-type`. Uses the first 8 KiB of regular files and returns one plain-text line. A symlink is reported as `inode/symlink` without reading its target. Directories, devices, pipes and sockets also have `inode/` types. Use `files/read` for text contents or `files/list` for size and ownership. Root access requires a tool grant and a `paths` entry covering the path."
 	if sudoCfg.CanRunAsRoot(session.User, "files/filetype") {
-		filetypeDesc += " (Hint: You are authorized to run this tool as root. Use 'privileged: true' if you receive permission denied errors on sensitive paths)."
+		filetypeDesc += " Your account has a root grant for this tool. Set `privileged` to true to use it."
 	}
 
-	pkgDesc := "Lists installed packages by parsing the package database (dpkg on Debian/Ubuntu, apk on Alpine); rpm-based systems return an error, not supported yet. Read-only. The whole list is returned with no cap (hundreds of entries), so filter with `name`: an exact name or a glob (`openssh-*`, `*ssl*`). Only packages with status installed are listed. Text has a header `N packages installed (dpkg)` and a NAME VERSION ARCH table; `output_format: json` returns an array of objects (name, version, architecture), `[]` when none; there are no description or size fields. For OS and kernel version use `system/os-release`."
+	pkgDesc := "List installed packages on Debian, Ubuntu or Alpine. Filter by exact `name` or a glob such as `openssh-*`. The `installed` view returns package names, versions and architectures. Set `view` to `upgradable` for installed and candidate versions from cached APT or APK repository indexes. The tool reports missing indexes as an error and includes cache age when available. It reads package metadata without refreshing indexes or installing updates. RPM is unsupported."
 	if sudoCfg.CanRunAsRoot(session.User, "system/packages") {
-		pkgDesc += " (Authorized for 'privileged: true' - when this daemon runs containerized, that automatically queries the real host's packages, not this container's own image.)"
+		pkgDesc += " Your account has a root grant. With `worker.containerized` enabled, set `privileged` to true to query the host's package database."
 	}
 
-	mountsDesc := "Lists mounted filesystems (device, mount point, type, options) from /proc/thread-self/mounts, sorted by mount point. Read-only. `fs_type` filters by exact type (`ext4`, `overlay`, `tmpfs`; no globs). It reads the daemon's own mount namespace, so in a container use `privileged: true` (needs a grant) to get the host's mounts. Text lines look like `/dev/sda1 on /mnt type ext4 (rw,...)`; `output_format: json` returns an array of objects (device, mount_point, fs_type, options), or `null` rather than `[]` when nothing matches (text is then empty). For block devices use `disks/list`, for the space used on a mount `disks/free`."
+	mountsDesc := "List the filesystems mounted in the worker's mount namespace. Results are sorted by mount point and include the source device, filesystem type and mount options. Filter by exact `fs_type`, such as `ext4` or `tmpfs`. JSON returns an array of mounts, or `null` when no mount matches. Use `disks/free` for free space or `disks/list` for block devices."
 	if sudoCfg.CanRunAsRoot(session.User, "disks/mounts") {
-		mountsDesc += " (Authorized for 'privileged: true' - when this daemon runs containerized, that automatically shows the real host's mount table, not this container's own.)"
+		mountsDesc += " Your account has a root grant. With `worker.containerized` enabled, set `privileged` to true to read the host's mount table."
 	}
 
-	usersDesc := "Lists local user accounts from /etc/passwd and /etc/group (uid, gid, home, shell, supplementary group memberships), sorted by uid. Read-only. Never reads /etc/shadow - this reports account identity, not credentials. Local files only: LDAP/SSSD users are not listed. `min_uid` (e.g. 1000) hides system accounts. Text lines look like `name (uid=N gid=N(group)) home=... shell=... groups=a,b`; `output_format: json` returns an array of objects (username, uid, gid, group_name, comment, home_dir, shell, groups). For who logged in use `logs/logins`, for your own root grants `auth/sudo-rules`."
+	usersDesc := "List local accounts from `/etc/passwd` and `/etc/group`, sorted by UID. Results include usernames, user and group IDs, home directories, shells and supplementary groups. The sources are local files, so results exclude directory accounts that exist only in LDAP or SSSD. Set `min_uid` to filter by minimum UID. For login history use `logs/logins`. For your account's root grants use `auth/sudo-rules`."
 	if sudoCfg.CanRunAsRoot(session.User, "users/list") {
-		usersDesc += " (Authorized for 'privileged: true' - when this daemon runs containerized, that automatically lists the real host's users, not this container's own.)"
+		usersDesc += " Your account has a root grant. With `worker.containerized` enabled, set `privileged` to true to read the host's account files."
 	}
 
-	loginsDesc := "Lists login history (wraps `last`) or failed login attempts (`type: \"failed\"`, wraps `lastb`). Read-only; returns raw text, not JSON. `limit` keeps the N most recent entries and `user` filters by username; the trailing `wtmp begins...` summary line is dropped and an empty history returns an empty line. `last`/`lastb` must be installed on the host. For account details use `users/list`, for authentication messages `logs/journal-control`."
+	loginsDesc := "Read login history with `last` or set `type` to `failed` for failed attempts from `lastb`. The selected command must be installed where the worker runs. Filter by `user` and use `limit` to return the most recent entries. Results are plain text and omit the log's trailing summary. Failed login records usually require root access. For account details use `users/list`. For authentication messages use `logs/journal-control`."
 	if sudoCfg.CanRunAsRoot(session.User, "logs/logins") {
-		loginsDesc += " (Authorized for 'privileged: true' - typically required for type: \"failed\", since btmp is usually root-only readable. When this daemon runs containerized, privileged also automatically reads the real host's login history.)"
+		loginsDesc += " Your account has a root grant. Set `privileged` to true to use it. With `worker.containerized` enabled, this reads the host's records."
 	}
 
 	toolsList := map[string]interface{}{
 		"tools": []interface{}{
+			map[string]interface{}{
+				"name":          "system/execute",
+				"tools_group":   "command",
+				"linuxctl_verb": "execute",
+				"description":   "Execute a command by its absolute path and arguments. The call uses the Linux account associated with the token by default. The absolute executable path and the ordered args array must match an exact rule in mcp-sudo.yaml. Privileged execution requires a separate opt-in and only supports approved read-only commands. Returns exit_code, stdout, stderr and truncation and timeout flags. No shell is used.",
+				"inputSchema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+					"path":       map[string]interface{}{"type": "string", "description": "Absolute executable path from the caller's grant"},
+					"args":       map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}, "description": "Arguments in exact order, without the executable. Use [] for no arguments."},
+					"privileged": map[string]interface{}{"type": "boolean", "description": "Request root for a command that supports elevation. Defaults to false."},
+				}, "required": []string{"path", "args"}},
+			},
 			map[string]interface{}{
 				"name":          "files/list",
 				"tools_group":   "files",
@@ -83,16 +97,85 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				},
 			},
 			map[string]interface{}{
+				"name":          "files/compress",
+				"tools_group":   "files",
+				"linuxctl_verb": "compressed",
+				"description":   "Compress a regular file with gzip. Give absolute source and destination paths. The tool preserves the source and refuses an existing destination. Input is limited to 256 MiB. Returns JSON with the destination and byte counts. To decompress, use files/decompress. The legacy operation parameter still accepts gzip or gunzip.",
+				"inputSchema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+					"source":      map[string]interface{}{"type": "string", "description": "Absolute path to the input file"},
+					"destination": map[string]interface{}{"type": "string", "description": "Absolute path to the new output file"},
+					"operation":   map[string]interface{}{"type": "string", "enum": []string{"gzip", "gunzip"}, "description": "Legacy option. Defaults to gzip. Use files/decompress for new decompression calls."},
+					"privileged":  map[string]interface{}{"type": "boolean", "description": "Run as root with a files/compress grant covering both paths."},
+				}, "required": []string{"source", "destination"}},
+			},
+			map[string]interface{}{
+				"name":          "files/decompress",
+				"tools_group":   "files",
+				"linuxctl_verb": "decompress",
+				"description":   "Decompress a gzip file into a new file. Give absolute source and destination paths. The tool preserves the source and refuses an existing destination. Input and output are each limited to 256 MiB. Returns JSON with the destination and byte counts. Use files/archive-extract to extract files from a tar.gz archive.",
+				"inputSchema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+					"source":      map[string]interface{}{"type": "string", "description": "Absolute path to the gzip file"},
+					"destination": map[string]interface{}{"type": "string", "description": "Absolute path to the new output file"},
+					"privileged":  map[string]interface{}{"type": "boolean", "description": "Run as root with a files/decompress grant covering both paths"},
+				}, "required": []string{"source", "destination"}},
+			},
+			map[string]interface{}{
+				"name":          "files/archive-extract",
+				"tools_group":   "files",
+				"linuxctl_verb": "extracted",
+				"description":   "Extract regular files and directories from a tar or gzip-compressed tar archive. Provide absolute archive path and a new absolute destination directory. The tool detects gzip automatically. To require gzip, set compression to gz. The optional format is tar. The archive may contain up to 10,000 entries, with a 256 MiB scan limit before and after decompression. Links, unsafe paths, special files and existing destinations are refused. Returns JSON with the destination, entry count and bytes written.",
+				"inputSchema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+					"path":        map[string]interface{}{"type": "string", "description": "Absolute archive path"},
+					"destination": map[string]interface{}{"type": "string", "description": "Absolute path to the new extraction directory"},
+					"format":      map[string]interface{}{"type": "string", "const": "tar", "description": "Archive format. Use tar when specifying the format."},
+					"compression": map[string]interface{}{"type": "string", "const": "gz", "description": "Require gzip compression. Omit to detect compression from the archive."},
+					"privileged":  map[string]interface{}{"type": "boolean", "description": "Run as root with a files/archive-extract grant covering both paths."},
+				}, "required": []string{"path", "destination"}},
+			},
+			map[string]interface{}{
+				"name":          "files/archive-create",
+				"tools_group":   "files",
+				"linuxctl_verb": "archive",
+				"description":   "Write the directory at the absolute `source` path to a new `tar` or `tar.gz` archive at the absolute `destination` path. Member names are relative, and symlinks are stored as links. The limit is 10,000 entries and 256 MiB of source file content. An existing destination is refused. Returns JSON with the destination, entry count and bytes written.",
+				"inputSchema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+					"source":      map[string]interface{}{"type": "string", "description": "Absolute path to the source directory"},
+					"destination": map[string]interface{}{"type": "string", "description": "Absolute path to the new archive"},
+					"format":      map[string]interface{}{"type": "string", "enum": []string{"tar", "tar.gz"}, "description": "Use tar for plain tar. The legacy tar.gz value also selects gzip compression."},
+					"compression": map[string]interface{}{"type": "string", "enum": []string{"gz"}, "description": "Set to gz for gzip compression. Omit for plain tar with format tar."},
+					"privileged":  map[string]interface{}{"type": "boolean", "description": "Run as root with a files/archive-create grant covering both paths."},
+				}, "required": []string{"source", "destination", "format"}},
+			},
+			map[string]interface{}{
+				"name":          "files/archive-read",
+				"tools_group":   "files",
+				"linuxctl_verb": "archive-read",
+				"description":   "Inspect a tar or gzip-compressed tar archive at the absolute `path` without extracting it. Omit `member` to list entries as JSON, or pass the exact `member` name to read a regular UTF-8 text file. Use `contains` to return lines containing literal text from that member. The scan checks up to 1,000 entries and 128 MiB of archive data before and after decompression. Member text is capped at 256 KiB. Check `scan_limit` for an incomplete listing or `truncated` for shortened member text.",
+				"inputSchema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+					"path":       map[string]interface{}{"type": "string", "description": "Absolute archive path"},
+					"member":     map[string]interface{}{"type": "string", "description": "Exact entry name from the archive listing"},
+					"contains":   map[string]interface{}{"type": "string", "description": "Keep lines of the selected member containing this literal text"},
+					"regex":      map[string]interface{}{"type": "string", "description": textmatch.RegexDescription + " Requires member."},
+					"privileged": map[string]interface{}{"type": "boolean", "description": "Run as root with a files/archive-read grant covering the archive path."},
+				}, "required": []string{"path"}},
+			},
+			map[string]interface{}{
 				"name":          "files/read",
 				"tools_group":   "files",
 				"linuxctl_verb": "get",
-				"description":   "Reads a text file and returns its contents as raw text (no line numbers or metadata). Read-only; `path` must be absolute. To find a file use `files/find`, for size or mode `files/list`, to check whether it is binary `files/filetype` (binary files are refused with `cannot read binary file`). Selection: `start_line`/`end_line` (1-indexed, inclusive; `start_line` alone reads to the end, `end_line` alone starts at line 1) take precedence over the byte range `offset`/`limit`. With no selection, or `offset` without `limit`, at most 10240 bytes come back followed by a `[WARNING: File truncated ...]` line, so page large files with `start_line`/`end_line` or pass `limit`. There is no streaming: one call reads into memory, and a line over 64 KiB fails line mode. A `start_line` past the end is an error; an empty file returns an empty string. `privileged: true` (needs a grant, and a `paths:` entry for root) reads files your account cannot.",
+				"description":   "Read text from the absolute file `path`. The default returns up to 10 KiB of plain text and adds a warning when it reaches that limit. Select a 1-based inclusive line range or a byte range. The plain-text line range takes precedence over bytes and has a 64 KiB line limit. Use `contains` for literal matching, `tail_lines` for the last scanned lines, or `compression` set to `gzip` for compressed logs. These options use bounded line search and return JSON with line numbers, scan status and omitted match count. Line search uses up to 8 MiB of expanded input and retains up to 1 MiB of matched text. It rejects byte ranges. Root access requires a tool grant and a `paths` entry covering the file.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
+						"compression": map[string]interface{}{"type": "string", "enum": []string{"plain", "gzip"}, "description": "Use bounded line search with plain text or gzip-compressed input"},
+						"contains":    map[string]interface{}{"type": "string", "description": "Literal text to match within each line"},
+						"regex":       map[string]interface{}{"type": "string", "description": textmatch.RegexDescription},
+						"ignore_case": map[string]interface{}{"type": "boolean", "description": "Match the literal text in contains without regard to case"},
+						"max_matches": map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 1000, "description": "Return the last matching lines, default 100"},
+						"tail_lines":  map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 1000, "description": "Return the last lines in the scanned range. Omit contains and max_matches when using this option."},
+
 						"path":       map[string]interface{}{"type": "string", "description": "Absolute path of the file to read"},
 						"start_line": map[string]interface{}{"type": "integer", "description": "First line to return (1-indexed). With or without end_line it takes precedence over offset/limit; alone it reads to the end of the file"},
-						"end_line":   map[string]interface{}{"type": "integer", "description": "Last line to return (inclusive); alone it starts at line 1. Ignored if below start_line"},
+						"end_line":   map[string]interface{}{"type": "integer", "description": "Last line to return, inclusive. If only end_line is given, the range starts at line 1. In line search mode, end_line below start_line is an error."},
 						"offset":     map[string]interface{}{"type": "integer", "description": "Byte offset to start at; ignored when start_line/end_line is given. Without limit at most 10240 bytes are returned"},
 						"limit":      map[string]interface{}{"type": "integer", "description": "Number of bytes to return (no upper cap). With no selection at all, the first 10240 bytes are returned"},
 						"privileged": map[string]interface{}{"type": "boolean", "description": "Run as root. Needs a grant for this tool in mcp-sudo.yaml and a `paths:` entry covering the path, otherwise refused"},
@@ -104,7 +187,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "files/create",
 				"tools_group":   "files",
 				"linuxctl_verb": "create",
-				"description":   "Writes a whole file: creates it, or REPLACES the content of an existing one entirely. Mutating and not atomic. Missing parent directories are created (mode 0755); a new file gets mode 0644, an existing file keeps its mode. With `content` omitted or empty it only touches: creates an empty file or refreshes the modification time and never truncates an existing file. To change part of an existing file use `files/update` (append or replace lines); to check first whether a path exists use `files/list` or `files/find`; afterwards set mode or owner with `files/chmod`/`files/chown`. `content` is text and no trailing newline is added; `path` must be absolute. Writing where your account cannot needs `privileged: true` (a grant, and for root a `paths:` entry covering the path, which also refuses symlinks in the path; otherwise a symlink at the path is followed). Returns one line, `Successfully created and wrote to PATH` or `Successfully touched PATH`; failures are plain text such as `failed to write to file`.",
+				"description":   "Create or overwrite a file at the absolute `path`. Nonempty `content` replaces all existing contents and is written as supplied. If `content` is empty or omitted, the tool creates an empty file or updates an existing file's timestamps while preserving its contents. Missing parent directories are created. Writes are non-atomic. Root access requires a tool grant and a `paths` entry covering the file. A restricted root grant rejects symlinks in the path. The reply is one line of text. Use `files/update` to append or replace lines.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -119,25 +202,55 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "files/update",
 				"tools_group":   "files",
 				"linuxctl_verb": "update",
-				"description":   "Edits part of an EXISTING file in place: appends text or replaces an inclusive line range. Mutating and not atomic; the file keeps its mode and owner. To write a whole file use `files/create`; to see the lines first use `files/read` with `start_line`/`end_line`. With `append: true` exactly `content` is added at the end (no newline is added, include your own) and the file is created if missing, though not its parent directories; append wins over any line range. Otherwise `start_line` AND `end_line` are both required (1-indexed, `end_line` >= `start_line`), the file must exist, and those lines are replaced by `content` (one trailing newline of `content` is ignored; an `end_line` past the end is clamped; a `start_line` past the end adds `content` as a new last line). There is no insert or delete mode: replacing with empty `content` leaves one empty line. Returns `Successfully appended to PATH` or `Successfully updated lines A-B in PATH`, no diff. `path` must be absolute; `privileged: true` (a grant, and for root a `paths:` entry) edits files you cannot write.",
+				"description":   "Edit the file at the absolute `path` in place. Set `truncate` to true by itself to empty an existing regular file. Set `append` to true to add `content` exactly as supplied or create a missing file when its parent exists. Otherwise give both `start_line` and `end_line` to replace an inclusive 1-based range. An `end_line` beyond the file stops at the last line. A `start_line` beyond the file adds a new last line. Empty replacement text leaves a blank line. Changes are non-atomic and preserve the mode and owner of existing files. The reply is a text confirmation. Root access requires a tool grant and a `paths` entry covering the file. Use `files/read` to inspect the range first.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
+						"truncate":   map[string]interface{}{"type": "boolean", "description": "Empty an existing regular file in place without reading it. Omit content and line arguments."},
 						"path":       map[string]interface{}{"type": "string", "description": "Absolute path of the file to edit"},
 						"content":    map[string]interface{}{"type": "string", "description": "Text to append, or to replace the line range with (no newline is added when appending)"},
 						"append":     map[string]interface{}{"type": "boolean", "description": "If true, append content at the end (creates the file if missing); takes precedence over start_line/end_line"},
-						"start_line": map[string]interface{}{"type": "integer", "description": "First line to replace (1-indexed); required together with end_line unless append is true"},
+						"start_line": map[string]interface{}{"type": "integer", "description": "First line to replace, numbered from 1. Give both start_line and end_line for line replacement."},
 						"end_line":   map[string]interface{}{"type": "integer", "description": "Last line to replace (inclusive, >= start_line; past the end of the file is clamped)"},
 						"privileged": map[string]interface{}{"type": "boolean", "description": "Run as root. Needs a grant for this tool in mcp-sudo.yaml and a `paths:` entry covering the path, otherwise refused"},
 					},
-					"required": []string{"path", "content"},
+					"required": []string{"path"},
 				},
+			},
+			map[string]interface{}{
+				"name":          "files/deleted-open",
+				"tools_group":   "files",
+				"linuxctl_verb": "deleted-open",
+				"description":   "Find deleted files that visible processes still hold open on the filesystem containing the absolute `mount` path. Use this to investigate space that stays allocated after a file is deleted. JSON lists the former path, PID, file descriptor, device, inode and size in bytes. `partial` means some descriptors could not be inspected. `truncated` means there are more matches than the requested limit. Root scans require a tool grant and a `paths` entry covering `/`.",
+				"inputSchema": map[string]interface{}{"type": "object", "required": []string{"mount"}, "properties": map[string]interface{}{
+					"mount":      map[string]interface{}{"type": "string", "description": "Absolute path on the filesystem to inspect"},
+					"limit":      map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 1000, "default": 50, "description": "Maximum matching file descriptors to return, from 1 to 1000. The default is 50."},
+					"privileged": map[string]interface{}{"type": "boolean", "description": "Read other users' descriptors with an unrestricted filesystem grant"},
+				}},
+			},
+			map[string]interface{}{
+				"name":        "lvm/pvs",
+				"tools_group": "lvm", "linuxctl_verb": "pvs",
+				"description": "List the LVM physical volumes visible to the worker. JSON includes the backing device, physical volume UUID, volume group name and size in bytes. Requires LVM2. " + h.lvmAvailability("pvs"),
+				"inputSchema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{"privileged": map[string]interface{}{"type": "boolean", "description": "Inspect host devices with the matching grant"}}},
+			},
+			map[string]interface{}{
+				"name":        "lvm/vgs",
+				"tools_group": "lvm", "linuxctl_verb": "vgs",
+				"description": "List the LVM volume groups visible to the worker. JSON includes group names, UUIDs, capacity and free bytes. Requires LVM2. " + h.lvmAvailability("vgs"),
+				"inputSchema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{"privileged": map[string]interface{}{"type": "boolean", "description": "Inspect host devices with the matching grant"}}},
+			},
+			map[string]interface{}{
+				"name":        "lvm/lvs",
+				"tools_group": "lvm", "linuxctl_verb": "lvs",
+				"description": "List the LVM logical volumes visible to the worker. JSON includes volume names, UUIDs, volume groups, sizes in bytes, attributes and backing devices. Requires LVM2. " + h.lvmAvailability("lvs"),
+				"inputSchema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{"privileged": map[string]interface{}{"type": "boolean", "description": "Inspect host devices with the matching grant"}}},
 			},
 			map[string]interface{}{
 				"name":          "files/find",
 				"tools_group":   "files",
 				"linuxctl_verb": "find",
-				"description":   "Searches a directory tree (default `/`) by name, type, age or size, like `find`. Read-only; never follows symlinks; skips `/proc`, `/sys`, `/dev` and `/run` when the search starts at `/` or above them (not when `path` is inside one). Use `files/list` to see one known directory and `disks/usage` to see which folders take the space. All filters are ANDed and none is required. There is NO result cap: `path: /` without a filter lists every file on the host, so give `name`, `type` or `max_depth`; the 30 s worker timeout applies. Syntax: `name` is a case-sensitive glob on the base name only (`*.log`, not a path); `type` is one of `f d l b c p s` or a comma list (`f,d`); `mtime` in days: `+7` older than 7 days, `-1` within the last day, `7` exactly 7 days; `size`: `+100M` larger, `-10k` smaller (units b c w k M G, rounded up); `max_depth` 1 = direct children, omitted or 0 = unlimited. Unreadable directories are skipped silently. Text output: one `SIZE PATH` line per match, sorted by path (no size for directories; empty output = no match). `output_format: json` returns an array of objects (path, size in bytes, type).",
+				"description":   "Search the directory tree at `path` for entries matching all supplied filters. Filter by base name glob, file type, time since modification or size. The default path is `/`. A search from `/` skips `/proc`, `/sys`, `/dev` and `/run`. Unreadable directories are skipped, and symlinks are returned as entries without traversal. Results are uncapped, so use a narrower `path`, filters or `max_depth` for a large tree. Returns paths in sorted order. JSON includes `path`, `size` in bytes and `type`. Root access requires a tool grant and a `paths` entry covering the search path. Use `files/list` to list one directory.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -172,7 +285,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "files/chmod",
 				"tools_group":   "files",
 				"linuxctl_verb": "chmod",
-				"description":   "Changes a file's or directory's permission bits (chmod). Mutating and idempotent; for owner or group use `files/chown`, to check the result `files/list`. Never follows symbolic links: a path containing a symlink in any component is refused, and recursive changes skip symlinks and report them. Numeric modes follow GNU chmod semantics (on directories a 4-digit mode keeps setuid/setgid; use 5 digits, e.g. 00755, to set them exactly); a bare `755` is octal. Changing a file you do not own needs `privileged: true` (a grant, and a `paths:` entry for root). Single change returns `PATH: 0644 (-rw-r--r--) -> 0755 (-rwxr-xr-x)`, or `... unchanged` if already set. A recursive run prints one line per changed entry, then `changed N, unchanged M` (plus skipped symlinks) and per-entry errors; it is not atomic, so partial success is possible.",
+				"description":   "Change permissions on the file or directory at the absolute `path`. Give an octal or symbolic `mode`. On directories, ordinary numeric modes preserve setuid and setgid bits. Use an explicit five-digit mode such as `00755` to clear them. Paths containing symlinks are refused. With `recursive` set to true, the tool skips symlinks, reports skips and per-entry errors, and can make partial changes. A single change reports the old and new mode or `unchanged`. Root access requires a tool grant and a `paths` entry covering the path. Use `files/chown` to change ownership and `files/list` to check the result.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -188,7 +301,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "files/chown",
 				"tools_group":   "files",
 				"linuxctl_verb": "chown",
-				"description":   "Changes a file's or directory's owner and/or group (chown). Mutating and idempotent; for permission bits use `files/chmod`, to check the result `files/list`. Never follows symbolic links: a path containing a symlink in any component is refused, and recursive changes skip symlinks and report them. Changing the owner requires `privileged: true` (a grant, and a `paths:` entry for root). `owner` is `user`, `user:group`, `:group` or `user:` (the user's login group), with names or numeric ids; names are looked up in the host's /etc/passwd and /etc/group and an unknown one fails (`no such user`). Returns `PATH: old -> new` as owner:group, or `unchanged`; a recursive run prints one line per changed entry then a summary with skipped symlinks and per-entry errors, and is not atomic.",
+				"description":   "Change the owner, group or both for the file or directory at the absolute `path`. The `owner` argument accepts `user`, `user:group`, `:group` or `user:` for the user's login group. Use names from the worker's local account files or numeric IDs. Changing the owner normally requires root. Root access requires a tool grant and a `paths` entry covering the path. Paths containing symlinks are refused. Recursive calls skip symlinks, report per-entry errors and can make partial changes. A single change reports the old and new owner and group, or `unchanged`. Use `files/chmod` to change permissions.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -210,7 +323,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 					"properties": map[string]interface{}{
 						"output_format":  map[string]interface{}{"type": "string", "description": "Use json for structured output (yaml, table and wide return the same JSON); default is text"},
 						"path":           map[string]interface{}{"type": "string", "description": "Absolute path to check"},
-						"inodes":         map[string]interface{}{"type": "boolean", "description": "Report inode counts instead of block usage (-i); the reply is always plain text and ignores output_format and human_readable"},
+						"inodes":         map[string]interface{}{"type": "boolean", "description": "Report inode counts instead of block usage (-i); supports JSON counts and percent"},
 						"human_readable": map[string]interface{}{"type": "boolean", "description": "Sizes like 53.2 GiB (df -h); default is bytes"},
 						"privileged":     map[string]interface{}{"type": "boolean", "description": "Run as root. Needs a grant for this tool in mcp-sudo.yaml and a `paths:` entry covering the path, otherwise refused"},
 					},
@@ -244,7 +357,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "processes/top",
 				"tools_group":   "processes",
 				"linuxctl_verb": "top",
-				"description":   "Snapshot like `top -b -n 1`, read from `/proc`: header (uptime, users, load average, task counts by state, CPU us/sy/ni/id/wa/hi/si/st, memory and swap) plus the process table (PID USER PR NI VIRT RES SHR S %CPU %MEM TIME+ COMMAND), sorted by `sort_by` (default cpu). Read-only. %CPU is measured over `interval_ms` (default 1000, max 10000), so the call takes about that long. For a lighter PID list or a single PID use `processes/list`; to signal a process `processes/delete`; for memory totals only `memory/usage`; for which process owns a port `network/connections`. `limit` defaults to all processes; `user` is an exact username. Sizes are bytes (MiB with `human_readable`). `output_format`: default and `table` give top's layout, `wide` adds PPID, THR and full command lines, `json`/`yaml` return an object with `summary` and `processes` (memory in bytes).",
+				"description":   "Take a snapshot of system load, CPU, memory, swap and process activity from `/proc`, like `top`. Measures CPU use over `interval_ms`, one second by default and up to ten seconds. Results are sorted by CPU use by default. Use `sort_by`, `user` and `limit` to focus the process list. `wide` output includes parent PIDs, thread counts and full command lines, which can contain secrets. JSON and YAML return `summary` and `processes`, with memory in bytes. Use `processes/list` to find a PID or `network/connections` to find the process that owns a socket.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -262,7 +375,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "processes/list",
 				"tools_group":   "processes",
 				"linuxctl_verb": "get",
-				"description":   "Lists processes (PID, PPID, user, state, RSS, command) read from `/proc`. Read-only. Use it to find a PID, filter by `user` or one `pid`, or sort by memory. For the CPU/memory header and %CPU on every row use `processes/top`; for the process that owns a port `network/connections`; to signal a process `processes/delete`; for deep per-PID metrics the `process://<pid>/<target>` resource. Sorted by PID unless `sort_by` is `mem` (RSS, largest first) or `cpu` (samples for 0.5 s, so the call takes at least that long, and only then does `cpu_percent` appear); `limit` applies after sorting. Kernel threads appear as `[name]`. Command lines can contain secrets passed as arguments. Text output is a table; `output_format: json` returns an array of objects (pid, user, comm, state, ppid, rss_bytes, cmdline, cpu_percent). Sizes are bytes unless `human_readable`.",
+				"description":   "List processes visible in `/proc`, including PID, parent PID, user, state, resident memory and command line. Filter by exact `user` or `pid`. Sort by PID by default, or set `sort_by` to `mem` or `cpu`. The `cpu` sort samples for half a second and adds CPU percent. `limit` applies after sorting. JSON reports resident memory as `rss_bytes`. Command lines can contain secrets. For system-wide CPU and memory totals use `processes/top`. For details on one process use the `process://<pid>/<target>` resource.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -280,7 +393,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "processes/delete",
 				"tools_group":   "processes",
 				"linuxctl_verb": "delete",
-				"description":   "Sends ONE signal to ONE process by PID (kill(2)); the default SIGTERM asks the process to exit. Mutating and not idempotent: it returns as soon as the signal is delivered and does not check that the process exited, and signalling a PID that is gone fails with `no such process`. Allowed `signal` values: SIGTERM, SIGKILL, SIGHUP, SIGINT, SIGQUIT, SIGUSR1, SIGUSR2, SIGSTOP, SIGCONT, SIGABRT (SIG prefix optional, case-insensitive, numbers rejected), so it can also pause (SIGSTOP) and resume (SIGCONT). Refuses PID 1 and the mcpd daemon itself. Another user's process fails with `not permitted` unless `privileged: true` (needs a grant). Find the PID first with `processes/list` or `processes/top`. To stop a managed service use `services/manage` (systemd may restart a killed one), for a container `docker/manage`. Returns one text line, `Successfully sent signal SIGTERM to process N`; `output_format` has no effect.",
+				"description":   "Send one signal to the process identified by a positive `pid`. The default `SIGTERM` asks it to exit. `SIGSTOP` pauses it and `SIGCONT` resumes it. Use a signal name, with or without the `SIG` prefix. PID 1 and the daemon's own processes are refused. Sending a signal to another user's process may require a root grant and `privileged` set to true. The text reply confirms the signal was sent. Use `processes/list` to confirm the process identity or check whether it has exited. Use `services/manage` or `docker/manage` to stop a managed service or container.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -296,10 +409,11 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "network/nslookup",
 				"tools_group":   "network",
 				"linuxctl_verb": "nslookup",
-				"description":   "Resolves DNS records for a hostname through the host's resolver (/etc/resolv.conf; a DNS server cannot be chosen), so answers may come from a local cache. Read-only, but it sends queries off-host. `record_type` (case-insensitive) is A, AAAA, CNAME, TXT, MX, NS or ANY; the default ANY is not a DNS ANY query but runs the CNAME, A/AAAA, TXT, MX and NS lookups in turn. Other types (SOA, PTR, SRV) are rejected, and `host` must be a name: an IP address is not reverse-resolved. Always returns JSON: an object with `host` and `records` (array of objects with `type` and `value`; an MX value looks like `10 mail.example.com.`). Empty `records` means the name exists but has no record of that type; a name that does not exist is an error (`HOST: no such host`). To test reachability use `network/ping`, to fetch a URL `network/curl`.",
+				"description":   "Resolve a hostname using the worker's configured resolver. It may send DNS queries or use local resolver data. Set `record_type` to `A`, `AAAA`, `CNAME`, `TXT`, `MX` or `NS`. The default `ANY` runs these lookups separately. The `timeout` covers all lookups and defaults to five seconds. Returns JSON with `host` and `records` as type and value pairs. An empty array means no matching records for a resolvable name. An unresolvable name returns an error. For TCP reachability use `network/tcp-connect`.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
+						"timeout":     map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 20, "default": 5, "description": "Deadline for the entire DNS query in seconds"},
 						"host":        map[string]interface{}{"type": "string", "description": "Hostname to resolve, e.g. example.com (an IP address is not reverse-resolved)"},
 						"record_type": map[string]interface{}{"type": "string", "description": "A, AAAA, CNAME, TXT, MX, NS or ANY (default ANY: all of these are looked up in turn)"},
 					},
@@ -310,17 +424,18 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "network/curl",
 				"tools_group":   "network",
 				"linuxctl_verb": "curl",
-				"description":   "Makes one HTTP(S) request with Go's HTTP client and returns status, headers and body. NOT read-only: any `method` (default GET) is sent as given, so POST, PUT or DELETE change the remote system. Follows redirects (up to 10); a non-2xx status is not an error, check `status_code`. The default timeout is 10 s (`timeout`, whole seconds) and the 30 s worker limit caps anything larger. The body is cut at `max_body` (default 1 MiB, max 10 MiB) and `truncated` is then true. `insecure` skips TLS verification. The daemon's proxy environment is honored unless the user has a `network:` policy in mcp-sudo.yaml; such a policy applies to every call and redirect hop, and a blocked destination fails to connect. Header and body values are redacted in the audit log. Returns JSON with `status_code`, `status`, `headers` (values comma-joined), `body`, `truncated`; `output_format` is ignored. For DNS use `network/nslookup`, for TCP reachability `network/ping`, for local files `files/read`.",
+				"description":   "Send an HTTP or HTTPS request to `url` and follow redirects. The default method is `GET`. Methods such as `POST`, `PUT` and `DELETE` can change the remote system. Returns JSON with the final status code, headers and response body. Check `status_code` for HTTP errors. The timeout defaults to ten seconds, subject to the worker timeout. `max_body` defaults to 1 MiB and is capped at 10 MiB. `truncated` is true when the body is shortened. Set `timings` to true for DNS, TCP, TLS, first-byte and total times in milliseconds for each hop. An unmeasured phase is `null`, for example when a connection is reused. A caller's `network` policy checks each destination, including redirects, and disables environment proxies. Without a policy, the worker uses proxy settings from its environment. Set `insecure` to true to skip certificate verification.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
 						"url":      map[string]interface{}{"type": "string", "description": "Full URL including scheme, e.g. https://example.com/api"},
-						"method":   map[string]interface{}{"type": "string", "description": "HTTP method, default GET; any method is sent as given"},
+						"method":   map[string]interface{}{"type": "string", "description": "HTTP method, converted to uppercase. Defaults to GET."},
 						"body":     map[string]interface{}{"type": "string", "description": "Request body"},
 						"headers":  map[string]interface{}{"type": "object", "description": "Request headers, e.g. {\"Content-Type\": \"application/json\"}", "additionalProperties": map[string]interface{}{"type": "string"}},
 						"insecure": map[string]interface{}{"type": "boolean", "description": "Skip TLS certificate verification"},
-						"timeout":  map[string]interface{}{"type": "number", "description": "Whole seconds (default 10; the 30 s worker limit caps it)"},
+						"timeout":  map[string]interface{}{"type": "number", "description": "Whole seconds for the request and response. Defaults to 10, subject to the worker timeout."},
 						"max_body": map[string]interface{}{"type": "integer", "description": "Return at most this many bytes of the response body (default 1048576 = 1 MiB, max 10 MiB); a cut body has truncated: true"},
+						"timings":  map[string]interface{}{"type": "boolean", "description": "Report DNS, TCP, TLS, first-byte and total time in milliseconds for each request and redirect"},
 					},
 					"required": []string{"url"},
 				},
@@ -329,7 +444,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "network/arp",
 				"tools_group":   "network",
 				"linuxctl_verb": "arp",
-				"description":   "Shows the kernel's ARP cache (IPv4 address to MAC address) from /proc/net/arp in the daemon's network namespace. Read-only. It is a cache, not a scan: only hosts contacted recently appear, and IPv6 neighbours are not included. `interface` is an exact device name (`eth0`); omit it for all. For sockets and connections use `network/connections`, for reachability `network/ping`. Always returns JSON: an array of objects (ip_address, hw_type and flags as raw hex such as `0x1`, hw_address, mask, device). When nothing matches the output is `null`, not `[]`.",
+				"description":   "Read the IPv4 ARP cache in the worker's network namespace to see known IP-to-MAC mappings. Set `interface` to an exact name such as `eth0` to filter the cache. The tool sends no probes. Returns a JSON array with `ip_address`, `hw_type`, `flags`, `hw_address`, `mask` and `device`, or `null` when no entries match. Use `network/connections` for sockets and `network/icmp-ping` for ICMP reachability.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -341,7 +456,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "network/ping",
 				"tools_group":   "network",
 				"linuxctl_verb": "ping",
-				"description":   "Tests TCP reachability: opens one TCP connection to `host:port` and closes it. This is NOT ICMP, so it needs a listening port (default 80) and says nothing about other ports or ICMP. Single attempt, no loss statistics; latency includes DNS resolution. Read-only, but it connects off-host and honors the user's `network:` policy in mcp-sudo.yaml. `timeout` is whole seconds (default 5). A failed connect is not a tool error: the JSON has `success: false` and an `error` text. Returns JSON with host, port, success, latency_ms and error. For DNS only use `network/nslookup`, for the hop path `network/trace-path`, for an HTTP check `network/curl`.",
+				"description":   "Test whether a TCP port accepts one connection, then close it. The default port is 80 and the default timeout is 5 seconds. The call follows the caller's network policy. Returns JSON with `host`, `port`, `success`, `latency_ms` including DNS, and `error` on failure. This legacy tool checks TCP reachability. For an explicit port check with a status code use `network/tcp-connect`. For ICMP echo requests use `network/icmp-ping`.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -353,13 +468,55 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				},
 			},
 			map[string]interface{}{
-				"name":          "network/connections",
+				"name":          "network/icmp-ping",
 				"tools_group":   "network",
-				"linuxctl_verb": "connections",
-				"description":   "Lists TCP and UDP sockets in every state with their owning processes, like `ss -tuanp`, read natively from /proc/net (no ss needed). Read-only; unix and raw sockets are not included. `state` (case-insensitive, `_` and `-` interchangeable) filters by LISTEN (includes unconnected UDP), ESTABLISHED, TIME_WAIT, CLOSE_WAIT, SYN_SENT, ... or the groups connected/synchronized; an invalid state is an error listing the valid names. `port` matches the local OR peer port. The owning process (pid, fd) is shown only for sockets whose /proc/PID/fd you can read; other users' processes need `privileged: true` (needs a grant). Text output has `ss -tuanp` columns; `output_format: json` returns an array of objects (netid, state, recv_q, send_q, local_address, local_port, peer_address, peer_port, uid, inode, processes), `[]` when empty. For the ARP cache use `network/arp`, for interfaces and IPs the `network://interfaces` resource, for process details `processes/list`.",
+				"linuxctl_verb": "icmp-ping",
+				"description":   "Send ICMP echo requests to one address allowed by the caller's network policy. The default is 3 requests with a 5-second ping deadline. Requires the Linux `ping` command and permission to send echo requests. Returns JSON with `host`, `address`, `success` and `output` from ping, including packet loss. Read `success` to tell whether a reply arrived. Use `network/tcp-connect` to test a port.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
+						"host":    map[string]interface{}{"type": "string", "description": "Hostname or IP address to ping"},
+						"count":   map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 5, "description": "Number of echo requests (default 3)"},
+						"timeout": map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 20, "description": "Ping deadline in seconds (default 5)"},
+					},
+					"required": []string{"host"},
+				},
+			},
+			map[string]interface{}{
+				"name":          "network/certificate",
+				"tools_group":   "network",
+				"linuxctl_verb": "certificate",
+				"description":   "Check the TLS leaf certificate served by a hostname or IP address. The default port is 443 and the default timeout is 5 seconds for DNS, TCP and TLS. Returns JSON with the subject, issuer, alternative names, validity dates and certificate verification result. An untrusted, expired or mismatched certificate can still be reported with verification failure. The call follows the caller's network policy and sends no application data.",
+				"inputSchema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+					"host":    map[string]interface{}{"type": "string", "description": "DNS hostname or IP address"},
+					"port":    map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 65535, "description": "TLS port, default 443"},
+					"timeout": map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 20, "description": "Deadline in seconds for DNS, TCP and TLS, default 5"},
+				}, "required": []string{"host"}},
+			},
+			map[string]interface{}{
+				"name":          "network/tcp-connect",
+				"tools_group":   "network",
+				"linuxctl_verb": "tcp-connect",
+				"description":   "Open and close one TCP connection from the worker to a hostname or IP address and a required port. The default timeout is 5 seconds and the call follows the caller's network policy. Returns JSON with `host`, `port`, `success`, `latency_ms` including DNS, `status` (`connected`, `refused`, `timeout` or `error`), and `error` on failure. Use `network/curl` for an HTTP response or `network/connections` for local sockets.",
+				"inputSchema": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"host":    map[string]interface{}{"type": "string", "description": "Hostname or IP address to connect to"},
+						"port":    map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 65535, "description": "TCP port to connect to"},
+						"timeout": map[string]interface{}{"type": "integer", "description": "Seconds to wait (default 5), subject to the worker timeout"},
+					},
+					"required": []string{"host", "port"},
+				},
+			},
+			map[string]interface{}{
+				"name":          "network/connections",
+				"tools_group":   "network",
+				"linuxctl_verb": "connections",
+				"description":   "List TCP and UDP sockets in the worker's network namespace, with addresses, ports, queue sizes and visible owning processes. Filter by local or peer `port`, owning `pid`, or `state`. `LISTEN` includes unconnected UDP sockets. State names are case-insensitive and support groups such as `connected` and `synchronized`. Process and file descriptor details require access to `/proc/PID/fd`. A grant for `privileged: true` can expose other users' processes. The default is text similar to `ss -tuanp`. Set `output_format` to `json` for an array, or `[]` when nothing matches.",
+				"inputSchema": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"pid":           map[string]interface{}{"type": "integer", "minimum": 1, "description": "Only sockets with this visible owning PID"},
 						"output_format": map[string]interface{}{"type": "string", "description": "Use json for structured output (yaml, table and wide return the same JSON); default is text"},
 						"state":         map[string]interface{}{"type": "string", "description": "Filter by TCP state, case-insensitive (LISTEN/listening, ESTABLISHED, TIME_WAIT, CLOSE_WAIT, SYN_SENT, ...). Omit to list all sockets - active connections and listening ports."},
 						"port":          map[string]interface{}{"type": "integer", "description": "Match sockets whose local or peer port equals this"},
@@ -371,7 +528,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "memory/usage",
 				"tools_group":   "memory",
 				"linuxctl_verb": "usage",
-				"description":   "Reports memory and swap use from /proc/meminfo. Read-only. `used` is total minus `available` (MemAvailable). If MemAvailable is missing or exceeds total, available is estimated as free + buffers + cached + reclaimable slab, capped at total. Text output is a `free`-like table with Mem: and Swap: rows (bytes, or e.g. `1.8Gi` with `human_readable`); `detailed: true` returns the raw /proc/meminfo instead, but only for text output (it is ignored with `output_format: json`). JSON (also yaml/table/wide) returns an object (total, used, free, shared, buffCache, available, swap_total, swap_used, swap_free) in bytes; `human_readable` is ignored there. For per-process memory use `processes/top` or `processes/list`, for CPU load `cpu/load-average`.",
+				"description":   "Read memory and swap usage from `/proc/meminfo`. Used memory is total minus available memory. If `MemAvailable` is missing or invalid, available memory is estimated from free memory, buffers, cache and reclaimable slab, up to the total. Text output uses bytes by default. Set `human_readable` for sizes such as `1.8Gi` or `detailed` for the raw file. JSON output always gives summary fields in bytes. Use `processes/top` or `processes/list` for per-process usage.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -385,7 +542,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "services/manage",
 				"tools_group":   "system",
 				"linuxctl_verb": "services",
-				"description":   "Starts, stops, restarts, reloads, enables or disables ONE systemd service over D-Bus (`.service` is appended when missing). Mutating. Ordinary users are usually refused by polkit, so `privileged: true` (needs a grant in mcp-sudo.yaml) is normally required. start, stop, restart and reload wait for the systemd job and return `Job N completed with status: done` (or failed, canceled, timeout, dependency, skipped); a slow one can hit the 30 s worker limit. `reload` asks the service to re-read its config without stopping it, only if the unit supports it. `enable` and `disable` only change whether it starts at boot; they do not start or stop it. To see state use `services/list` or the `service://<name>/status` resource, for logs `logs/journal-control`, for containers `docker/manage`, for a raw signal to a PID `processes/delete`.",
+				"description":   "Start, stop, restart, reload, enable or disable one systemd service over D-Bus. The `.service` suffix is added when omitted. Start, stop, restart and reload wait for the systemd job and report its status in text. Check the status for `done` before treating the action as successful. Reload requires a unit that supports it. Enable and disable change startup configuration without starting or stopping the service. A root grant in `mcp-sudo.yaml` is usually required. Use `services/list` or `service://<name>/status` to check state and `logs/journal-control` for logs.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -400,7 +557,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "services/list",
 				"tools_group":   "system",
 				"linuxctl_verb": "services",
-				"description":   "Lists systemd `.service` units that systemd currently has loaded, with load, active and sub state (D-Bus ListUnits). Read-only. An installed but never-loaded unit file may be missing, and timers, sockets and other unit types are not included. `pattern` supports only a leading and/or trailing `*` (`kube*`, `*ssh*`); without `*` it is an exact unit name including `.service`. The state filters are exact strings: `active_state` active/failed/inactive, `sub_state` running/exited/dead, `load_state` loaded/not-found. Text output is a block per unit plus a hint line, or `No services found matching the criteria.`; `output_format: json` returns an array of objects (name, description, load_state, active_state, sub_state), `[]` when empty. To change a service use `services/manage`, for one unit's details the `service://<name>/status` resource, for its logs `logs/journal-control`.",
+				"description":   "List `.service` units currently loaded by systemd, with description and load, active and substate. An installed unit can be absent if systemd has never loaded it. A name pattern supports `*` at the start or end, or both. Include `.service` for an exact name. State filters match exactly. The default is text. Set `output_format` to `json` for an array, or `[]` when nothing matches. Use `service://<name>/status` for one unit and `services/manage` to change it.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -418,7 +575,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "timers/list",
 				"tools_group":   "timers",
 				"linuxctl_verb": "get",
-				"description":   "Lists the systemd timers of the host - systemd's scheduler, the modern counterpart of cron - each with the unit it starts, its schedule (`OnCalendar=` and monotonic settings such as `OnBootSec=`), its next and last run, whether it is `Persistent` (catches up runs missed while the host was off) and its last result. Read-only. Use it to answer \"what runs on a schedule, and when next\": `services/list` shows only `.service` units, so timers never appear there. To inspect the unit a timer starts, use `linuxctl describe system <name>` or the `service://<name>/status` resource; a timer's own state is in this listing. Times are RFC 3339 UTC, and `never` means systemd reports none (a timer that has not fired yet, or one with no upcoming trigger). `pattern` accepts a leading and/or trailing `*` (`apt*`, `*.timer`, `*daily*`); the timer name includes `.timer`. Unprivileged calls need the host's systemd bus (a bare-metal or VM host); inside a container use `privileged: true`, which joins the host. `output_format: json` returns an array with the same fields; text is the default. Empty result means no timer matched. Managing timers (start, stop, enable) is not offered by this tool.",
+				"description":   "List systemd timers and the units they trigger. Shows calendar and monotonic schedules, next and last trigger, persistence and the last result. Trigger times are in UTC. `never` means systemd reports no time. Filter by timer name with an optional leading or trailing `*` and by exact `active_state`. The worker needs access to the systemd bus. In a containerized deployment, a granted privileged worker can use the host's systemd bus. The default is text. Set `output_format` to `json` for an array.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -434,18 +591,22 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "logs/journal-control",
 				"tools_group":   "logs",
 				"linuxctl_verb": "journal",
-				"description":   "Reads the systemd journal (wraps `journalctl -n LINES --no-pager`). Read-only. Returns the last `lines` entries (default 100, the only size limit), oldest first unless `reverse`. Filter with `unit` (`sshd.service`), `since`/`until` in journalctl syntax (`1 hour ago`, `yesterday`, `2026-09-29 10:00`), `boot: true` (current boot) or `boot_offset` (-1 = previous boot; takes precedence over `boot`). Without root an ordinary user sees only their own entries unless in the `systemd-journal` or `adm` group. Requires privileged: true in containerized deployments (needs a grant), since journalctl only exists on the host, never in this daemon's own image. Plain text by default; `output_format: json` gives one JSON object per line (journalctl -o json), not an array. For kernel messages use `logs/dmesg`, for logins `logs/logins`, for container output `docker/logs`, for unit state `services/list`.",
+				"description":   "Read accessible systemd journal entries with `journalctl`. By default, return the last 100 entries in text, oldest first. `reverse` shows newest first. Use `unit`, `since`, `until`, `boot` or `boot_offset` to narrow the selection. Set `output_format` to `json` for one JSON object per line. To find a literal substring in `MESSAGE`, pass `contains` instead of `lines`. Add `ignore_case` if needed. Search returns up to `max_matches` matches (default 20), a scanned count and a scan status in JSON. The scan reads up to 10,000 entries or 8 MiB. User permissions determine which entries are visible. Use a granted privileged worker to read the host journal in a containerized mcpd deployment.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
 						"unit":          map[string]interface{}{"type": "string", "description": "Filter by systemd unit (e.g., 'kubelet.service')"},
-						"lines":         map[string]interface{}{"type": "integer", "description": "Number of entries to tail (default 100; the only size limit)"},
+						"lines":         map[string]interface{}{"type": "integer", "description": "Tail this many entries (default 100). Omit when using contains."},
+						"contains":      map[string]interface{}{"type": "string", "description": "Find a literal substring in MESSAGE. Returns matching entries and scan status as JSON."},
+						"regex":         map[string]interface{}{"type": "string", "description": textmatch.RegexDescription + " Matches the MESSAGE field."},
+						"max_matches":   map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 100, "description": "Return up to this many recent matches (default 20). Requires contains."},
+						"ignore_case":   map[string]interface{}{"type": "boolean", "description": "Match without regard to case. Requires contains."},
 						"since":         map[string]interface{}{"type": "string", "description": "journalctl time syntax, e.g. '1 hour ago', 'today', '2026-09-29 10:00'"},
 						"until":         map[string]interface{}{"type": "string", "description": "Filter logs until a specific time (e.g., 'yesterday', '12:00')"},
 						"reverse":       map[string]interface{}{"type": "boolean", "description": "Output newest entries first"},
 						"boot":          map[string]interface{}{"type": "boolean", "description": "Restrict output to the current boot (journalctl -b)"},
 						"boot_offset":   map[string]interface{}{"type": "integer", "description": "Select a prior boot relative to the current one, e.g. -1 for the previous boot (implies boot)"},
-						"output_format": map[string]interface{}{"type": "string", "description": "json returns one JSON object per line (journalctl -o json); default is plain text"},
+						"output_format": map[string]interface{}{"type": "string", "description": "Default text. Use json for one JSON object per line. Searching with contains always returns a JSON object."},
 						"privileged":    map[string]interface{}{"type": "boolean", "description": "Run as root and join the host mount namespace - required in containerized deployments (needs a grant for this tool in mcp-sudo.yaml)"},
 					},
 				},
@@ -454,7 +615,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "logs/dmesg",
 				"tools_group":   "logs",
 				"linuxctl_verb": "dmesg",
-				"description":   "Reads the kernel ring buffer (wraps `dmesg --human`, relative timestamps). Read-only. Output is cut to the LAST 30 KiB with a `[WARNING: Output truncated to last 30KB]` prefix and cannot be paged; narrow it with `level`, a comma list of emerg, alert, crit, err, warn, notice, info, debug (`err,warn`). On hosts with `kernel.dmesg_restrict=1` an unprivileged call fails (dmesg's error is returned); use `privileged: true` (needs a grant). `output_format` is accepted and ignored: the reply is always plain text. For older history or service logs use `logs/journal-control`, for login records `logs/logins`, for drive faults `disks/health`.",
+				"description":   "Read the kernel ring buffer using `dmesg --human`. Filter by a comma-separated list of levels such as `err,warn`. Returns plain text and marks when only the last 30 KiB is returned. If the host restricts dmesg access, use `privileged: true` with a grant in `mcp-sudo.yaml`. Use `logs/journal-control` for journal history.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -483,12 +644,12 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "kernel/system-control",
 				"tools_group":   "kernel",
 				"linuxctl_verb": "sysctl",
-				"description":   "Reads or writes a kernel parameter (sysctl) at runtime through /proc/sys. With `value` omitted it reads: `key` (dotted `net.ipv4.ip_forward` or slash form; a directory such as `net.ipv4` prints its subtree) returns `key = value` lines, and `read_all: true` (only when `key` is empty) prints every parameter, thousands of lines, uncapped. Reading needs no grant. With `value` it WRITES: that needs `privileged: true` and a grant, is refused for keys outside the user's `sysctl.write_keys` globs in mcp-sudo.yaml, and the reply shows the value the kernel now holds. Writes last until reboot; nothing is persisted to /etc/sysctl.d. For OS and kernel version use `system/os-release`, for memory figures `memory/usage`.",
+				"description":   "Read or change a Linux kernel parameter under `/proc/sys`. Pass `key` as a dotted name or path. A directory key reads its subtree. Use `read_all: true` without a key to read all entries in a potentially large response. To write a single-line `value`, the call needs `privileged: true` and a grant. The key must also match any `sysctl.write_keys` restrictions in the grant. Writes change the running kernel and do not edit persistent configuration. Returns text in `key = value` form.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
 						"key":        map[string]interface{}{"type": "string", "description": "Kernel parameter name, dotted (net.ipv4.ip_forward) or slash form (net/ipv4/conf/eth0.100/rp_filter). A directory (e.g. net.ipv4) reads its whole subtree."},
-						"value":      map[string]interface{}{"type": "string", "description": "Value to write (single line). If omitted, the parameter is read. Writing needs privileged: true and a matching sysctl.write_keys grant"},
+						"value":      map[string]interface{}{"type": "string", "description": "Single-line value to write. A write requires a root grant and must match any sysctl.write_keys restrictions. Omit to read."},
 						"read_all":   map[string]interface{}{"type": "boolean", "description": "Only when key is empty: read every parameter (thousands of lines, uncapped)"},
 						"privileged": map[string]interface{}{"type": "boolean", "description": "Run as root - required for writes. Needs a grant for this tool in mcp-sudo.yaml"},
 					},
@@ -498,7 +659,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "cpu/list",
 				"tools_group":   "cpu",
 				"linuxctl_verb": "get",
-				"description":   "Lists the machine's CPUs from /proc/cpuinfo. Read-only. Text output shows the number of logical processors and, for the FIRST processor only, vendor, model name, MHz (or BogoMIPS) and cache size. `output_format: json` (also yaml/table/wide) returns an array with one object per logical CPU using /proc/cpuinfo's own field names, which differ by architecture (x86 `model name`, `cpu MHz`, `flags`; ARM `CPU implementer`). It does not report sockets, cores or threads separately, and `topology_only` has no effect. For current load use `cpu/load-average`, for per-process CPU `processes/top`, for OS and kernel `system/os-release`.",
+				"description":   "Read logical CPU information from `/proc/cpuinfo`. The default text includes the processor count and available details from the first processor. JSON returns one record per logical processor, using architecture-specific field names from the kernel. The `topology_only` option has no effect. Use `cpu/load-average` for load and `system/activity` for live CPU sampling.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -511,7 +672,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "cpu/load-average",
 				"tools_group":   "cpu",
 				"linuxctl_verb": "load-average",
-				"description":   "Returns the 1, 5 and 15 minute load averages from sysinfo(2). Read-only; the only parameter is `output_format`. Load counts runnable plus uninterruptible tasks, not CPU percent: compare it with the number of logical CPUs from `cpu/list`. Text is `Load Average: 0.52, 0.48, 0.45`; `output_format: json` (also yaml/table/wide) returns an object with numbers `1_min`, `5_min`, `15_min`. For per-process CPU use `processes/top`, for memory `memory/usage`.",
+				"description":   "Read the 1-, 5- and 15-minute Linux load averages. Load counts runnable and uninterruptible tasks. Compare it with the logical CPU count from `cpu/list`. The default is text. JSON returns `1_min`, `5_min` and `15_min`. Use `processes/top` for per-process CPU use or `system/activity` for live CPU sampling.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -522,7 +683,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "disks/list",
 				"tools_group":   "disks",
 				"linuxctl_verb": "get",
-				"description":   "Lists block devices as a tree (like `lsblk`): disks, partitions, and LVM/dm-crypt/RAID volumes nested under the devices they are built on, with MAJ:MIN, RM, SIZE, RO, TYPE and MOUNTPOINTS, read from /sys/class/block (no lsblk needed). Read-only. Empty devices and RAM disks are hidden unless `all: true`; SIZE is in bytes unless `human_readable`. `output_format: json` (also yaml/table/wide) returns an object `blockdevices`, an array of objects (name, kname, maj:min, rm, size, size_bytes, ro, type, mountpoints) with nested `children`. In containerized deployments use `privileged: true` (needs a grant) to see the host's mount points. For free space or inodes use `disks/free`, for folder sizes `disks/usage`, for the mount table `disks/mounts`, for partition boundaries `disks/partitions`, for I/O counters `disks/performance`, for SMART `disks/health`.",
+				"description":   "List disks, partitions and logical block devices as a tree, similar to `lsblk`. Shows device type, size, read-only and removable flags, and visible mount points. Set `all` to include empty devices and RAM disks. The default size unit is bytes. Use `human_readable` for sizes such as `60G`. JSON returns a `blockdevices` array with nested `children` and `size_bytes`. A granted privileged worker can see the host's mount points in a containerized deployment. Use `disks/free` for space and inodes, `disks/mounts` for mounts and `disks/performance` for I/O.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -551,11 +712,14 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "disks/performance",
 				"tools_group":   "disks",
 				"linuxctl_verb": "performance",
-				"description":   "Returns block-device I/O counters from /proc/diskstats: reads and writes completed and merged, sectors (512 bytes) and milliseconds spent, in-flight I/Os and weighted I/O time. Values are CUMULATIVE since boot, not rates and not iostat's per-interval figures; there is no %util or await, so sample twice and subtract to get a rate. Read-only. Without `device` all devices are listed except `loop*` and `ram*`; a name such as `sda` (find them with `disks/list`) selects one, and an unknown name gives `no such block device`. Text output is a table; `output_format: json` and `yaml` (real YAML here) return an array of objects with 14 fields (major, minor, device_name, reads_completed, ..., weighted_time_ios_ms). For capacity use `disks/free`, for SMART health `disks/health`.",
+				"description":   "Read block device I/O from `/proc/diskstats`. With neither `count` nor `interval_seconds`, return a snapshot of cumulative operation, sector and time counters, plus current in-flight I/O. The snapshot defaults to a text table and supports JSON or YAML. Supply `count` or `interval_seconds` for interval reports with elapsed time, operation and byte rates, and average read and write latency when available. Each option defaults to 1 in sampling mode. Their product is limited to 20 seconds. Interval output is JSON by default and also supports YAML. Set `device` to an exact block device name, or omit it to list devices other than loop and RAM devices.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
-						"output_format": map[string]interface{}{"type": "string", "description": "json or yaml (real YAML) for structured output; default is a text table"},
+						"count":            map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 10, "description": "Number of interval reports; defaults to one in sampling mode"},
+						"interval_seconds": map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 10, "description": "Seconds between reads, default one; count times interval must be at most 20 seconds"},
+
+						"output_format": map[string]interface{}{"type": "string", "description": "Use json or yaml for structured output. The default is text for a snapshot and JSON for interval samples."},
 						"device":        map[string]interface{}{"type": "string", "description": "Block device name such as 'sda' (see disks/list); omit for all except loop* and ram*"},
 					},
 				},
@@ -564,7 +728,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "disks/health",
 				"tools_group":   "disks",
 				"linuxctl_verb": "health",
-				"description":   "Returns a drive's SMART data as smartctl's JSON (wraps `smartctl -j -a`; the smartmontools package must be installed or the call fails saying so). Read-only, but normally needs root: use `privileged: true` (needs a grant), since without it smartctl usually cannot open the device. `device` is a bare kernel name such as `sda` or `nvme0n1`, never a path; find names with `disks/list`. The reply is smartctl's JSON verbatim (keys such as smart_status, temperature, ata_smart_attributes or nvme_smart_health_information_log vary by drive type); a non-zero smartctl exit is not an error when it printed JSON, and virtual disks report SMART as unsupported. For I/O counters use `disks/performance`.",
+				"description":   "Read SMART data for one block device with `smartctl` from the smartmontools package. Pass a device name such as `sda` or `nvme0n1`. Use `disks/list` to find names. Reading SMART usually needs a root grant. Returns the JSON emitted by `smartctl`, even when its exit status reports a drive problem. Inspect the status fields in the response. Some devices do not expose SMART data. Use `disks/performance` for I/O counters and rates.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -575,10 +739,17 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				},
 			},
 			map[string]interface{}{
+				"name":          "disks/raid",
+				"tools_group":   "disks",
+				"linuxctl_verb": "raid",
+				"description":   "Read Linux software RAID status from `/proc/mdstat`. Returns JSON with the source, its availability and an array of RAID devices. Reports array state, member flags, degraded count and recovery progress when Linux exposes them. An available source with an empty array means there are no RAID arrays listed.",
+				"inputSchema":   map[string]interface{}{"type": "object", "properties": map[string]interface{}{}},
+			},
+			map[string]interface{}{
 				"name":          "disks/partitions",
 				"tools_group":   "disks",
 				"linuxctl_verb": "partitions",
-				"description":   "Lists the partitions of a disk with start sector and size in sectors and bytes, read natively from /sys/class/block (no fdisk). Read-only. `device` names the PARENT DISK (`sda`, `nvme0n1`), not a partition; without it every disk's partitions are listed. A sector size of 512 bytes is assumed. It does not report partition type, label, UUID or filesystem: use `disks/list` or `disks/mounts` for those, and `disks/list` to find device names. A named disk without partitions is an error (`no partitions found for device`). Output is a text table; when `output_format` is set to any non-empty value (the parameter is accepted although not listed in the schema) it is an indented JSON array of objects (device, parent_disk, number, start_sector, size_sectors, size_bytes).",
+				"description":   "List partitions with their number, first sector and size in sectors and bytes, using 512 bytes per sector. To filter, pass the parent disk name such as `sda` or `nvme0n1`. A named disk with no partitions returns an error. The default is a text table. A nonempty `output_format` returns a JSON array. Use `disks/list` for block device names and `disks/mounts` for mounted filesystems.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -587,15 +758,25 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				},
 			},
 			map[string]interface{}{
+				"name":          "network/firewall",
+				"tools_group":   "network",
+				"linuxctl_verb": "firewall",
+				"description":   "Inspect firewall configuration visible in the worker's network namespace. Reports UFW and firewalld and distinguishes nftables from legacy IPv4 and IPv6 iptables. JSON marks unavailable or inaccessible managers and backends separately from those with no rules. The default `summary` view gives counts. Use `rules` for rules and manager details. Visibility depends on installed tools, permissions and the worker's network namespace.",
+				"inputSchema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+					"view":       map[string]interface{}{"type": "string", "enum": []string{"summary", "rules"}, "description": "Summary counts (default) or native rules and manager details"},
+					"privileged": map[string]interface{}{"type": "boolean", "description": "Run as root with a network/firewall grant. The worker also needs access to its network namespace."},
+				}},
+			},
+			map[string]interface{}{
 				"name":          "network/trace-path",
 				"tools_group":   "network",
 				"linuxctl_verb": "trace-path",
-				"description":   "Traces the network path to a host by running the external `traceroute` binary (not tracepath; it must be installed on the host). Read-only, but it sends probe packets. `host` is a hostname or IP; `max_hops` defaults to traceroute's 30 and is capped at 255. There is no timeout parameter and the 30 s worker limit kills slow traces (30 hops x 3 probes can take minutes), so set a low `max_hops` such as 15. Non-responding hops show as `* * *`. Returns traceroute's raw text; there is no `output_format`. Use `network/ping` first for basic reachability, `network/nslookup` for DNS problems.",
+				"description":   "Trace the network path to a hostname or IP address with the external `traceroute` command. It sends probes and returns the command's text output. A `*` marks a probe without a reply. The default hop limit comes from `traceroute`, usually 30. Set `max_hops` to limit the path within the worker timeout. Use `network/icmp-ping` for ICMP reachability or `network/tcp-connect` to check a TCP port.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
 						"host":     map[string]interface{}{"type": "string", "description": "Target hostname or IP address"},
-						"max_hops": map[string]interface{}{"type": "integer", "description": "Maximum hops (default 30, capped at 255); keep it low, the 30 s worker limit kills slow traces"},
+						"max_hops": map[string]interface{}{"type": "integer", "description": "Maximum hops, capped at 255. If omitted, use traceroute's default."},
 					},
 					"required": []string{"host"},
 				},
@@ -604,12 +785,23 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "system/os-release",
 				"tools_group":   "system",
 				"linuxctl_verb": "os-release",
-				"description":   "Returns the Linux distribution and kernel version: the contents of /etc/os-release plus the uname line (system, host name, release, version, machine). Read-only. In a containerized daemon /etc/os-release is the container image's, not the host's. Text has an `OS Release Info:` block with the raw file and a `Kernel Info:` line; `output_format: json` (also yaml/table/wide) returns an object with `os_release` (the raw file text, not parsed into fields) and `kernel` (the uname line). For CPU details use `cpu/list`, for kernel parameters `kernel/system-control`.",
+				"description":   "Read Linux distribution details from the worker's `/etc/os-release` and kernel information from uname. When the worker runs inside a container, `/etc/os-release` describes that image. The default is text. JSON returns `os_release` with the raw file and `kernel` with the uname line.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
 						"output_format": map[string]interface{}{"type": "string", "description": "Use json for structured output (yaml, table and wide return the same JSON); default is text"}},
 				},
+			},
+			map[string]interface{}{
+				"name":          "system/activity",
+				"tools_group":   "system",
+				"linuxctl_verb": "activity",
+				"description":   "Sample live CPU, load, memory, paging, disk or network activity visible to the worker. Choose a `view`, or use the default `vmstat` view. The call takes a baseline and returns JSON interval samples with timestamps, elapsed time, gauges and rates where available. `count` and `interval_seconds` both default to 1 and their product is limited to 20 seconds. Network figures are scoped to the worker's network namespace. Use `disks/performance` for disk-specific sampling.",
+				"inputSchema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+					"view":             map[string]interface{}{"type": "string", "enum": []string{"vmstat", "cpu", "load", "memory", "paging", "disk", "network"}, "description": "Select the activity view, default vmstat"},
+					"count":            map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 10, "description": "Number of interval samples, default 1"},
+					"interval_seconds": map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 10, "description": "Seconds between samples, default 1. Count times interval must not exceed 20 seconds."},
+				}},
 			},
 			map[string]interface{}{
 				"name":          "system/packages",
@@ -619,11 +811,19 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
+						"view":          map[string]interface{}{"type": "string", "enum": []string{"installed", "upgradable"}, "description": "Installed packages by default. Use upgradable to inspect cached APT or APK updates."},
 						"output_format": map[string]interface{}{"type": "string", "description": "Use json for structured output (yaml, table and wide return the same JSON); default is text"},
 						"name":          map[string]interface{}{"type": "string", "description": "Only packages whose name matches this glob or exact name (e.g. 'openssh-*', '*ssl*', 'curl')"},
 						"privileged":    map[string]interface{}{"type": "boolean", "description": "Run as root. Needs a grant for this tool in mcp-sudo.yaml, otherwise refused"},
 					},
 				},
+			},
+			map[string]interface{}{
+				"name":          "users/sessions",
+				"tools_group":   "users",
+				"linuxctl_verb": "sessions",
+				"description":   "Read current login sessions from systemd-logind over the system bus. Returns a JSON array with session ID, account and, where available, seat, terminal, login time and remote source. `details_available: false` marks a session whose details could not be read. Use `logs/logins` for login records.",
+				"inputSchema":   map[string]interface{}{"type": "object", "properties": map[string]interface{}{}},
 			},
 			map[string]interface{}{
 				"name":          "users/list",
@@ -643,7 +843,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "auth/sudo-rules",
 				"tools_group":   "auth",
 				"linuxctl_verb": "sudo-rules",
-				"description":   "Shows which tools YOU may run as root: your `privileged` grants from mcp-sudo.yaml with their `paths`, `containers`, `prune`, `network` and `sysctl` restrictions. It does not list which tools you may call at all: unprivileged calls need no grant, except docker/* and daemon/reload-config, which always do. Read-only and answered by the daemon itself. Call it before a `privileged: true` request or after a permission-denied error. Text is `Your authorized privileged tools:` followed by JSON; `output_format: json` returns only that JSON, whose keys are capitalised Go field names (Tools, Resources, Allowed, Paths, Containers, Prune, Network, Sysctl). No grants gives `You have no privileged tools authorized in mcp-sudo.yaml.` (JSON: `{}`). After an operator edits grants, `daemon/reload-config` applies them.",
+				"description":   "Show the calling account's current root grants for tools and resources from `mcp-sudo.yaml`, with restrictions such as paths, containers, prune targets, network destinations and sysctl keys. Use this before a privileged call or to check why a grant was refused. The default is text with the grants as JSON. Set `output_format` to `json` for the grants alone, or `{}` when there are no grants.",
 				"inputSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -660,7 +860,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 		"name":          "daemon/reload-config",
 		"tools_group":   "daemon",
 		"linuxctl_verb": "reload",
-		"description":   "Re-reads mcpd's config files (daemon.yaml, users.yaml, mcp-sudo.yaml) and applies them without a restart: users and tokens, per-user grants, rate limits and tool timeouts. The files themselves are edited on the host (linuxctl); this only reloads them. Mutating (replaces the in-memory config) and always needs `allowed: true` for `daemon/reload-config` in the caller's grant; there is no unprivileged mode. The files are validated strictly first (a misspelled key is an error): if any is invalid nothing changes and the error is returned. Sessions of removed users and of users whose token changed are closed, possibly the caller's own. Server settings (port, TLS, `worker.containerized`, Docker socket) still need a restart. Returns free text listing what changed. Takes no parameters; verify grants afterwards with `auth/sudo-rules`.",
+		"description":   "Validate and apply changes from `daemon.yaml`, `users.yaml` and `mcp-sudo.yaml`. Reloads users and tokens, grants, rate limits, tool timeouts and logging. If validation fails, the active configuration stays in place. Removing a user or changing a token closes that user's current sessions, which may include the caller's session. Listener, TLS, Docker socket and container worker settings still require a restart. Takes no arguments and requires an `allowed: true` grant for `daemon/reload-config`. Returns a text summary. Use `auth/sudo-rules` to verify the active grants.",
 		"inputSchema": map[string]interface{}{
 			"type":       "object",
 			"properties": map[string]interface{}{},
@@ -728,6 +928,9 @@ func (h *RPCHandler) HandleToolsCall(session *Session, req JSONRPCRequest, resp 
 
 		start := time.Now()
 		loggedArgs := redactArgs(params.Arguments) // before the path/policy rewrites below
+		if params.Name == config.HostExecTool {
+			loggedArgs = "(command arguments omitted)"
+		}
 
 		toolRes := ToolResult{}
 		var resultText string
@@ -739,10 +942,19 @@ func (h *RPCHandler) HandleToolsCall(session *Session, req JSONRPCRequest, resp 
 
 		standardWorkers := map[string]bool{
 			"files/list":            true,
+			"files/compress":        true,
+			"files/decompress":      true,
+			"files/archive-extract": true,
+			"files/archive-create":  true,
+			"files/archive-read":    true,
 			"files/read":            true,
 			"files/create":          true,
 			"files/update":          true,
+			"lvm/pvs":               true,
+			"lvm/vgs":               true,
+			"lvm/lvs":               true,
 			"files/find":            true,
+			"files/deleted-open":    true,
 			"files/filetype":        true,
 			"files/chmod":           true,
 			"files/chown":           true,
@@ -759,6 +971,7 @@ func (h *RPCHandler) HandleToolsCall(session *Session, req JSONRPCRequest, resp 
 			"disks/mounts":          true,
 			"disks/performance":     true,
 			"disks/health":          true,
+			"disks/raid":            true,
 			"disks/partitions":      true,
 			"processes/list":        true,
 			"processes/top":         true,
@@ -768,12 +981,18 @@ func (h *RPCHandler) HandleToolsCall(session *Session, req JSONRPCRequest, resp 
 			"network/curl":          true,
 			"network/arp":           true,
 			"network/ping":          true,
+			"network/certificate":   true,
+			"network/tcp-connect":   true,
+			"network/icmp-ping":     true,
+			"network/firewall":      true,
 			"network/trace-path":    true,
 			"memory/usage":          true,
 			"cpu/list":              true,
 			"cpu/load-average":      true,
 			"system/os-release":     true,
+			"system/activity":       true,
 			"system/packages":       true,
+			"users/sessions":        true,
 			"users/list":            true,
 			"docker/containers":     true,
 			"docker/manage":         true,
@@ -799,6 +1018,18 @@ func (h *RPCHandler) HandleToolsCall(session *Session, req JSONRPCRequest, resp 
 			// No need to spawn an isolated worker to read our own memory config
 			resultText, execErr = sudorules.SudoRules(params.Arguments, session.User, sudoCfg)
 
+		} else if params.Name == config.HostExecTool {
+			var call hostexec.Request
+			call, execErr = hostexec.Parse(params.Arguments)
+			if execErr == nil {
+				execErr = sudoCfg.CheckHostExec(session.User, call.Path, call.Args, call.Privileged)
+			}
+			if execErr == nil {
+				execErr = hostexec.CheckExecutable(call.Path)
+			}
+			if execErr == nil {
+				resultText, execErr = worker.SpawnWorker(session.User, params.Name, params.Arguments, call.Privileged, sudoCfg, h.timeoutFor(params.Name))
+			}
 		} else if params.Name == config.CronTool {
 			// Whose crontab, and whether this caller may, is decided here; the
 			// worker only carries out the prepared call (see cron.go).
@@ -846,7 +1077,16 @@ func (h *RPCHandler) HandleToolsCall(session *Session, req JSONRPCRequest, resp 
 			// Tools with a path argument, run as root, are limited to their
 			// grant's paths - no paths, no root (see config.PathTools).
 			allowedPaths := sudoCfg.GetAllowedPaths(session.User, params.Name)
-			if execErr == nil && config.PathTools[params.Name] && baseArgs.Privileged {
+			if params.Name == "files/deleted-open" && baseArgs.Privileged && execErr == nil && !config.CoversRoot(allowedPaths) {
+				execErr = fmt.Errorf("user %s needs a paths grant covering / for a privileged deleted-open scan", session.User)
+			}
+			if execErr == nil && baseArgs.Privileged && (params.Name == "files/compress" || params.Name == "files/decompress" || params.Name == "files/archive-create" || params.Name == "files/archive-extract") {
+				sourceField := "source"
+				if params.Name == "files/archive-extract" {
+					sourceField = "path"
+				}
+				params.Arguments, execErr = authorizeTransformPaths(params.Arguments, allowedPaths, sourceField)
+			} else if execErr == nil && config.PathTools[params.Name] && params.Name != "files/deleted-open" && baseArgs.Privileged {
 				checkPath := baseArgs.Path
 				if checkPath == "" && params.Name == "files/find" {
 					checkPath = "/" // files/find's own default
@@ -896,11 +1136,25 @@ func (h *RPCHandler) HandleToolsCall(session *Session, req JSONRPCRequest, resp 
 			// Outbound network tools get this user's per-tool network
 			// policy injected by the daemon - always set or removed here,
 			// so a caller can never supply their own "_network_policy".
-			if params.Name == "network/curl" || params.Name == "network/ping" {
+			switch params.Name {
+			case "network/curl", "network/ping", "network/tcp-connect", "network/icmp-ping", "network/certificate":
 				var argMap map[string]interface{}
 				if err := json.Unmarshal(params.Arguments, &argMap); err == nil {
+					if argMap == nil {
+						argMap = make(map[string]interface{})
+					}
 					delete(argMap, "_network_policy")
-					if pol := sudoCfg.NetworkPolicy(session.User, params.Name); pol != nil {
+					pol := sudoCfg.NetworkPolicy(session.User, params.Name)
+					if pol == nil && params.Name == "network/certificate" {
+						pol = sudoCfg.NetworkPolicy(session.User, "network/curl")
+						if pol == nil {
+							pol = sudoCfg.NetworkPolicy(session.User, "network/tcp-connect")
+						}
+					}
+					if pol == nil && (params.Name == "network/tcp-connect" || params.Name == "network/icmp-ping" || params.Name == "network/certificate") {
+						pol = sudoCfg.NetworkPolicy(session.User, "network/ping")
+					}
+					if pol != nil {
 						argMap["_network_policy"] = pol
 					}
 					if b, err := json.Marshal(argMap); err == nil {

@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Partitions
 
 **Tool Name**: `disks/partitions`
@@ -16,7 +19,9 @@ Output is a text table; when `output_format` is set to any non-empty value (the 
 | --- | --- | --- | --- |
 | `device` | string | no | Parent disk name such as 'sda' or 'nvme0n1' (not a partition); omit for all disks |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -28,7 +33,24 @@ linuxctl get disks partitions vda --output json
 ```
 
 Output (Ubuntu 24.04 VPS):
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
 ```text
+- device: vda1
+  parent_disk: vda
+  number: 1
+  start_sector: 2048
+  size_sectors: 31455232
+  size_bytes: 16105078784
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
 [
   {
     "device": "vda1",
@@ -40,6 +62,9 @@ Output (Ubuntu 24.04 VPS):
   }
 ]
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 
@@ -57,6 +82,23 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- device: vda1
+  parent_disk: vda
+  number: 1
+  start_sector: 2048
+  size_sectors: 31455232
+  size_bytes: 16105078784
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -71,6 +113,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

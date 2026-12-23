@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Sudo-Rules
 
 **Tool Name**: `auth/sudo-rules`
@@ -16,7 +19,9 @@ No grants gives `You have no privileged tools authorized in mcp-sudo.yaml.` (JSO
 | --- | --- | --- | --- |
 | `output_format` | string | no | Use json for structured output (yaml, table and wide return the same JSON); default is text |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -101,6 +106,67 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Your authorized privileged tools:
+{
+  "Tools": {
+    "auth/sudo-rules": {
+      "Allowed": true,
+      "Paths": null
+    },
+    "cpu/list": {
+      "Allowed": true,
+      "Paths": null
+    },
+    "cpu/load-average": {
+      "Allowed": true,
+      "Paths": null
+    },
+    "disks/free": {
+      "Allowed": true,
+      "Paths": null
+    },
+    "disks/health": {
+      "Allowed": true,
+      "Paths": null
+    },
+    "disks/list": {
+      "Allowed": true,
+      "Paths": null
+    },
+    "disks/mounts": {
+      "Allowed": true,
+      "Paths": null
+    },
+    "disks/partitions": {
+      "Allowed": true,
+      "Paths": null
+    },
+    "disks/performance": {
+      "Allowed": true,
+      "Paths": null
+    },
+    "disks/usage": {
+      "Allowed": true,
+      "Paths": null
+    },
+    "files/content": {
+      "Allowed": true,
+      "Paths": null
+    },
+    "files/create": {
+      "Allowed": true,
+...
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -115,6 +181,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

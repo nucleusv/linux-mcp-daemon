@@ -1,10 +1,21 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # USB Devices
 
 **URI**: `devices://usb`
 
 List attached USB devices with their vendors, products, and bus addresses. The result is similar to `lsusb`.
 
-## Example
+## Arguments
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `uri` | string | yes | Exact URI `devices://usb` for `resources/read`. Requires an explicit resource grant in `mcp-sudo.yaml`. |
+
+<span id="example" />
+
+## Usage
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
 
@@ -16,6 +27,22 @@ linuxctl resource devices://usb
 ```
 
 Output (Ubuntu 24.04 VPS):
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- bus_id: usb1
+  vendor_id: 1d6b
+  product_id: '0001'
+  manufacturer: Linux 6.8.0-142-generic uhci_hcd
+  product: UHCI Host Controller
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 [
   {
@@ -27,6 +54,9 @@ Output (Ubuntu 24.04 VPS):
   }
 ]
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 
@@ -44,6 +74,22 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- bus_id: usb1
+  vendor_id: 1d6b
+  product_id: '0001'
+  manufacturer: Linux 6.8.0-142-generic uhci_hcd
+  product: UHCI Host Controller
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -59,6 +105,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strings"
 )
@@ -12,7 +13,14 @@ import (
 func runDescribe(authToken string, tpl TemplateDef, positional []string, outputFormat string) {
 	uris, extra := buildDescribeURIs(tpl, positional)
 	if len(uris) == 0 {
-		fmt.Fprintln(os.Stderr, crontabDescribeUsage)
+		switch tpl.URITemplate {
+		case "process://{pid}/env/{name}":
+			fmt.Fprintln(os.Stderr, "Usage: linuxctl get processes env PID NAME")
+		case "process://{pid}/env-names", "process://{pid}/fd-usage":
+			fmt.Fprintf(os.Stderr, "Usage: linuxctl get processes %s PID\n", tpl.LinuxctlVerb)
+		default:
+			fmt.Fprintln(os.Stderr, crontabDescribeUsage)
+		}
 		os.Exit(1)
 	}
 	if len(extra) > 0 {
@@ -66,6 +74,20 @@ func buildDescribeURIs(tpl TemplateDef, positional []string) ([]string, []string
 			uris = append(uris, strings.Replace(base, "{target}", target, 1))
 		}
 		return uris, extra
+
+	case "process://{pid}/env/{name}":
+		if len(positional) < 2 || positional[0] == "" || positional[1] == "" {
+			return nil, nil
+		}
+		uri, _ := fillTemplate(tpl.URITemplate, []string{positional[0], url.PathEscape(positional[1])})
+		return []string{uri}, positional[2:]
+
+	case "process://{pid}/env-names", "process://{pid}/fd-usage":
+		if len(positional) == 0 || positional[0] == "" {
+			return nil, nil
+		}
+		uri, extra := fillTemplate(tpl.URITemplate, positional)
+		return []string{uri}, extra
 
 	case crontabTemplate:
 		if len(positional) == 0 || positional[0] == "" {

@@ -6,12 +6,14 @@ import (
 	"io"
 	"os"
 	"strings"
+	"syscall"
 
 	"github.com/nucleusv/linux-mcp-daemon/internal/fsafe"
 )
 
 // UpdateFileArgs defines the parameters for the files/update tool.
 type UpdateFileArgs struct {
+	Truncate  bool   `json:"truncate,omitempty"`
 	Path      string `json:"path"`                 // Path is the absolute path to the file to update. Required.
 	Content   string `json:"content"`              // Content is the text to append or insert. Required.
 	Append    bool   `json:"append,omitempty"`     // Append adds the content to the very end of the file.
@@ -33,6 +35,33 @@ func Update(argsJSON []byte) (string, error) {
 		return "", fmt.Errorf("path argument is required")
 	}
 
+	if args.Truncate {
+		if args.Append || args.StartLine != nil || args.EndLine != nil || args.Content != "" {
+			return "", fmt.Errorf("truncate cannot be combined with append, replacement lines or content")
+		}
+		var f *os.File
+		var err error
+		if args.NoFollow {
+			f, err = fsafe.OpenFile(args.Path, os.O_WRONLY|syscall.O_NONBLOCK)
+		} else {
+			f, err = os.OpenFile(args.Path, os.O_WRONLY|syscall.O_NONBLOCK, 0)
+		}
+		if err != nil {
+			return "", err
+		}
+		defer f.Close()
+		stat, err := f.Stat()
+		if err != nil {
+			return "", err
+		}
+		if !stat.Mode().IsRegular() {
+			return "", fmt.Errorf("truncate needs a regular file")
+		}
+		if err := f.Truncate(0); err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("Truncated %s to zero bytes", args.Path), nil
+	}
 	if args.Append {
 		var file *os.File
 		var err error

@@ -3,6 +3,7 @@ package connections
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"text/tabwriter"
@@ -63,6 +64,7 @@ func stateSet(state string) (map[string]bool, error) {
 
 // GetConnectionsArgs defines the parameters for the network/connections tool.
 type GetConnectionsArgs struct {
+	PID          *int   `json:"pid,omitempty"`
 	OutputFormat string `json:"output_format,omitempty"` // OutputFormat specifies the desired output format (e.g. "json"). Defaults to text.
 	State        string `json:"state,omitempty"`         // State filters by connection state (e.g., "ESTABLISHED", "LISTEN").
 	Port         int    `json:"port,omitempty"`          // Port filters by a specific local or remote port.
@@ -77,6 +79,9 @@ func Connections(argsJSON []byte) (string, error) {
 		if err := json.Unmarshal(argsJSON, &args); err != nil {
 			return "", fmt.Errorf("invalid arguments: %v", err)
 		}
+	}
+	if args.PID != nil && *args.PID <= 0 {
+		return "", fmt.Errorf("pid must be positive")
 	}
 	var states map[string]bool
 	if args.State != "" {
@@ -102,6 +107,9 @@ func Connections(argsJSON []byte) (string, error) {
 		}
 		if s.Inode != 0 {
 			s.Processes = owners[s.Inode]
+		}
+		if args.PID != nil && !slices.ContainsFunc(s.Processes, func(p kernel.Process) bool { return p.PID == *args.PID }) {
+			continue
 		}
 		out = append(out, s)
 	}

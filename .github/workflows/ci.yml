@@ -1,0 +1,51 @@
+name: Pull request checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Vet Go code
+        run: go vet ./...
+      - name: Run Go tests
+        run: go test ./...
+      - name: Check package READMEs
+        run: bash scripts/check_readmes.sh
+      - name: Check API documentation
+        run: bash scripts/check_docs.sh
+
+  docs:
+    name: Documentation build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: docs/website
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: docs/website/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build the documentation site
+        env:
+          DOCS_BASE_URL: /linux-mcp-daemon/next/
+          DOCS_VERSION: next
+        run: npm run build

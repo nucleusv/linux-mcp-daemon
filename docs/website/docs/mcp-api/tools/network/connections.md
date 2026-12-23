@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Connections
 
 **Tool Name**: `network/connections`
@@ -24,7 +27,9 @@ Two things only netlink knows, which `/proc/net` doesn't carry, differ from `ss`
 | `privileged` | boolean | no | Run as root to see PIDs of other users. Needs a grant for this tool in mcp-sudo.yaml, otherwise refused |
 | `state` | string | no | Filter by TCP state, case-insensitive (LISTEN/listening, ESTABLISHED, TIME_WAIT, CLOSE_WAIT, SYN_SENT, ...). Omit to list all sockets - active connections and listening ports. |
 
-## Find sockets owned by a process
+## Usage
+
+### Find sockets owned by a process
 
 Use the PID from `processes/list` to check which sockets a process owns. Add `--state listening` to show only listening TCP and unconnected UDP sockets.
 
@@ -41,7 +46,7 @@ tcp    LISTEN  0       0       [::]:9091           [::]:*             users:(("m
 
 The PID filter needs access to the process's file descriptors. Omit `--privileged true` when your account can already read them. An empty result means the worker found no matching sockets with an owner it could see.
 
-## Example
+### Example
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -73,6 +78,31 @@ Structured, for one port:
 linuxctl get network connections --state listening --port 9091 --privileged true -o json
 ```
 
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- netid: tcp
+  state: LISTEN
+  recv_q: 0
+  send_q: 0
+  local_address: '::'
+  local_port: 9091
+  peer_address: '::'
+  peer_port: 0
+  uid: 0
+  inode: 529827
+  processes:
+  - name: mcpd
+    pid: 124908
+    fd: 4
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 [
   {
@@ -97,6 +127,9 @@ linuxctl get network connections --state listening --port 9091 --privileged true
 ]
 ```
 
+</TabItem>
+</Tabs>
+
 </details>
 
 <details>
@@ -117,6 +150,26 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Netid  State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
+tcp    LISTEN  0       0       0.0.0.0:22          0.0.0.0:*          users:(("systemd",pid=1,fd=118),("sshd",pid=837,fd=3))
+tcp    LISTEN  0       0       127.0.0.1:45861     0.0.0.0:*          users:(("containerd",pid=813,fd=15))
+tcp    LISTEN  0       0       [::]:22             [::]:*             users:(("systemd",pid=1,fd=119),("sshd",pid=837,fd=4))
+tcp    LISTEN  0       0       [::]:9091           [::]:*             users:(("mcpd",pid=29372,fd=4))
+tcp    LISTEN  0       0       [::]:9092           [::]:*             users:(("mcpd",pid=29447,fd=4))
+udp    UNCONN  0       0       0.0.0.0:40414       0.0.0.0:*          users:(("docker-proxy",pid=7295,fd=7))
+udp    UNCONN  0       0       203.0.113.117:68   0.0.0.0:*          users:(("systemd-network",pid=399,fd=21))
+udp    UNCONN  0       0       [::]:40414          [::]:*             users:(("docker-proxy",pid=7300,fd=7))
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -131,5 +184,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>

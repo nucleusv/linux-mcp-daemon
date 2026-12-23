@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Load-Average
 
 **Tool Name**: `cpu/load-average`
@@ -14,7 +17,9 @@ Text is `Load Average: 0.52, 0.48, 0.45`; `output_format: json` (also yaml/table
 | --- | --- | --- | --- |
 | `output_format` | string | no | Use json for structured output (yaml, table and wide return the same JSON); default is text |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -50,6 +55,18 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Load Average: 0.59, 2.59, 4.79
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -64,6 +81,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

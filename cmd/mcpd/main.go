@@ -22,6 +22,11 @@ import (
 	"github.com/nucleusv/linux-mcp-daemon/internal/resources/kernel/modules"
 	"github.com/nucleusv/linux-mcp-daemon/internal/resources/network/interfaces"
 	"github.com/nucleusv/linux-mcp-daemon/internal/resources/network/routes"
+	"github.com/nucleusv/linux-mcp-daemon/internal/resources/security/audit"
+	"github.com/nucleusv/linux-mcp-daemon/internal/resources/security/lsm"
+	"github.com/nucleusv/linux-mcp-daemon/internal/resources/system/pressure"
+	"github.com/nucleusv/linux-mcp-daemon/internal/resources/system/reboot"
+	"github.com/nucleusv/linux-mcp-daemon/internal/resources/system/timesync"
 	"github.com/nucleusv/linux-mcp-daemon/internal/rpc"
 	"github.com/nucleusv/linux-mcp-daemon/internal/tlsutil"
 	cpulist "github.com/nucleusv/linux-mcp-daemon/internal/tools/cpu/list"
@@ -33,6 +38,7 @@ import (
 	diskmounts "github.com/nucleusv/linux-mcp-daemon/internal/tools/disks/mounts"
 	"github.com/nucleusv/linux-mcp-daemon/internal/tools/disks/partitions"
 	"github.com/nucleusv/linux-mcp-daemon/internal/tools/disks/performance"
+	"github.com/nucleusv/linux-mcp-daemon/internal/tools/disks/raid"
 	disk_usage "github.com/nucleusv/linux-mcp-daemon/internal/tools/disks/usage"
 	dockercontainers "github.com/nucleusv/linux-mcp-daemon/internal/tools/docker/containers"
 	dockerexec "github.com/nucleusv/linux-mcp-daemon/internal/tools/docker/exec"
@@ -43,10 +49,15 @@ import (
 	dockernetworks "github.com/nucleusv/linux-mcp-daemon/internal/tools/docker/networks"
 	dockerprune "github.com/nucleusv/linux-mcp-daemon/internal/tools/docker/prune"
 	dockervolumes "github.com/nucleusv/linux-mcp-daemon/internal/tools/docker/volumes"
+	"github.com/nucleusv/linux-mcp-daemon/internal/tools/files/archivecreate"
+	"github.com/nucleusv/linux-mcp-daemon/internal/tools/files/archiveextract"
+	"github.com/nucleusv/linux-mcp-daemon/internal/tools/files/archiveread"
 	chmodfile "github.com/nucleusv/linux-mcp-daemon/internal/tools/files/chmod"
 	chownfile "github.com/nucleusv/linux-mcp-daemon/internal/tools/files/chown"
+	"github.com/nucleusv/linux-mcp-daemon/internal/tools/files/compress"
 	content "github.com/nucleusv/linux-mcp-daemon/internal/tools/files/content"
 	createfile "github.com/nucleusv/linux-mcp-daemon/internal/tools/files/create"
+	"github.com/nucleusv/linux-mcp-daemon/internal/tools/files/deletedopen"
 	filetype "github.com/nucleusv/linux-mcp-daemon/internal/tools/files/filetype"
 	findfile "github.com/nucleusv/linux-mcp-daemon/internal/tools/files/find"
 	listfiles "github.com/nucleusv/linux-mcp-daemon/internal/tools/files/list"
@@ -57,10 +68,13 @@ import (
 	dmesg "github.com/nucleusv/linux-mcp-daemon/internal/tools/logs/dmesg"
 	journal_control "github.com/nucleusv/linux-mcp-daemon/internal/tools/logs/journal-control"
 	logins "github.com/nucleusv/linux-mcp-daemon/internal/tools/logs/logins"
+	"github.com/nucleusv/linux-mcp-daemon/internal/tools/lvm"
 	mem_usage "github.com/nucleusv/linux-mcp-daemon/internal/tools/memory/usage"
 	"github.com/nucleusv/linux-mcp-daemon/internal/tools/network/arp"
+	"github.com/nucleusv/linux-mcp-daemon/internal/tools/network/certificate"
 	"github.com/nucleusv/linux-mcp-daemon/internal/tools/network/connections"
 	"github.com/nucleusv/linux-mcp-daemon/internal/tools/network/curl"
+	"github.com/nucleusv/linux-mcp-daemon/internal/tools/network/firewall"
 	"github.com/nucleusv/linux-mcp-daemon/internal/tools/network/nslookup"
 	"github.com/nucleusv/linux-mcp-daemon/internal/tools/network/ping"
 	"github.com/nucleusv/linux-mcp-daemon/internal/tools/network/trace-path"
@@ -71,10 +85,13 @@ import (
 	"github.com/nucleusv/linux-mcp-daemon/internal/tools/services/list"
 	manage_service "github.com/nucleusv/linux-mcp-daemon/internal/tools/services/manage"
 	status_service "github.com/nucleusv/linux-mcp-daemon/internal/tools/services/status"
+	"github.com/nucleusv/linux-mcp-daemon/internal/tools/system/activity"
+	hostexec "github.com/nucleusv/linux-mcp-daemon/internal/tools/system/execute"
 	osrelease "github.com/nucleusv/linux-mcp-daemon/internal/tools/system/os-release"
 	"github.com/nucleusv/linux-mcp-daemon/internal/tools/system/packages"
 	timerslist "github.com/nucleusv/linux-mcp-daemon/internal/tools/timers/list"
 	userslist "github.com/nucleusv/linux-mcp-daemon/internal/tools/users/list"
+	usersessions "github.com/nucleusv/linux-mcp-daemon/internal/tools/users/sessions"
 	"github.com/nucleusv/linux-mcp-daemon/internal/worker"
 )
 
@@ -128,6 +145,10 @@ func main() {
 			"network/curl":          curl.Curl,
 			"network/arp":           arp.ARP,
 			"network/ping":          ping.Ping,
+			"network/certificate":   certificate.Inspect,
+			"network/tcp-connect":   ping.TCPConnect,
+			"network/icmp-ping":     ping.ICMPPing,
+			"network/firewall":      firewall.Read,
 			"network/trace-path":    tracepath.TracePath,
 			"memory/usage":          mem_usage.Usage,
 			"cpu/list":              cpulist.List,
@@ -136,16 +157,29 @@ func main() {
 			"disks/mounts":          diskmounts.List,
 			"disks/performance":     performance.Performance,
 			"disks/health":          health.Health,
+			"disks/raid":            raid.Read,
 			"disks/partitions":      partitions.Partitions,
 			"system/os-release":     osrelease.OSRelease,
+			"system/activity":       activity.Sample,
 			"system/packages":       packages.List,
+			"users/sessions":        usersessions.List,
 			"users/list":            userslist.List,
 			"files/stat":            stat.Stat,
 			"files/content":         content.Content,
+			"files/compress":        compress.Run,
+			"system/execute":        hostexec.Run,
+			"files/decompress":      compress.Decompress,
+			"files/archive-extract": archiveextract.Extract,
+			"files/archive-create":  archivecreate.Create,
+			"files/archive-read":    archiveread.Read,
 			"files/read":            readfile.Read,
 			"files/create":          createfile.Create,
 			"files/update":          updatefile.Update,
+			"lvm/pvs":               func(_ []byte) (string, error) { return lvm.Report("pvs") },
+			"lvm/vgs":               func(_ []byte) (string, error) { return lvm.Report("vgs") },
+			"lvm/lvs":               func(_ []byte) (string, error) { return lvm.Report("lvs") },
 			"files/find":            findfile.Find,
+			"files/deleted-open":    deletedopen.List,
 			"files/filetype":        filetype.Type,
 			"files/chmod":           chmodfile.Chmod,
 			"files/chown":           chownfile.Chown,
@@ -154,6 +188,12 @@ func main() {
 			"read_dmi":              dmi.ReadDMI,
 			"read_modules":          modules.ReadModules,
 			"read_routes":           routes.ReadRoutes,
+			"read_time_sync":        timesync.Read,
+			"read_audit_rules":      audit.ReadRules,
+			"read_audit_status":     audit.ReadStatus,
+			"read_lsm":              lsm.Read,
+			"read_reboot":           reboot.Read,
+			"read_pressure":         pressure.Read,
 			"read_interfaces":       interfaces.ReadWorker,
 			"services/list":         list.List,
 			"timers/list":           timerslist.List,
@@ -267,6 +307,8 @@ func main() {
 		&cacheMu,
 		resourceCache,
 	)
+	rpcHandler.LVMStatus = probeLVM
+	logLVMStatus()
 	rpcHandler.ReloadConfig = reloadConfig
 
 	mux := http.NewServeMux()

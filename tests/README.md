@@ -58,3 +58,29 @@ For the full disk regression check, set `EXPECTED_RESERVED_BYTES` to the differe
 ```sh
 stat -f -c '%f %a %S' / | awk '{printf "%.0f\n", ($1 - $2) * $3}'
 ```
+
+
+## Published v0.6.0 artifacts
+
+On the Linux test host, save the AMD64 Debian package and `checksums.txt` from the [v0.6.0 release](https://github.com/nucleusv/linux-mcp-daemon/releases/tag/v0.6.0) in a dedicated directory. Run the package probe as a transient service with its own network namespace. Replace `TEST_USER` with an existing non-root Linux account.
+
+```bash
+sudo systemd-run --wait --pipe --collect --property=PrivateNetwork=yes \
+  --property=RuntimeMaxSec=90 /usr/bin/python3 "$PWD/tests/release_smoke.py" service \
+  /path/to/linux-mcp-daemon_0.6.0_amd64.deb /path/to/checksums.txt --user TEST_USER
+python3 tests/release_smoke.py docker
+```
+
+The Debian probe checks the package checksum, extracts the binary to temporary storage and runs it under systemd. The Docker probe starts the published image by digest in a container with its own loopback interface. Both use a temporary account configuration and trust each daemon's generated HTTPS certificate. They check discovery, a resource read, disk and memory totals, and denial of requests without authorization. The script stops the daemons and removes their temporary configuration. You can remove the downloaded package and checksum file after the run.
+
+## Permission matrix
+
+On Linux, run:
+
+```bash
+go test ./cmd/mcpd -run '^TestPermission' -v
+```
+
+The tests compare explicit permission cases with the current MCP tool registry, check Docker template grants and revoke a tool and resource grant over both legacy SSE and Streamable HTTP. The worker re-executes the test binary, which records the prepared request and Linux user ID. Both transports use a temporary loopback HTTPS server. The test binary performs no real tool operations.
+
+Run the same tests as root in a disposable Linux container to check both successful elevation and the drop to an ordinary user. The test binary is the only artifact that needs to be available inside the container. The container needs a non-root account named `nobody`. A run as an ordinary user covers the rules, denied requests and ordinary worker execution. It reports which positive elevated cases require the root fixture.

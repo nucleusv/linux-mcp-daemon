@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Delete
 
 **Tool Name**: `processes/delete`
@@ -21,7 +24,9 @@ Returns one text line, `Successfully sent signal SIGTERM to process N`; `output_
 | `privileged` | boolean | no | Run as root to signal other users' processes. Needs a grant for this tool in mcp-sudo.yaml, otherwise refused |
 | `signal` | string | no | SIGTERM (default), SIGKILL, SIGHUP, SIGINT, SIGQUIT, SIGUSR1, SIGUSR2, SIGSTOP, SIGCONT or SIGABRT; SIG prefix optional, case-insensitive |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -57,6 +62,18 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response (not executed here - hypothetical, matches the tool's source code):
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Successfully sent signal SIGTERM to process 1234
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -71,6 +88,9 @@ Response (not executed here - hypothetical, matches the tool's source code):
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

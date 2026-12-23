@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Manage
 
 **Tool Name**: `docker/manage`
@@ -66,7 +69,9 @@ How the result is reported:
 
 Typical orderings: `stop` then `remove` to delete a running container; `kill` instead of `stop` only when a process ignores `SIGTERM`; `pause`/`unpause` to freeze a workload without losing its memory. To check the state first use [`docker/containers`](./containers); to run a command inside use [`docker/exec`](./exec).
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -89,6 +94,21 @@ linuxctl start docker container db-1 -o json
 ```
 
 Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+action: start
+container: db-1
+id: 80d3cf9c8b3c4f5ed7b5a9d52c9f97d9759f585d0e9214f54646725eda7c0363
+result: ok
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "action": "start",
@@ -97,6 +117,9 @@ Output:
   "result": "ok"
 }
 ```
+
+</TabItem>
+</Tabs>
 
 An action the container is already in is a no-op, not a failure - Docker answers `304` and the tool reports it as `unchanged` rather than an error an agent would retry:
 
@@ -151,6 +174,18 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Container web-1 (e36aeba4369a): restart succeeded.
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -165,5 +200,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>

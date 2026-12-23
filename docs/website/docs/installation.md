@@ -77,7 +77,7 @@ curl -fsSL https://raw.githubusercontent.com/nucleusv/linux-mcp-daemon/main/scri
 On a machine with internet access, download the archive for your architecture, the checksum file, and the installer. This example uses Linux amd64.
 
 ```bash
-V=0.6.0 ARCH=amd64
+V=0.7.0 ARCH=amd64
 curl -fsSLO https://github.com/nucleusv/linux-mcp-daemon/releases/download/v$V/linux-mcp-daemon_${V}_linux_${ARCH}.tar.gz
 curl -fsSLO https://github.com/nucleusv/linux-mcp-daemon/releases/download/v$V/checksums.txt
 curl -fsSLO https://raw.githubusercontent.com/nucleusv/linux-mcp-daemon/main/scripts/install.sh
@@ -86,7 +86,7 @@ curl -fsSLO https://raw.githubusercontent.com/nucleusv/linux-mcp-daemon/main/scr
 Copy all three files into one directory on the offline host. Run the installer with the archive as input.
 
 ```bash
-sudo bash install.sh --archive linux-mcp-daemon_0.6.0_linux_amd64.tar.gz
+sudo bash install.sh --archive linux-mcp-daemon_0.7.0_linux_amd64.tar.gz
 ```
 
 Keep `checksums.txt` next to the archive so the installer can verify it. A checksum mismatch stops the install. A missing checksum file produces a warning.
@@ -165,7 +165,7 @@ Use a DEB or RPM package when you want to manage updates through the package man
 **Debian / Ubuntu:**
 
 ```bash
-V=0.6.0 ARCH=amd64    # or arm64
+V=0.7.0 ARCH=amd64    # or arm64
 curl -fsSLO https://github.com/nucleusv/linux-mcp-daemon/releases/download/v$V/linux-mcp-daemon_${V}_${ARCH}.deb
 sudo apt install ./linux-mcp-daemon_${V}_${ARCH}.deb
 ```
@@ -173,7 +173,7 @@ sudo apt install ./linux-mcp-daemon_${V}_${ARCH}.deb
 **RHEL / Rocky / Alma / Fedora:**
 
 ```bash
-V=0.6.0 ARCH=x86_64   # or aarch64
+V=0.7.0 ARCH=x86_64   # or aarch64
 curl -fsSLO https://github.com/nucleusv/linux-mcp-daemon/releases/download/v$V/linux-mcp-daemon-${V}-1.${ARCH}.rpm
 sudo dnf install ./linux-mcp-daemon-${V}-1.${ARCH}.rpm
 ```
@@ -202,7 +202,7 @@ Save the token from the second command. Once mcpd has started, run `sudo linuxct
 Run these commands on the Linux host with Docker. They create a writable configuration directory, add an MCP user, and start the container. Use a new configuration directory or back up an existing one before copying the defaults.
 
 ```bash
-IMAGE=ghcr.io/nucleusv/linux-mcp-daemon:latest   # or a fixed version, e.g. :0.6.0
+IMAGE=ghcr.io/nucleusv/linux-mcp-daemon:latest   # or a fixed version, e.g. :0.7.0
 
 # 1. Seed a configs directory on the host from the image's clean defaults
 sudo mkdir -p /etc/mcpd/configs

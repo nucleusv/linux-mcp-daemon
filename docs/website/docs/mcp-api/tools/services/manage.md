@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Manage
 
 **Tool Name**: `services/manage`
@@ -18,7 +21,9 @@ To see state use `services/list` or the `service://<name>/status` resource, for 
 | `service` | string | yes | Unit name; '.service' is appended if missing (e.g. 'kubelet' or 'kubelet.service') |
 | `privileged` | boolean | no | Run as root. Normally required (polkit); needs a grant for this tool in mcp-sudo.yaml |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -54,6 +59,18 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response (not executed here - hypothetical, matches the tool's source code):
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Job 482 completed with status: done
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -68,6 +85,9 @@ Response (not executed here - hypothetical, matches the tool's source code):
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

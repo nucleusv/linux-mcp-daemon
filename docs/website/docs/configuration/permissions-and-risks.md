@@ -23,7 +23,7 @@ Use a non-root account for each MCP user. mcpd rejects accounts with UID 0. Avoi
 | A token with no grants | Run ordinary calls within the account's Linux permissions. Docker calls, config reload, and strictly privileged device and kernel resources are denied. |
 | `allowed: true` for a root tool | Request root for that tool. Add any restriction required by the tool, such as a path list. |
 | `paths: [/var/log]` for a root path tool | Use that grant within `/var/log`. An attempt to leave the directory through a symbolic link is refused. |
-| `network:` on HTTP, TCP, ICMP, or TLS certificate tools | Limit destinations on ordinary and privileged calls. See [which tools use this policy and when they fall back to another policy](./mcp-sudo#restricting-network-destinations-networkcurl-networkping). |
+| `network:` on HTTP, TCP, ICMP, or TLS certificate tools | Limit destinations on ordinary and privileged calls. See [network policy and fallback order](./mcp-sudo#restricting-network-destinations-networkcurl-networkping). |
 | `sysctl.write_keys:` | Limit privileged writes to the listed kernel parameters. Ordinary reads use the account's permissions. |
 | `resources:` | Allow privileged reads of the listed resources. Fixed resources such as `devices://usb` use `"*"` in the grant. A `file://` grant can name a path prefix. |
 
@@ -75,7 +75,7 @@ Docker tools appear in the tool list even when the user has no grant for them. R
 
 ### Also dangerous without any grant
 
-- **Network access.** The worker can reach internal services and cloud metadata addresses if it has network access to them. For tools that use [destination policies](./mcp-sudo#restricting-network-destinations-networkcurl-networkping), set `deny_private: true` and add any private destinations the agent needs under `allow:`.
+- **Network access.** The network tools send requests from the worker. This can include internal services and cloud metadata addresses. Set `deny_private: true` unless the agent needs that access. Add specific exceptions under `allow:`.
 - **Logs and process data.** Command lines, environment fields, and logs can contain secrets. Review which of these the Linux account can read.
 - **Tokens.** Anyone with a token can act as that MCP user. Use HTTPS, issue a separate token per agent, and rotate it if it may have leaked.
 
@@ -95,7 +95,7 @@ Keep secrets out of job commands and output. Cron can include command text in it
 
 ## Recipes
 
-**Network diagnostics.** Start with the Linux account's normal permissions. This example limits destinations without granting root. For `network/curl`, the HTTP method determines what the request can do on the remote service.
+**Network diagnostics.** Start with the Linux account's normal permissions. This example adds a destination restriction without granting root. The rule controls where `network/curl` can connect. The requested HTTP method still determines what the call does there.
 
 ```yaml
 users:

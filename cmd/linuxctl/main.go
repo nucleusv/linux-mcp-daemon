@@ -23,7 +23,8 @@ import (
 )
 
 var (
-	serverURL   = flag.String("server", defaultServerURL(), "The URL of the mcpd server (default from MCP_SERVER env var)")
+	serverURL   = flag.String("server", defaultServerURL(), "mcpd base URL or a matching /sse or /mcp endpoint (default from MCP_SERVER)")
+	transport   = flag.String("transport", defaultTransport(), "Network transport: sse (default) or streamable-http (MCP_TRANSPORT)")
 	token       = flag.String("token", "", "Bearer token for authentication")
 	showVersion = flag.Bool("version", false, "Print the linuxctl version and exit")
 	silent      = flag.Bool("silent", false, "Print no errors or warnings (stderr), like curl -s - the exit status still tells a failure (for scripts)")
@@ -32,7 +33,7 @@ var (
 
 type JSONRPCRequest struct {
 	JSONRPC string      `json:"jsonrpc"`
-	ID      string      `json:"id"`
+	ID      string      `json:"id,omitempty"`
 	Method  string      `json:"method"`
 	Params  interface{} `json:"params,omitempty"`
 }
@@ -127,6 +128,10 @@ func main() {
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
+	if err := validateTransport(*transport); err != nil {
+		fmt.Fprintln(os.Stderr, "Error:", err)
+		os.Exit(1)
+	}
 
 	// 1. Get auth token
 	authToken := *token
@@ -144,7 +149,7 @@ func main() {
 		firstWord = rawArgs[0]
 	}
 
-	// 2. Connect to SSE
+	// 2. Connect using the selected transport.
 	if err := connect(authToken, firstWord); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -172,7 +177,7 @@ func main() {
 			if err != nil {
 				continue
 			}
-			postResp, err := hc.Do(postReq)
+			postResp, err := submitRPC(hc, postReq)
 			if err == nil {
 				postResp.Body.Close()
 			}
@@ -247,6 +252,19 @@ func main() {
 		os.Exit(0)
 	}
 
+	if firstWord == "execute" && len(rawArgs) >= 2 && rawArgs[1] == "command" {
+		args, output, err := parseHostExec(rawArgs[2:])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		resp := callMethod(authToken, nextID(), "tools/call", map[string]interface{}{
+			"name": "system/execute", "arguments": args,
+		})
+		renderResponse(resp, output, "content")
+		return
+	}
+
 	reg := fetchRegistry(authToken)
 
 	if firstWord == "explain" {
@@ -280,6 +298,12 @@ func main() {
 
 	switch action.Kind {
 	case "tool_call":
+		if (action.Tool.Name == fileCompressionTool || action.Tool.Name == fileDecompressionTool) && fileCompressionOperations[verb] != "" {
+			if _, supplied := flagArgs["operation"]; supplied {
+				fmt.Fprintf(os.Stderr, "Error: %s files already selects the operation; omit --operation\n", verb)
+				os.Exit(1)
+			}
+		}
 		toolArgs := map[string]interface{}{}
 		for k, v := range action.Args {
 			toolArgs[k] = v
@@ -357,16 +381,15 @@ func printPromptsList(authToken string) {
 	fmt.Println(string(b))
 }
 
-// printMCPInfo calls the real MCP initialize method and prints the raw
-// response - the server's own self-declared protocol version and
-// capabilities, straight from the handshake rather than a client-side
-// summary of it.
+// printMCPInfo prints the server's real initialization response. Streamable
+// HTTP has already initialized, so it uses that response without a new call.
 func printMCPInfo(authToken string) {
-	respRPC := callMethod(authToken, nextID(), "initialize", map[string]interface{}{
-		"protocolVersion": "2024-11-05",
-		"capabilities":    map[string]interface{}{},
-		"clientInfo":      map[string]interface{}{"name": "linuxctl", "version": version.Version},
-	})
+	var respRPC JSONRPCResponse
+	if streamClient != nil {
+		respRPC = streamClient.initialization
+	} else {
+		respRPC = callMethod(authToken, nextID(), "initialize", initializeParams("2024-11-05"))
+	}
 	if respRPC.Error != nil {
 		fmt.Fprintf(os.Stderr, "Error: %s (Code: %d)\n", respRPC.Error.Message, respRPC.Error.Code)
 		os.Exit(1)
@@ -474,6 +497,14 @@ func runExplain(reg Registry, args []string) {
 			continue
 		}
 		switch {
+		case t.Name == fileCompressionTool:
+			line("compress files <source> --destination <path>", "tool", t.Name, "Create a gzip copy of a file.")
+			action, _ := Resolve(reg, "decompress", group, nil)
+			if action.Tool.Name == fileCompressionTool {
+				line("decompress files <source> --destination <path>", "tool", t.Name, "Restore a file from gzip.")
+			}
+		case t.Name == fileDecompressionTool:
+			line("decompress files <source> --destination <path>", "tool", t.Name, "Restore a file from gzip.")
 		case t.Name == "cron/manage" && group == "crontabs":
 			line("get crontabs [user]", "tool", t.Name, "Read a crontab. Use --privileged true without a user to list accounts.")
 			line("update crontabs [user] --content <text>", "tool", t.Name, "Replace a crontab. Pass --if_match to check for intervening changes.")
@@ -570,6 +601,13 @@ func flagValue(val string) interface{} {
 	return val
 }
 
+func parseFlagValue(key, value string) interface{} {
+	if key == "regex" {
+		return value
+	}
+	return flagValue(value)
+}
+
 // splitFlagsAndPositional separates --flag value pairs (and the --output/-o
 // formatting flag) from plain positional tokens - keywords and target names
 // are never flag-prefixed, so this must run before Resolve sees `rest`.
@@ -594,7 +632,7 @@ func splitFlagsAndPositional(args []string) (map[string]interface{}, []string, s
 					flagArgs["output_format"] = v
 					continue
 				}
-				flagArgs[k] = flagValue(v)
+				flagArgs[k] = parseFlagValue(k, v)
 				continue
 			}
 			if key == "output" {
@@ -612,7 +650,7 @@ func splitFlagsAndPositional(args []string) (map[string]interface{}, []string, s
 				continue
 			}
 			if i+1 < len(args) && !isFlagToken(args[i+1]) {
-				flagArgs[key] = flagValue(args[i+1])
+				flagArgs[key] = parseFlagValue(key, args[i+1])
 				i++
 			} else {
 				flagArgs[key] = true
@@ -851,11 +889,20 @@ func printFormatted(text, outputFormat string) {
 	}
 }
 
-// connect opens the SSE stream to *serverURL and waits until the daemon
-// announces the endpoint for POSTing requests. Responses arriving on the
-// stream are routed to responseChans (or, for firstWord "stdio", printed).
+// connect opens the selected transport. Legacy SSE keeps a GET stream open
+// and routes its replies to responseChans (or stdout for the stdio bridge).
 func connect(authToken, firstWord string) error {
-	req, err := http.NewRequest("GET", *serverURL+"/sse", nil)
+	endpointURL, base, err := transportURLs(*serverURL, *transport)
+	if err != nil {
+		return err
+	}
+	if *transport == transportStreamHTTP {
+		if firstWord == "stdio" {
+			return fmt.Errorf("linuxctl stdio requires the legacy SSE transport; use --transport sse")
+		}
+		return connectStreamHTTP(endpointURL, authToken)
+	}
+	req, err := http.NewRequest("GET", endpointURL, nil)
 	if err != nil {
 		return fmt.Errorf("Failed to create SSE request: %v", err)
 	}
@@ -900,8 +947,11 @@ func connect(authToken, firstWord string) error {
 			} else if strings.HasPrefix(line, "data: ") {
 				data := strings.TrimPrefix(line, "data: ")
 				if eventName == "endpoint" {
+					if !strings.HasPrefix(data, "/") || strings.HasPrefix(data, "//") {
+						return
+					}
 					select {
-					case endpoint <- *serverURL + data:
+					case endpoint <- base + data:
 					default:
 					}
 				} else if eventName == "message" {
@@ -945,7 +995,7 @@ func callMethod(authToken string, id string, method string, params interface{}) 
 	return resp
 }
 
-// tryCallMethod sends one JSON-RPC request over the connected session and
+// tryCallMethod sends one JSON-RPC request over the connected transport and
 // waits for its response (at most timeout, if non-zero).
 func tryCallMethod(authToken string, id string, method string, params interface{}, timeout time.Duration) (JSONRPCResponse, error) {
 	reqRPC := JSONRPCRequest{
@@ -954,9 +1004,18 @@ func tryCallMethod(authToken string, id string, method string, params interface{
 		Method:  method,
 		Params:  params,
 	}
-	body, _ := json.Marshal(reqRPC)
+	if streamClient != nil {
+		return streamClient.call(reqRPC, timeout)
+	}
+	body, err := json.Marshal(reqRPC)
+	if err != nil {
+		return JSONRPCResponse{}, err
+	}
 
-	req, _ := http.NewRequest("POST", postEndpoint, bytes.NewBuffer(body))
+	req, err := http.NewRequest("POST", postEndpoint, bytes.NewBuffer(body))
+	if err != nil {
+		return JSONRPCResponse{}, err
+	}
 	req.Header.Set("Authorization", "Bearer "+authToken)
 	req.Header.Set("Content-Type", "application/json")
 
@@ -964,12 +1023,17 @@ func tryCallMethod(authToken string, id string, method string, params interface{
 	chanMutex.Lock()
 	responseChans[id] = ch
 	chanMutex.Unlock()
+	defer func() {
+		chanMutex.Lock()
+		delete(responseChans, id)
+		chanMutex.Unlock()
+	}()
 
 	hc, err := httpClient()
 	if err != nil {
 		return JSONRPCResponse{}, err
 	}
-	resp, err := hc.Do(req)
+	resp, err := submitRPC(hc, req)
 	if err != nil {
 		return JSONRPCResponse{}, fmt.Errorf("Failed to POST JSON-RPC: %v%s", err, tlsHint(err))
 	}

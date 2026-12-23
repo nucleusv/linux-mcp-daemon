@@ -96,7 +96,7 @@ func runCompletionScript(args []string) {
 
 // startCompletion handles everything `__complete` can do before a daemon
 // connection: strips the global flags out of the typed words (applying
-// -server/-token so the connection uses them), answers from cache or with
+// -server/-token/-transport so the connection uses them), answers from cache or with
 // static candidates when possible, and arms a timeout so a slow or
 // unreachable daemon never hangs the shell. Returns only when the caller
 // must connect and fetch a fresh registry.
@@ -121,8 +121,11 @@ func startCompletion(args []string) {
 		if eq := strings.IndexByte(name, '='); eq >= 0 {
 			name, value = name[:eq], name[eq+1:]
 			i++
-		} else if name == "server" || name == "token" || name == "config-path" {
+		} else if name == "server" || name == "token" || name == "config-path" || name == "transport" {
 			if i+1 == len(args)-1 {
+				if name == "transport" {
+					emitCompletions([]string{transportSSE, transportStreamHTTP})
+				}
 				// Cursor is on this flag's value - nothing sensible to offer.
 				emitCompletions(nil)
 			}
@@ -136,12 +139,14 @@ func startCompletion(args []string) {
 			*serverURL = value
 		case "token":
 			*token = value
+		case "transport":
+			*transport = value
 		}
 	}
 	completionWords = args[i:]
 
 	if len(completionWords) == 1 && strings.HasPrefix(completionWords[0], "-") {
-		emitCompletions([]string{"-server", "-token", "-config-path"})
+		emitCompletions([]string{"-server", "-token", "-transport", "-config-path"})
 	}
 
 	// Anything answerable without the registry.
@@ -193,8 +198,8 @@ func registryCachePath(authToken string) string {
 	if err != nil {
 		return ""
 	}
-	// Keyed by server+token: different users see different tools.
-	sum := sha256.Sum256([]byte(*serverURL + "\x00" + authToken))
+	// Transport, endpoint and user all determine which registry is visible.
+	sum := sha256.Sum256([]byte(*transport + "\x00" + *serverURL + "\x00" + authToken))
 	return filepath.Join(dir, "linuxctl", "registry-"+hex.EncodeToString(sum[:8])+".json")
 }
 
@@ -301,6 +306,15 @@ func completeWords(reg Registry, words []string) []string {
 func topLevelVerbs(reg Registry) []string {
 	verbs := []string{"get", "describe", "explain", "tool", "resource", "completion", "ping", "create", "update", "delete", "list", "edit"}
 	for _, t := range reg.Tools {
+		if t.Name == fileCompressionTool {
+			verbs = append(verbs, "compress", "decompress", "gzip", "gunzip")
+		}
+		if t.Name == fileDecompressionTool {
+			verbs = append(verbs, "decompress")
+		}
+		if t.Name == "system/execute" {
+			verbs = append(verbs, "execute")
+		}
 		if isMutationOnly(t) {
 			verbs = append(verbs, requiredEnumValues(t)...)
 		}
@@ -364,7 +378,8 @@ func groupsForVerb(reg Registry, verb string) []string {
 		}
 	}
 	for _, t := range reg.Tools {
-		if t.LinuxctlVerb == verb || contains(requiredEnumValues(t), verb) ||
+		if (t.Name == fileCompressionTool && (fileCompressionOperations[verb] != "" || verb == "gzip" || verb == "gunzip")) ||
+			t.LinuxctlVerb == verb || contains(requiredEnumValues(t), verb) ||
 			(verb == "update" && hasOptionalValueField(t)) {
 			groups = append(groups, t.ToolsGroup)
 		}
@@ -415,7 +430,7 @@ func keywordsFor(reg Registry, verb, group string) []string {
 			if t.ToolsGroup != group || t.LinuxctlVerb == "" || t.LinuxctlVerb == verb || t.LinuxctlVerb == "get" {
 				continue
 			}
-			if contains(requiredEnumValues(t), verb) || (verb == "update" && hasOptionalValueField(t)) {
+			if contains(requiredEnumValues(t), verb) || (verb == "update" && hasOptionalValueField(t)) || (verb == "create" && isFileCreationTool(t)) {
 				kws = append(kws, t.LinuxctlVerb)
 			}
 		}
@@ -441,6 +456,12 @@ func completeFlags(reg Registry, positional []string) []string {
 	if tool != nil {
 		props, _ := tool.InputSchema["properties"].(map[string]interface{})
 		for name := range props {
+			if tool.Name == "system/execute" && positional[0] == "execute" && name != "privileged" {
+				continue
+			}
+			if name == "operation" && tool.Name == fileCompressionTool && fileCompressionOperations[positional[0]] != "" {
+				continue
+			}
 			if name != "output_format" {
 				flags = append(flags, "--"+name)
 			}

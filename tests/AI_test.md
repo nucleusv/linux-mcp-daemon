@@ -32,7 +32,7 @@ If you prefer not to use `linuxctl`, you must connect using a legitimate MCP Cli
 
 If you want to configure **Claude Desktop** or **Antigravity IDE** to permanently connect to this remote Linux daemon, you need an SSE-to-Stdio proxy (since desktop clients natively expect local `stdio` binaries).
 
-You can use the official MCP SSE client proxy in your config file:
+You can use the `mcp-remote` proxy in your config file:
 
 ### Claude Desktop (`claude_desktop_config.json`)
 ```json
@@ -42,12 +42,12 @@ You can use the official MCP SSE client proxy in your config file:
       "command": "npx",
       "args": [
         "-y",
-        "@modelcontextprotocol/client-sse",
-        "--url",
-        "http://<LINUX_MCP_HOST_IP>:9091/sse",
-        "--header",
-        "Authorization: Bearer my-test-token-123"
-      ]
+        "mcp-remote",
+        "https://<LINUX_MCP_HOST_IP>:9091/sse",
+        "--transport", "sse-only",
+        "--header", "Authorization:Bearer <token>"
+      ],
+      "env": { "NODE_EXTRA_CA_CERTS": "/path/to/mcpd.crt" }
     }
   }
 }
@@ -62,12 +62,12 @@ Antigravity IDE uses the exact same universal `mcpServers` format:
       "command": "npx",
       "args": [
         "-y",
-        "@modelcontextprotocol/client-sse",
-        "--url",
-        "http://<LINUX_MCP_HOST_IP>:9091/sse",
-        "--header",
-        "Authorization: Bearer my-test-token-123"
-      ]
+        "mcp-remote",
+        "https://<LINUX_MCP_HOST_IP>:9091/sse",
+        "--transport", "sse-only",
+        "--header", "Authorization:Bearer <token>"
+      ],
+      "env": { "NODE_EXTRA_CA_CERTS": "/path/to/mcpd.crt" }
     }
   }
 }
@@ -76,7 +76,8 @@ Antigravity IDE uses the exact same universal `mcpServers` format:
 ### Claude Code CLI
 If you are using the terminal-based **Claude Code**, you can dynamically add the remote server using the `mcp add` command:
 ```bash
-claude mcp add linux-remote npx -y @modelcontextprotocol/client-sse --url http://<LINUX_MCP_HOST_IP>:9091/sse --header "Authorization: Bearer my-test-token-123"
+export NODE_EXTRA_CA_CERTS=/path/to/mcpd.crt
+claude mcp add --transport sse linux-remote https://<LINUX_MCP_HOST_IP>:9091/sse --header "Authorization: Bearer <token>"
 ```
 ## AI Task Challenges
 

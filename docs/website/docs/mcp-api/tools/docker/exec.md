@@ -1,18 +1,23 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Exec
 
 **Tool Name**: `docker/exec`
 
 Run one command inside a running container. It returns stdout, stderr, and the exit code. The call has no interactive input or terminal.
 
-The daemon needs root access to the Docker socket. The caller needs a `docker/exec` grant with `allowed: true` and a `containers` list that covers the target. Inside the container, Docker runs the command as its configured user by default. Set `user` to choose an account with the permissions the command needs.
+The highest-risk docker tool: arbitrary code, as the image's user (often root) unless `user` is set, with its own `containers:` grant list. Always runs as root at the Docker socket: no `privileged` argument, refused unless the grant has `allowed: true`.
 
-Pass the executable and each argument as a separate string in `command`. To use shell syntax, pass a shell and its arguments explicitly, such as `["sh", "-c", "ls /app"]`.
+`command` is an argv array, not a shell line: `["sh", "-c", "ls /app"]` for a shell. A non-zero exit code is not a tool error; read `exit_code`.
 
-`timeout` defaults to 30 seconds and is capped at 300. It covers the Docker API calls, including collecting output and reading the exit status. The daemon's worker limit also applies. A command can keep running in the container after a timeout. Output is capped at 1 MiB.
+`timeout` defaults to 30 seconds and is capped at 300. It covers all Docker API calls for the operation, including collecting output. The daemon's worker limit also applies. A timed-out command may still be running inside the container. Output is capped at 1 MiB.
 
-Check `exit_code` to see whether the command succeeded. Text output shows the exit code and command output. JSON includes `container`, `id`, `command`, `exit_code`, `running`, `stdout` and `stderr`. Keep passwords and tokens out of `command`, which can appear in the response and the daemon's audit log.
+Text shows `Exit code: N` and the output; `output_format: json` returns container, id, command, exit_code, running, stdout, stderr. To read logs use `docker/logs`, to manage the container `docker/manage`.
 
-Use `docker/logs` to read container logs or `docker/manage` to start, stop or restart a container.
+Keep passwords and tokens out of `command`. The arguments can appear in both the tool response and the daemon's audit log.
+
+Grant this one narrowly. A container in `docker/exec`'s `containers:` list is a container this user may run arbitrary code in, as whatever user the image runs as - usually root - which is a different thing from being allowed to restart it. Keep the list shorter than `docker/manage`'s, and use `user:` in the call when the command does not need the image's default user.
 
 ## Arguments
 
@@ -25,36 +30,9 @@ Use `docker/logs` to read container logs or `docker/manage` to start, stop or re
 | `user` | string | no | Run as this user inside the container (name or uid[:gid]); default is the image's user |
 | `working_dir` | string | no | Working directory inside the container |
 
-## Set a working directory and read the exit code
+## Usage
 
-Check the working directory inside the container. The `--` passes the remaining words to the container as command arguments.
-
-```bash
-linuxctl exec docker web-1 --working_dir /usr/share/nginx/html --timeout 5 -o json -- pwd
-```
-
-In this example, `pwd` completed and printed the working directory.
-
-```json
-{
-  "command": ["pwd"],
-  "container": "web-1",
-  "exit_code": 0,
-  "id": "e36aeba4369a0123456789abcdef0123456789abcdef0123456789abcdef0123",
-  "running": false,
-  "stderr": "",
-  "stdout": "/usr/share/nginx/html\n"
-}
-```
-
-`exit_code: 0` means the command succeeded. `running: false` means it finished before the daemon read its exit status.
-
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
-
-```bash
-
-## Example
+### Example
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -111,6 +89,54 @@ cat: can't open '/etc/nope': No such file or directory
 
 </details>
 
+### Set a working directory and read the exit code
+
+Check the working directory inside the container. The `--` passes the remaining words to the container as command arguments.
+
+```bash
+linuxctl exec docker web-1 --working_dir /usr/share/nginx/html --timeout 5 -o json -- pwd
+```
+
+In this example, `pwd` completed and printed the working directory.
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+command:
+- pwd
+container: web-1
+exit_code: 0
+id: e36aeba4369a0123456789abcdef0123456789abcdef0123456789abcdef0123
+running: false
+stderr: ''
+stdout: '/usr/share/nginx/html
+
+  '
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
+{
+  "command": ["pwd"],
+  "container": "web-1",
+  "exit_code": 0,
+  "id": "e36aeba4369a0123456789abcdef0123456789abcdef0123456789abcdef0123",
+  "running": false,
+  "stderr": "",
+  "stdout": "/usr/share/nginx/html\n"
+}
+```
+
+</TabItem>
+</Tabs>
+
+`exit_code: 0` means the command succeeded. `running: false` means it finished before the daemon read its exit status.
+
 <details>
 <summary><b>curl (raw MCP JSON-RPC)</b></summary>
 
@@ -129,6 +155,23 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Container web-1 (e36aeba4369a): sh -c nginx -v 2>&1; id -un
+Exit code: 0
+
+--- stdout ---
+nginx version: nginx/1.31.6
+root
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -143,5 +186,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>

@@ -1,4 +1,7 @@
-# Usage
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Memory Usage
 
 **Tool Name**: `memory/usage`
 
@@ -20,7 +23,9 @@ Sizes are in **bytes** by default, laid out like `free -b` with a `Swap` row; `h
 | `human_readable` | boolean | no | Sizes like free -h (1.8Gi); default is bytes |
 | `output_format` | string | no | Use json for structured output (yaml, table and wide return the same JSON); default is text |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -64,6 +69,26 @@ linuxctl get memory usage -o json
 ```
 
 Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+available: 1450258432
+buffCache: 1271738368
+free: 384110592
+shared: 4481024
+swap_free: 3955224576
+swap_total: 3955224576
+swap_used: 0
+total: 1984503808
+used: 534245376
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "available": 1450258432,
@@ -76,6 +101,30 @@ Output:
   "total": 1984503808,
   "used": 534245376
 }
+```
+
+</TabItem>
+</Tabs>
+
+In this sample, `1984503808 - 1450258432` gives `534245376` bytes used. `free` is the memory currently unused. `available` estimates how much memory the kernel can give applications, including memory it can reclaim.
+
+</details>
+
+<details>
+<summary><b>linuxctl (raw kernel counters)</b></summary>
+
+Use the detailed view to check the kernel's `MemAvailable` value and see counters such as buffers and reclaimable slab.
+
+```bash
+linuxctl get memory usage --detailed true
+```
+
+The first three counters in this example come directly from `/proc/meminfo`.
+
+```text
+MemTotal:        1937992 kB
+MemFree:          357492 kB
+MemAvailable:    1398644 kB
 ```
 
 </details>
@@ -98,6 +147,20 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+              total         used         free       shared   buff/cache    available
+Mem:     1984503808    552292352    366071808      4481024   1271738368   1432211456
+Swap:    3955224576            0   3955224576
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -113,23 +176,7 @@ Response:
 }
 ```
 
-</details>
-
-<details>
-<summary><b>linuxctl (raw kernel counters)</b></summary>
-
-Use the detailed view to check the kernel's `MemAvailable` value and see counters such as buffers and reclaimable slab.
-
-```bash
-linuxctl get memory usage --detailed true
-```
-
-The first three counters in this example come directly from `/proc/meminfo`.
-
-```text
-MemTotal:        1937992 kB
-MemFree:          357492 kB
-MemAvailable:    1398644 kB
-```
+</TabItem>
+</Tabs>
 
 </details>

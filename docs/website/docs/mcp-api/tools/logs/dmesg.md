@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Dmesg
 
 **Tool Name**: `logs/dmesg`
@@ -16,7 +19,9 @@ Output is cut to the last 30 KiB with a `[WARNING: Output truncated to last 30KB
 | `output_format` | string | no | Ignored - the reply is always plain text |
 | `privileged` | boolean | no | Run as root - needed when kernel.dmesg_restrict=1. Needs a grant for this tool in mcp-sudo.yaml |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -69,6 +74,35 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+[WARNING: Output truncated to last 30KB]
+...
+ort 1(veth0ef6e1f) entered disabled state
+[  +0.000004] veth0ef6e1f: entered allmulticast mode
+[  +0.000033] veth0ef6e1f: entered promiscuous mode
+[  +0.103033] eth0: renamed from veth4d63741
+[  +0.000641] docker0: port 1(veth0ef6e1f) entered blocking state
+[  +0.000003] docker0: port 1(veth0ef6e1f) entered forwarding state
+[  +0.088267] docker0: port 1(veth0ef6e1f) entered disabled state
+[  +0.000039] veth4d63741: renamed from eth0
+[  +0.010448] docker0: port 1(veth0ef6e1f) entered disabled state
+[  +0.000722] veth0ef6e1f (unregistering): left allmulticast mode
+[  +0.000002] veth0ef6e1f (unregistering): left promiscuous mode
+[  +0.000002] docker0: port 1(veth0ef6e1f) entered disabled state
+[Sep23 08:55] docker0: port 1(veth37722d0) entered blocking state
+[  +0.000363] docker0: port 1(veth37722d0) entered disabled state
+[  +0.000318] veth37722
+...
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -83,6 +117,9 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
 

@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Images
 
 **Tool Name**: `docker/images`
@@ -20,7 +23,9 @@ Sizes are Docker's own per-image size, which counts shared layers once per image
 | `output_format` | string | no | Use json for structured output (yaml, table and wide return the same JSON); default is text |
 | `pattern` | string | no | Only images whose tag or repository matches this glob (e.g. 'nginx*', '*/api:*') |
 
-## Example
+## Usage
+
+<span id="example" />
 
 Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
 
@@ -52,6 +57,28 @@ linuxctl get docker images --pattern 'nginx*' -o json
 ```
 
 Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- containers: 1
+  created: '2026-09-22T22:09:50Z'
+  full_id: sha256:df221db836e1754089190208cee7eeda94f233197056426eda74a43ab1abeac2
+  id: df221db836e1
+  labels:
+    maintainer: NGINX Docker Maintainers <docker-maint@nginx.com>
+  repo_digests:
+  - nginx@sha256:df221db836e1754089190208cee7eeda94f233197056426eda74a43ab1abeac2
+  repo_tags:
+  - nginx:alpine
+  size_bytes: 93853879
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 [
   {
@@ -73,6 +100,9 @@ Output:
 ]
 ```
 
+</TabItem>
+</Tabs>
+
 </details>
 
 <details>
@@ -93,6 +123,28 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+- containers: 1
+  created: '2026-09-22T22:09:50Z'
+  full_id: sha256:df221db836e1754089190208cee7eeda94f233197056426eda74a43ab1abeac2
+  id: df221db836e1
+  labels:
+    maintainer: NGINX Docker Maintainers <docker-maint@nginx.com>
+  repo_digests:
+  - nginx@sha256:df221db836e1754089190208cee7eeda94f233197056426eda74a43ab1abeac2
+  repo_tags:
+  - nginx:alpine
+  size_bytes: 93853879
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -107,5 +159,8 @@ Response:
   }
 }
 ```
+
+</TabItem>
+</Tabs>
 
 </details>
