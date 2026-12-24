@@ -35,16 +35,15 @@ Results are sorted by path, with each file's size in **bytes** by default; `huma
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get files find /var/log --name "*.log" --privileged true
 ```
 
 Output (Ubuntu 24.04 VPS, 2 GB RAM):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 33531      /var/log/alternatives.log
 0          /var/log/apport.log
@@ -70,16 +69,38 @@ Output (Ubuntu 24.04 VPS, 2 GB RAM):
 1133       /var/log/unattended-upgrades/unattended-upgrades.log
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>linuxctl (human_readable)</b></summary>
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "33531      /var/log/alternatives.log\n0          /var/log/apport.log\n94761      /var/log/apt/history.log\n243110     /var/log/apt/term.log\n4537003    /var/log/auth.log\n42214      /var/log/boot.log\n61229      /var/log/bootstrap.log\n4739       /var/log/cloud-init-output.log\n84179      /var/log/cloud-init.log\n1031647    /var/log/dpkg.log\n6696       /var/log/installer/block/discover.log\n3346       /var/log/installer/cloud-init-output.log\n56132      /var/log/installer/cloud-init.log\n113137     /var/log/installer/curtin-install.log\n31         /var/log/installer/subiquity-client-debug.log\n30         /var/log/installer/subiquity-client-info.log\n31         /var/log/installer/subiquity-server-debug.log\n30         /var/log/installer/subiquity-server-info.log\n335030     /var/log/kern.log\n5427       /var/log/unattended-upgrades/unattended-upgrades-dpkg.log\n0          /var/log/unattended-upgrades/unattended-upgrades-shutdown.log\n1133       /var/log/unattended-upgrades/unattended-upgrades.log\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Use human-readable sizes
 
 ```bash
 linuxctl get files find /var/log --name "*.log" --privileged true --human_readable true
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 32.7 KiB   /var/log/alternatives.log
 0 B        /var/log/apport.log
@@ -105,16 +126,24 @@ Output:
 1.1 KiB    /var/log/unattended-upgrades/unattended-upgrades.log
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>linuxctl (JSON)</b></summary>
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"32.7 KiB   /var/log/alternatives.log\n0 B        /var/log/apport.log\n92.5 KiB   /var/log/apt/history.log\n237.4 KiB  /var/log/apt/term.log\n4.3 MiB    /var/log/auth.log\n41.2 KiB   /var/log/boot.log\n59.8 KiB   /var/log/bootstrap.log\n4.6 KiB    /var/log/cloud-init-output.log\n82.2 KiB   /var/log/cloud-init.log\n1007.5 KiB /var/log/dpkg.log\n6.5 KiB    /var/log/installer/block/discover.log\n3.3 KiB    /var/log/installer/cloud-init-output.log\n54.8 KiB   /var/log/installer/cloud-init.log\n110.5 KiB  /var/log/installer/curtin-install.log\n31 B       /var/log/installer/subiquity-client-debug.log\n30 B       /var/log/installer/subiquity-client-info.log\n31 B       /var/log/installer/subiquity-server-debug.log\n30 B       /var/log/installer/subiquity-server-info.log\n327.2 KiB  /var/log/kern.log\n5.3 KiB    /var/log/unattended-upgrades/unattended-upgrades-dpkg.log\n0 B        /var/log/unattended-upgrades/unattended-upgrades-shutdown.log\n1.1 KiB    /var/log/unattended-upgrades/unattended-upgrades.log\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Request JSON
 
 ```bash
 linuxctl get files find /var/log --name auth.log --privileged true -o json
 ```
 
-Output:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -129,7 +158,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 [
   {
     "path": "/var/log/auth.log",
@@ -142,10 +171,9 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 </Tabs>
 
-</details>
+### Call the tool through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -161,7 +189,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -195,7 +222,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -212,5 +239,3 @@ Readable rendering of the response shown in JSON.
 
 </TabItem>
 </Tabs>
-
-</details>

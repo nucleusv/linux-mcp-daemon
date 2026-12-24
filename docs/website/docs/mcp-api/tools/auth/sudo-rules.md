@@ -23,16 +23,13 @@ No grants gives `You have no privileged tools authorized in mcp-sudo.yaml.` (JSO
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get auth sudo-rules
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Your authorized privileged tools:
 {
@@ -86,10 +83,32 @@ Your authorized privileged tools:
 ...
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "30",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Your authorized privileged tools:\n{\n  \"Tools\": {\n    \"auth/sudo-rules\": {\n      \"Allowed\": true,\n      \"Paths\": null\n    },\n    \"cpu/list\": {\n      \"Allowed\": true,\n      \"Paths\": null\n    },\n    \"cpu/load-average\": {\n      \"Allowed\": true,\n      \"Paths\": null\n    },\n    \"disks/free\": {\n      \"Allowed\": true,\n      \"Paths\": null\n    },\n    \"disks/health\": {\n      \"Allowed\": true,\n      \"Paths\": null\n    },\n    \"disks/list\": {\n      \"Allowed\": true,\n      \"Paths\": null\n    },\n    \"disks/mounts\": {\n      \"Allowed\": true,\n      \"Paths\": null\n    },\n    \"disks/partitions\": {\n      \"Allowed\": true,\n      \"Paths\": null\n    },\n    \"disks/performance\": {\n      \"Allowed\": true,\n      \"Paths\": null\n    },\n    \"disks/usage\": {\n      \"Allowed\": true,\n      \"Paths\": null\n    },\n    \"files/content\": {\n      \"Allowed\": true,\n      \"Paths\": null\n    },\n    \"files/create\": {\n      \"Allowed\": true,\n..."
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -100,12 +119,11 @@ curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://local
 curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
   -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "auth/sudo-rules", "arguments": {}}}'
+  -d '{"jsonrpc": "2.0", "id": "30", "method": "tools/call", "params": {"name": "auth/sudo-rules", "arguments": {}}}'
 
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -167,7 +185,7 @@ Your authorized privileged tools:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "30",
@@ -184,6 +202,3 @@ Your authorized privileged tools:
 
 </TabItem>
 </Tabs>
-
-</details>
-

@@ -23,16 +23,13 @@ Output is cut to the last 30 KiB with a `[WARNING: Output truncated to last 30KB
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get logs dmesg --privileged true
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 [WARNING: Output truncated to last 30KB]
 ...
@@ -54,10 +51,32 @@ ort 1(veth0ef6e1f) entered disabled state
 ...
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "22",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "[WARNING: Output truncated to last 30KB]\n...\nort 1(veth0ef6e1f) entered disabled state\n[  +0.000004] veth0ef6e1f: entered allmulticast mode\n[  +0.000033] veth0ef6e1f: entered promiscuous mode\n[  +0.103033] eth0: renamed from veth4d63741\n[  +0.000641] docker0: port 1(veth0ef6e1f) entered blocking state\n[  +0.000003] docker0: port 1(veth0ef6e1f) entered forwarding state\n[  +0.088267] docker0: port 1(veth0ef6e1f) entered disabled state\n[  +0.000039] veth4d63741: renamed from eth0\n[  +0.010448] docker0: port 1(veth0ef6e1f) entered disabled state\n[  +0.000722] veth0ef6e1f (unregistering): left allmulticast mode\n[  +0.000002] veth0ef6e1f (unregistering): left promiscuous mode\n[  +0.000002] docker0: port 1(veth0ef6e1f) entered disabled state\n[Sep23 08:55] docker0: port 1(veth37722d0) entered blocking state\n[  +0.000363] docker0: port 1(veth37722d0) entered disabled state\n[  +0.000318] veth37722\n..."
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -68,12 +87,11 @@ curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://local
 curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
   -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "logs/dmesg", "arguments": {"privileged": true}}}'
+  -d '{"jsonrpc": "2.0", "id": "22", "method": "tools/call", "params": {"name": "logs/dmesg", "arguments": {"privileged": true}}}'
 
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -103,7 +121,7 @@ ort 1(veth0ef6e1f) entered disabled state
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "22",
@@ -120,6 +138,3 @@ ort 1(veth0ef6e1f) entered disabled state
 
 </TabItem>
 </Tabs>
-
-</details>
-

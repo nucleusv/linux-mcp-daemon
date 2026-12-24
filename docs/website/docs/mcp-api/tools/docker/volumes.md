@@ -26,16 +26,15 @@ For one volume's details use the `docker-volume://<name>/inspect` resource, for 
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get docker volumes
 ```
 
 Output (Docker-in-Docker test host):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 app-data
   Driver: local | Scope: local
@@ -45,11 +44,33 @@ app-data
 Hint: For one volume's options and labels, read docker-volume://<name>/inspect
 ```
 
+</TabItem>
+<TabItem value="json" label="JSON">
+
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "app-data\n  Driver: local | Scope: local\n  Mountpoint: /var/lib/docker/volumes/app-data/_data\n  In use by: web-1\n\nHint: For one volume's options and labels, read docker-volume://<name>/inspect\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
 ```bash
 linuxctl get docker volumes -o json
 ```
 
-Output:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -70,7 +91,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 [
   {
     "created": "2026-09-27T10:04:49Z",
@@ -90,10 +111,9 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 </Tabs>
 
-</details>
+### Call the tool through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -109,7 +129,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -127,7 +146,7 @@ Hint: For one volume's options and labels, read docker-volume://<name>/inspect
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -144,5 +163,3 @@ Hint: For one volume's options and labels, read docker-volume://<name>/inspect
 
 </TabItem>
 </Tabs>
-
-</details>

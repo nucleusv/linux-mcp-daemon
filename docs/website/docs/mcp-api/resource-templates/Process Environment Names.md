@@ -5,7 +5,7 @@ import TabItem from '@theme/TabItem';
 
 **URI Template**: `process://{pid}/env-names`
 
-Use this view to check which variables the process received at startup. It returns a sorted JSON array of names. The response omits their values.
+Use this view to check which variables the process received at startup. It returns a sorted JSON array of names. To get the values too, [read the full environment](#read-all-names-and-values-in-one-request).
 
 Linux exposes the initial environment in `/proc/PID/environ`. The process can change its environment after startup. The same access rules apply as for [Process Introspection](./Process%20Introspection.md). If the process exits or the read is denied, the request returns an error.
 
@@ -20,6 +20,8 @@ Substitute the values below and pass the completed URI as the string argument `u
 | `pid` | integer | yes | Positive PID of the process to inspect. |
 
 ## Usage
+
+### List names only
 
 ```bash
 linuxctl get processes env-names 789106
@@ -41,7 +43,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 [
   "DEMO_LABEL",
   "LANG",
@@ -51,3 +53,36 @@ Readable rendering of the response shown in JSON.
 
 </TabItem>
 </Tabs>
+
+### Read all names and values in one request
+
+```bash
+linuxctl resource process://22/environ -o yaml
+```
+
+The test process on the VPS ran as the worker account with only three startup variables. Replace `22` with your PID. One MCP `resources/read` request with `{"uri":"process://22/environ"}` returns the entire initial environment. It can include credentials. The Text tab shows `-o yaml`. Use `-o json` for JSON.
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
+DEMO_LABEL: example
+LANG: C
+TZ: UTC
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```text
+{
+  "DEMO_LABEL": "example",
+  "LANG": "C",
+  "TZ": "UTC"
+}
+```
+
+</TabItem>
+</Tabs>
+
+To inspect one value, see [Process Environment Variable](./Process%20Environment%20Variable.md).

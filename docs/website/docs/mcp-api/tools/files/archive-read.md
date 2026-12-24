@@ -57,7 +57,7 @@ scan_limit: ''
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "entries": [
     {
@@ -97,7 +97,7 @@ truncated: false
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "name": "app.log",
   "type": "file",
@@ -136,7 +136,7 @@ truncated: false
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "name": "app.log",
   "type": "file",

@@ -29,16 +29,10 @@ For DNS only use `network/nslookup`, for the hop path `network/trace-path`, for 
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get network ping 127.0.0.1
 ```
 
-Output:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -55,7 +49,7 @@ error: 'dial tcp 127.0.0.1:80: connect: connection refused'
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "host": "127.0.0.1",
   "port": 80,
@@ -68,10 +62,9 @@ error: 'dial tcp 127.0.0.1:80: connect: connection refused'
 </TabItem>
 </Tabs>
 
-</details>
+### Call the tool through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -82,12 +75,11 @@ curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://local
 curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
   -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "network/ping", "arguments": {"host": "127.0.0.1"}}}'
+  -d '{"jsonrpc": "2.0", "id": "16", "method": "tools/call", "params": {"name": "network/ping", "arguments": {"host": "127.0.0.1"}}}'
 
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -104,7 +96,7 @@ error: 'dial tcp 127.0.0.1:80: connect: connection refused'
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "16",
@@ -121,6 +113,3 @@ error: 'dial tcp 127.0.0.1:80: connect: connection refused'
 
 </TabItem>
 </Tabs>
-
-</details>
-

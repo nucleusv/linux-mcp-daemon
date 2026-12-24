@@ -32,6 +32,9 @@ linuxctl get system packages --view upgradable
 
 Output from an Ubuntu 26.04.1 VPS, with the first five package rows shown.
 
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 49 packages upgradable (apt, cached metadata)
 Oldest local package index: 21267227s old
@@ -42,6 +45,18 @@ bpftool                      7.7.0+7.0.0-48.48       7.7.0+7.0.0-56.56          
 dirmngr                      2.4.8-4ubuntu3.1        2.4.8-4ubuntu3.2              amd64  resolute-updates
 distro-info                  1.15                    1.15ubuntu0.1                 amd64  resolute-updates
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"49 packages upgradable (apt, cached metadata)\nOldest local package index: 21267227s old\nPACKAGE                      INSTALLED               CANDIDATE                     ARCH   REPOSITORY\napt                          3.2.1ubuntu0.1          3.2.2ubuntu0.1                amd64  resolute-updates\nbase-files                   14ubuntu6.2             14ubuntu6.3                   amd64  resolute-updates\nbpftool                      7.7.0+7.0.0-48.48       7.7.0+7.0.0-56.56             amd64  resolute-updates\ndirmngr                      2.4.8-4ubuntu3.1        2.4.8-4ubuntu3.2              amd64  resolute-updates\ndistro-info                  1.15                    1.15ubuntu0.1                 amd64  resolute-updates\n"
+```
+
+</TabItem>
+</Tabs>
 
 APT found a candidate of `3.2.2ubuntu0.1` for the installed `apt` version `3.2.1ubuntu0.1`. The oldest local index was about 246 days old when this output was captured. The table reports candidates from that cache.
 
@@ -77,7 +92,7 @@ packages:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "manager": "apt",
   "cache_age_seconds": 21267250,
@@ -105,16 +120,15 @@ To call the upgradable view through MCP, use `tools/call` with these parameters.
 
 ### List installed packages
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get system packages
 ```
 
 Output (Ubuntu 24.04 VPS, first 25 lines):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 756 packages installed (dpkg)
 NAME                                   VERSION                                  ARCH
@@ -144,10 +158,32 @@ bolt                                   0.9.7-1                                  
 ...
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "756 packages installed (dpkg)\nNAME                                   VERSION                                  ARCH\nadduser                                3.137ubuntu1                             all\nadwaita-icon-theme                     46.0-1                                   all\namd64-microcode                        3.20251202.1ubuntu0.24.04.1              amd64\napparmor                               4.0.0-beta3-0ubuntu3                     amd64\napport                                 2.28.1-0ubuntu3.8                        all\napport-core-dump-handler               2.28.1-0ubuntu3.8                        all\napport-symptoms                        0.25                                     all\nappstream                              1.0.2-1build6                            amd64\napt                                    2.7.14build2                             amd64\napt-utils                              2.7.14build2                             amd64\nat-spi2-common                         2.52.0-1build1                           all\nat-spi2-core                           2.52.0-1build1                           amd64\natop                                   2.10.0-2ubuntu2                          amd64\nbase-files                             13ubuntu10                               amd64\nbase-passwd                            3.6.3build1                              amd64\nbash                                   5.2.21-2ubuntu4                          amd64\nbash-completion                        1:2.11-8                                 all\nbc                                     1.07.1-3ubuntu4                          amd64\nbcache-tools                           1.0.8-5build1                            amd64\nbind9-dnsutils                         1:9.18.39-0ubuntu0.24.04.7               amd64\nbind9-host                             1:9.18.39-0ubuntu0.24.04.7               amd64\nbind9-libs                             1:9.18.39-0ubuntu0.24.04.7               amd64\nbolt                                   0.9.7-1                                  amd64\n..."
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -163,7 +199,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -201,7 +236,7 @@ bolt                                   0.9.7-1                                  
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -218,6 +253,3 @@ bolt                                   0.9.7-1                                  
 
 </TabItem>
 </Tabs>
-
-</details>
-

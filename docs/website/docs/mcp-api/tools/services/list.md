@@ -28,48 +28,14 @@ To change a service use `services/manage`, for one unit's details the `service:/
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get system services --pattern "ssh*"
 ```
 
 Output (Ubuntu 24.04 VPS):
-```text
-[active] ssh.service
-  State: running (active) | Load: loaded
-  Desc: OpenBSD Secure Shell server
 
-Hint: To read detailed properties of a specific service, use the resource: service://<name>/status
-```
-
-</details>
-
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
-
-```bash
-# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
-curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
-# server sends: event: endpoint / data: /message?session_id=...
-
-# 2. POST the tools/call request to that endpoint
-curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
-  -H "Authorization: Bearer $MCP_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "services/list", "arguments": {"pattern": "ssh*"}}}'
-
-# 3. The result arrives on the SSE stream opened in step 1
-```
-
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
-
-Readable rendering of the response shown in JSON.
 
 ```text
 [active] ssh.service
@@ -82,7 +48,9 @@ Hint: To read detailed properties of a specific service, use the resource: servi
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+MCP response for the same request.
+
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -100,5 +68,54 @@ Hint: To read detailed properties of a specific service, use the resource: servi
 </TabItem>
 </Tabs>
 
-</details>
+### Call the tool through MCP
 
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
+
+```bash
+# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
+curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
+# server sends: event: endpoint / data: /message?session_id=...
+
+# 2. POST the tools/call request to that endpoint
+curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "services/list", "arguments": {"pattern": "ssh*"}}}'
+
+# 3. The result arrives on the SSE stream opened in step 1
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+[active] ssh.service
+  State: running (active) | Load: loaded
+  Desc: OpenBSD Secure Shell server
+
+Hint: To read detailed properties of a specific service, use the resource: service://<name>/status
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "[active] ssh.service\n  State: running (active) | Load: loaded\n  Desc: OpenBSD Secure Shell server\n\nHint: To read detailed properties of a specific service, use the resource: service://<name>/status\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>

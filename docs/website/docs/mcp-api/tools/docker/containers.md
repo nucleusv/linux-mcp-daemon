@@ -29,16 +29,15 @@ Every `docker/*` tool needs `allowed: true` in its own grant in [mcp-sudo.yaml](
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get docker containers
 ```
 
 Output (Docker-in-Docker test host):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 [running] web-1 (e36aeba4369a)
   Image: nginx:alpine
@@ -52,13 +51,27 @@ Output (Docker-in-Docker test host):
 Hint: For one container's runtime summary, read docker-container://<name>/status; for the full config, docker-container://<name>/inspect.
 ```
 
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"[running] web-1 (e36aeba4369a)\n  Image: nginx:alpine\n  Status: Up 5 minutes\n  Ports: 0.0.0.0:8080->80/tcp, :::8080->80/tcp\n\n[running] logger-1 (b2171b5ad4e6)\n  Image: busybox\n  Status: Up 6 hours\n\nHint: For one container's runtime summary, read docker-container://<name>/status; for the full config, docker-container://<name>/inspect.\n"
+```
+
+</TabItem>
+</Tabs>
+
 A stopped container only shows with `--all`:
 
 ```bash
 linuxctl get docker containers --all
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 [exited] db-1 (80d3cf9c8b3c)
   Image: redis:alpine
@@ -76,6 +89,29 @@ Output:
 Hint: For one container's runtime summary, read docker-container://<name>/status; for the full config, docker-container://<name>/inspect.
 ```
 
+</TabItem>
+<TabItem value="json" label="JSON">
+
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "[exited] db-1 (80d3cf9c8b3c)\n  Image: redis:alpine\n  Status: Exited (0) Less than a second ago\n\n[running] web-1 (e36aeba4369a)\n  Image: nginx:alpine\n  Status: Up 5 minutes\n  Ports: 0.0.0.0:8080->80/tcp, :::8080->80/tcp\n\n[running] logger-1 (b2171b5ad4e6)\n  Image: busybox\n  Status: Up 6 hours\n\nHint: For one container's runtime summary, read docker-container://<name>/status; for the full config, docker-container://<name>/inspect.\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
 `-o json` adds the fields the text view leaves out - full ID, image ID, creation time, the entrypoint command and labels:
 
 ```bash
@@ -83,6 +119,7 @@ linuxctl get docker containers --state running -o json
 ```
 
 Output (one element of the array):
+
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -108,7 +145,7 @@ status: Up 4 minutes
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "command": "/docker-entrypoint.sh nginx -g 'daemon off;'",
   "created": "2026-09-27T10:04:49Z",
@@ -134,10 +171,9 @@ status: Up 4 minutes
 
 `name` is the single name a caller would use; `names` is Docker's own array, which has more than one element when a container carries network aliases.
 
-</details>
+### Call the tool through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -153,7 +189,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -179,7 +214,7 @@ Hint: For one container's runtime summary, read docker-container://<name>/status
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -196,5 +231,3 @@ Hint: For one container's runtime summary, read docker-container://<name>/status
 
 </TabItem>
 </Tabs>
-
-</details>

@@ -24,16 +24,15 @@ Returns traceroute's raw text; there is no `output_format`. Use `network/ping` f
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get network trace-path 1.1.1.1 --max_hops 5
 ```
 
 Output (Ubuntu 24.04 VPS):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 traceroute to 1.1.1.1 (1.1.1.1), 5 hops max, 60 byte packets
  1  2.57.243.2 (2.57.243.2)  0.772 ms  0.620 ms  0.588 ms
@@ -43,10 +42,21 @@ traceroute to 1.1.1.1 (1.1.1.1), 5 hops max, 60 byte packets
  5  one.one.one.one (1.1.1.1)  1.012 ms  1.072 ms  1.017 ms
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"traceroute to 1.1.1.1 (1.1.1.1), 5 hops max, 60 byte packets\n 1  2.57.243.2 (2.57.243.2)  0.772 ms  0.620 ms  0.588 ms\n 2  212.237.216.242 (212.237.216.242)  5.186 ms  5.178 ms  5.203 ms\n 3  162.158.236.14 (162.158.236.14)  18.799 ms  18.785 ms  18.806 ms\n 4  162.158.236.11 (162.158.236.11)  1.470 ms  1.486 ms  1.482 ms\n 5  one.one.one.one (1.1.1.1)  1.012 ms  1.072 ms  1.017 ms\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -62,7 +72,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -80,7 +89,7 @@ traceroute to 1.1.1.1 (1.1.1.1), 5 hops max, 60 byte packets
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -97,6 +106,3 @@ traceroute to 1.1.1.1 (1.1.1.1), 5 hops max, 60 byte packets
 
 </TabItem>
 </Tabs>
-
-</details>
-

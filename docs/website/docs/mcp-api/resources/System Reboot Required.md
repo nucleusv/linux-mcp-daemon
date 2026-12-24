@@ -41,7 +41,7 @@ note: The reboot marker is absent.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "state": "clear",
   "scope": "worker filesystem",

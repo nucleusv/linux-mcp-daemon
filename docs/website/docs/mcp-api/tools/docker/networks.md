@@ -27,16 +27,15 @@ Only the flags that are set are printed - `internal`, `attachable`, `ingress`, `
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get docker networks
 ```
 
 Output (Docker-in-Docker test host: `appnet` and `backend` are user-defined, `db-1` is on all three):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 none (c345b29bca19)
   Driver: null | Scope: local
@@ -64,11 +63,25 @@ backend (1341d9362901)
 Hint: For one network's IPAM, options and per-container addresses, read docker-network://<name>/inspect
 ```
 
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"none (c345b29bca19)\n  Driver: null | Scope: local\n  Attached: (nothing)\n\nhost (7e278d4782bd)\n  Driver: host | Scope: local\n  Attached: (nothing)\n\nbridge (105e289e28b8)\n  Driver: bridge | Scope: local\n  Subnet: 172.18.0.0/16 | Gateway: 172.18.0.1\n  Attached: db-1 (172.18.0.4), logger-1 (172.18.0.3), web-1 (172.18.0.2)\n\nappnet (784013297bf8)\n  Driver: bridge | Scope: local\n  Subnet: 10.10.0.0/24 | Gateway: 10.10.0.1\n  Attached: db-1 (10.10.0.3), web-1 (10.10.0.2)\n\nbackend (1341d9362901)\n  Driver: bridge | Scope: local | internal, attachable\n  Subnet: 10.20.0.0/24 | Gateway: 10.20.0.1\n  Attached: db-1 (10.20.0.2)\n\nHint: For one network's IPAM, options and per-container addresses, read docker-network://<name>/inspect\n"
+```
+
+</TabItem>
+</Tabs>
+
 ```bash
 linuxctl get docker networks --driver host
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 host (7e278d4782bd)
   Driver: host | Scope: local
@@ -77,11 +90,22 @@ host (7e278d4782bd)
 Hint: For one network's IPAM, options and per-container addresses, read docker-network://<name>/inspect
 ```
 
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"host (7e278d4782bd)\n  Driver: host | Scope: local\n  Attached: (nothing)\n\nHint: For one network's IPAM, options and per-container addresses, read docker-network://<name>/inspect\n"
+```
+
+</TabItem>
+</Tabs>
+
 ```bash
 linuxctl get docker networks --pattern appnet -o json
 ```
 
-Output:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -115,7 +139,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 [
   {
     "attachable": false,
@@ -151,10 +175,9 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 </Tabs>
 
-</details>
+### Call the tool through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -170,7 +193,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -188,7 +210,7 @@ Hint: For one network's IPAM, options and per-container addresses, read docker-n
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
     "jsonrpc": "2.0",
     "id": "1",
@@ -205,8 +227,6 @@ Hint: For one network's IPAM, options and per-container addresses, read docker-n
 
 </TabItem>
 </Tabs>
-
-</details>
 
 ## Permissions
 

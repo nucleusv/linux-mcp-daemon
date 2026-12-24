@@ -32,12 +32,7 @@ Grant this one narrowly. A container in `docker/exec`'s `containers:` list is a 
 
 ## Usage
 
-### Example
-
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
+### List files inside a container
 
 Trailing words are the argv, so a plain command needs no quoting. A bare `--` ends `linuxctl`'s own flag parsing, so an argument that looks like a flag reaches the container untouched (`linuxctl exec docker web-1 -- ls --color`):
 
@@ -46,6 +41,10 @@ linuxctl exec docker web-1 ls /usr/share/nginx/html
 ```
 
 Output (Docker-in-Docker test host):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Container web-1 (e36aeba4369a): ls /usr/share/nginx/html
 Exit code: 0
@@ -56,13 +55,27 @@ data
 index.html
 ```
 
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"Container web-1 (e36aeba4369a): ls /usr/share/nginx/html\nExit code: 0\n\n--- stdout ---\n50x.html\ndata\nindex.html\n"
+```
+
+</TabItem>
+</Tabs>
+
 Shell syntax - a pipe, a redirect, `&&` - needs a shell, which means a JSON argv (a single argument the local shell will not split):
 
 ```bash
 linuxctl exec docker web-1 '["sh","-c","nginx -v 2>&1; id -un"]'
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Container web-1 (e36aeba4369a): sh -c nginx -v 2>&1; id -un
 Exit code: 0
@@ -72,13 +85,38 @@ nginx version: nginx/1.31.6
 root
 ```
 
+</TabItem>
+<TabItem value="json" label="JSON">
+
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Container web-1 (e36aeba4369a): sh -c nginx -v 2>&1; id -un\nExit code: 0\n\n--- stdout ---\nnginx version: nginx/1.31.6\nroot\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
 A non-zero exit is an answer, not an error - the exit code and stderr are reported:
 
 ```bash
 linuxctl exec docker web-1 cat /etc/nope
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Container web-1 (e36aeba4369a): cat /etc/nope
 Exit code: 1
@@ -87,7 +125,17 @@ Exit code: 1
 cat: can't open '/etc/nope': No such file or directory
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"Container web-1 (e36aeba4369a): cat /etc/nope\nExit code: 1\n\n--- stderr ---\ncat: can't open '/etc/nope': No such file or directory\n"
+```
+
+</TabItem>
+</Tabs>
 
 ### Set a working directory and read the exit code
 
@@ -120,7 +168,7 @@ stdout: '/usr/share/nginx/html
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "command": ["pwd"],
   "container": "web-1",
@@ -137,8 +185,9 @@ stdout: '/usr/share/nginx/html
 
 `exit_code: 0` means the command succeeded. `running: false` means it finished before the daemon read its exit status.
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -154,7 +203,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -172,7 +220,7 @@ root
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -189,5 +237,3 @@ root
 
 </TabItem>
 </Tabs>
-
-</details>

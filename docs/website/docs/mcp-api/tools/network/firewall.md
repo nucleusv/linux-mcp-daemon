@@ -63,7 +63,7 @@ view: summary
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "backends": {
     "iptables_legacy_ipv4": { "state": "denied" },
@@ -158,7 +158,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "nftables": {
     "source": "nft -j list ruleset",

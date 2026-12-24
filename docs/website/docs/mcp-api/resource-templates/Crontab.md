@@ -22,14 +22,12 @@ Substitute the values below and pass the completed URI as the string argument `u
 
 ## Usage
 
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl resource crontab://fr-test/info
 ```
 
 Output (Ubuntu 24.04 VPS):
+
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -47,7 +45,7 @@ sha256: 9703f4a065f38cb417e1cf8040dc24eb25332c0f919155869e2f2fc894e6bb77
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "user": "fr-test",
   "exists": true,
@@ -64,6 +62,9 @@ sha256: 9703f4a065f38cb417e1cf8040dc24eb25332c0f919155869e2f2fc894e6bb77
 ```bash
 linuxctl resource crontab://fr-test/text
 ```
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 # nightly backup
 MAILTO=ops@example.com
@@ -71,13 +72,22 @@ MAILTO=ops@example.com
 */15 * * * * /usr/local/bin/healthcheck.sh
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"# nightly backup\nMAILTO=ops@example.com\n30 2 * * * /usr/local/bin/backup.sh\n*/15 * * * * /usr/local/bin/healthcheck.sh\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Read the resource through MCP
+
+Send the following request through an open MCP session.
 
 ```json
 {"jsonrpc": "2.0", "id": "1", "method": "resources/read", "params": {"uri": "crontab://fr-test/info"}}
 ```
-
-</details>

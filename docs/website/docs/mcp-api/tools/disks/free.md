@@ -58,7 +58,7 @@ use_percent: 75
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "path": "/var",
   "total_inodes": 16384,
@@ -73,18 +73,15 @@ use_percent: 75
 
 In this example, 25% of the inodes are still free. If `free_inodes` reaches zero, the filesystem can run out of inodes while it still has free bytes.
 
-### Example
-
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get disks free /
 ```
 
 Output (Ubuntu 24.04 VPS, 2 GB RAM):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Filesystem space on /
 Total:     57078390784
@@ -92,16 +89,38 @@ Used:      12853035008 (22.5%)
 Available: 44225355776
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>linuxctl (human_readable)</b></summary>
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Filesystem space on /\nTotal:     57078390784\nUsed:      12853035008 (22.5%)\nAvailable: 44225355776\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Use human-readable sizes
 
 ```bash
 linuxctl get disks free / --human_readable true
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Filesystem space on /
 Total:     53.2 GiB
@@ -109,16 +128,24 @@ Used:      12.0 GiB (22.5%)
 Available: 41.2 GiB
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>linuxctl (JSON, human_readable)</b></summary>
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"Filesystem space on /\nTotal:     53.2 GiB\nUsed:      12.0 GiB (22.5%)\nAvailable: 41.2 GiB\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Read human-readable sizes as JSON
 
 ```bash
 linuxctl get disks free / --human_readable true -o json
 ```
 
-Output:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -138,7 +165,7 @@ used_human: 12.0 GiB
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "free_bytes": 44225351680,
   "free_human": "41.2 GiB",
@@ -154,10 +181,9 @@ used_human: 12.0 GiB
 </TabItem>
 </Tabs>
 
-</details>
+### Call the tool through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -173,7 +199,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -189,7 +214,7 @@ Available: 44225355776
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -206,5 +231,3 @@ Available: 44225355776
 
 </TabItem>
 </Tabs>
-
-</details>

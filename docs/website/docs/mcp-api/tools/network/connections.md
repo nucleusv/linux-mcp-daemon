@@ -39,27 +39,41 @@ linuxctl get network connections --pid 124908 --state listening --privileged tru
 
 Example response for an account with a root grant
 
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Netid  State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
 tcp    LISTEN  0       0       [::]:9091           [::]:*             users:(("mcpd",pid=124908,fd=4))
 ```
 
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"Netid  State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\ntcp    LISTEN  0       0       [::]:9091           [::]:*             users:((\"mcpd\",pid=124908,fd=4))\n"
+```
+
+</TabItem>
+</Tabs>
+
 The PID filter needs access to the process's file descriptors. Omit `--privileged true` when your account can already read them. An empty result means the worker found no matching sockets with an owner it could see.
 
-### Example
-
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
+### List listening sockets and filter by port
 
 Output captured live on an Ubuntu 24.04 host.
-
-<details>
-<summary><b>linuxctl</b></summary>
 
 ```bash
 linuxctl get network connections --state listening --privileged true
 ```
 
 Output (Ubuntu 24.04 VPS):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Netid  State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
 tcp    LISTEN  0       0       0.0.0.0:22          0.0.0.0:*          users:(("systemd",pid=1,fd=118),("sshd",pid=837,fd=3))
@@ -71,6 +85,29 @@ udp    UNCONN  0       0       0.0.0.0:40414       0.0.0.0:*          users:(("d
 udp    UNCONN  0       0       203.0.113.117:68   0.0.0.0:*          users:(("systemd-network",pid=399,fd=21))
 udp    UNCONN  0       0       [::]:40414          [::]:*             users:(("docker-proxy",pid=7300,fd=7))
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Netid  State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\ntcp    LISTEN  0       0       0.0.0.0:22          0.0.0.0:*          users:((\"systemd\",pid=1,fd=118),(\"sshd\",pid=837,fd=3))\ntcp    LISTEN  0       0       127.0.0.1:45861     0.0.0.0:*          users:((\"containerd\",pid=813,fd=15))\ntcp    LISTEN  0       0       [::]:22             [::]:*             users:((\"systemd\",pid=1,fd=119),(\"sshd\",pid=837,fd=4))\ntcp    LISTEN  0       0       [::]:9091           [::]:*             users:((\"mcpd\",pid=29372,fd=4))\ntcp    LISTEN  0       0       [::]:9092           [::]:*             users:((\"mcpd\",pid=29447,fd=4))\nudp    UNCONN  0       0       0.0.0.0:40414       0.0.0.0:*          users:((\"docker-proxy\",pid=7295,fd=7))\nudp    UNCONN  0       0       203.0.113.117:68   0.0.0.0:*          users:((\"systemd-network\",pid=399,fd=21))\nudp    UNCONN  0       0       [::]:40414          [::]:*             users:((\"docker-proxy\",pid=7300,fd=7))\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
 
 Structured, for one port:
 
@@ -103,7 +140,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 [
   {
     "netid": "tcp",
@@ -130,10 +167,9 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 </Tabs>
 
-</details>
+### Call the tool through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -149,7 +185,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -170,7 +205,7 @@ udp    UNCONN  0       0       [::]:40414          [::]:*             users:(("d
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -187,5 +222,3 @@ udp    UNCONN  0       0       [::]:40414          [::]:*             users:(("d
 
 </TabItem>
 </Tabs>
-
-</details>

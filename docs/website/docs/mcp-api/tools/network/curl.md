@@ -59,7 +59,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 [
   {
     "status_code": 200,
@@ -112,7 +112,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 [
   {
     "status_code": 302,
@@ -144,10 +144,28 @@ Run the request from the MCPd worker. Use an Elasticsearch API key with the clus
 
 The example uses a loopback HTTP fixture on a VPS. With `deny_private: true`, the initial request is refused before it reaches the HTTP server.
 
-```console
-$ linuxctl get network curl http://127.0.0.1:19200/_cluster/health -o json
+```bash
+linuxctl get network curl http://127.0.0.1:19200/_cluster/health -o json
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
 http request failed: Get "http://127.0.0.1:19200/_cluster/health": destination 127.0.0.1 (127.0.0.1) is a private/internal address, blocked by this user's network policy (deny_private)
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"http request failed: Get \"http://127.0.0.1:19200/_cluster/health\": destination 127.0.0.1 (127.0.0.1) is a private/internal address, blocked by this user's network policy (deny_private)\n"
+```
+
+</TabItem>
+</Tabs>
 
 Edit `mcp-sudo.yaml` on the MCPd host with [the configuration editor](../../../linuxctl/mcpd-admin#editing-a-config-file-by-hand-linuxctl-edit-mcpd-config). Merge the destination into the caller's existing rule and apply the change with `linuxctl reload daemon` using a token with the reload grant.
 
@@ -193,7 +211,7 @@ body:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "status_code": 401,
   "body": {
@@ -240,7 +258,7 @@ body:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "status_code": 200,
   "body": {
@@ -256,18 +274,12 @@ body:
 </TabItem>
 </Tabs>
 
-### Example
-
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get network curl http://127.0.0.1:9091/ping
 ```
 
 Output (Ubuntu 24.04 VPS):
+
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -285,7 +297,7 @@ body: 'Client sent an HTTP request to an HTTPS server.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "status_code": 400,
   "status": "400 Bad Request",
@@ -297,10 +309,9 @@ body: 'Client sent an HTTP request to an HTTPS server.
 </TabItem>
 </Tabs>
 
-</details>
+### Call the tool through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -316,7 +327,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -334,7 +344,7 @@ body: 'Client sent an HTTP request to an HTTPS server.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -351,6 +361,3 @@ body: 'Client sent an HTTP request to an HTTPS server.
 
 </TabItem>
 </Tabs>
-
-</details>
-

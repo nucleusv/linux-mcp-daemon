@@ -9,11 +9,11 @@ Measure current Linux activity over a few seconds. The tool reads an initial sna
 
 ## Arguments
 
-| Argument | Type | Description |
-| --- | --- | --- |
-| `view` | string | Report to collect. The default is `vmstat`. |
-| `count` | integer | Number of results, from 1 to 10. The default is 1. |
-| `interval_seconds` | integer | Delay between reads, from 1 to 10 seconds. The default is 1. |
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `view` | string | no | Report to collect. The default is `vmstat`. |
+| `count` | integer | no | Number of results, from 1 to 10. The default is 1. |
+| `interval_seconds` | integer | no | Delay between reads, from 1 to 10 seconds. The default is 1. |
 
 `count × interval_seconds` must be 20 seconds or less.
 
@@ -40,9 +40,6 @@ The response contains the selected `view`, the `scope`, and a `samples` array or
 The `linuxctl` examples were captured over HTTPS from a Docker test instance. JSON values are shown as returned. For disk and network, the examples show one row from the relevant array.
 
 ### Overview across two intervals
-
-<details>
-<summary><b>linuxctl and JSON output</b></summary>
 
 ```bash
 linuxctl get system activity --view vmstat --interval_seconds 1 --count 2 -o json
@@ -132,7 +129,7 @@ samples:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "view": "vmstat",
   "scope": "worker procfs",
@@ -218,14 +215,9 @@ samples:
 </TabItem>
 </Tabs>
 
-</details>
-
 The output has two interval rows. CPU idle was 76.1% and 47.0% across the two windows. Runnable tasks are sampled at the end of each interval.
 
 ### CPU time by category
-
-<details>
-<summary><b>linuxctl and JSON output</b></summary>
 
 ```bash
 linuxctl get system activity --view cpu --interval_seconds 1 -o json
@@ -261,7 +253,7 @@ samples:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "view": "cpu",
   "scope": "worker procfs",
@@ -290,14 +282,9 @@ samples:
 </TabItem>
 </Tabs>
 
-</details>
-
 The CPUs spent 77.0% of this interval idle and 4.1% running kernel code.
 
 ### Run queue and load averages
-
-<details>
-<summary><b>linuxctl and JSON output</b></summary>
 
 ```bash
 linuxctl get system activity --view load --interval_seconds 1 -o json
@@ -327,7 +314,7 @@ samples:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "view": "load",
   "scope": "worker procfs",
@@ -349,14 +336,9 @@ samples:
 </TabItem>
 </Tabs>
 
-</details>
-
 The 1-minute load average was 2.76. At the end of the interval Linux reported 5 runnable tasks and 0 blocked tasks.
 
 ### Available memory and swap
-
-<details>
-<summary><b>linuxctl and JSON output</b></summary>
 
 ```bash
 linuxctl get system activity --view memory --interval_seconds 1 -o json
@@ -390,7 +372,7 @@ samples:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "view": "memory",
   "scope": "worker procfs",
@@ -416,14 +398,9 @@ samples:
 </TabItem>
 </Tabs>
 
-</details>
-
 Linux estimated that 5.27 GiB was available to applications. Use this field to judge how much memory could be allocated without swapping.
 
 ### Page faults and swap activity
-
-<details>
-<summary><b>linuxctl and JSON output</b></summary>
 
 ```bash
 linuxctl get system activity --view paging --interval_seconds 1 -o json
@@ -453,7 +430,7 @@ samples:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "view": "paging",
   "scope": "worker procfs",
@@ -475,14 +452,9 @@ samples:
 </TabItem>
 </Tabs>
 
-</details>
-
 The worker observed 651.9 page faults per second. The major fault rate was 0.0 per second. Swap reads and writes have separate counters.
 
 ### Disk I/O by device
-
-<details>
-<summary><b>linuxctl and JSON output</b></summary>
 
 ```bash
 linuxctl get system activity --view disk --interval_seconds 1 -o json
@@ -514,7 +486,7 @@ samples:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "view": "disk",
   "scope": "worker procfs",
@@ -541,14 +513,9 @@ samples:
 </TabItem>
 </Tabs>
 
-</details>
-
 `vda` recorded 0.0 reads and 0.0 writes per second. Request times are in milliseconds and use `null` when no requests of that type completed.
 
 ### Traffic by interface
-
-<details>
-<summary><b>linuxctl and JSON output</b></summary>
 
 ```bash
 linuxctl get system activity --view network --interval_seconds 1 -o json
@@ -583,7 +550,7 @@ samples:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "view": "network",
   "scope": "worker network namespace",
@@ -613,8 +580,6 @@ samples:
 </TabItem>
 </Tabs>
 
-</details>
-
 This container's report shows its loopback interface `lo`. Under `scope`, the worker reports which network namespace it sampled. The traffic rates are bytes per second.
 
 ### Table output
@@ -625,6 +590,9 @@ linuxctl get system activity --view load --interval_seconds 1 -o table
 
 **Output**
 
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 VIEW    load
 SCOPE   worker procfs
@@ -634,12 +602,23 @@ BLOCKED_TASKS   ELAPSED_SECONDS   ENDED_AT                         LOAD_15M   LO
 0               1.001925315       2026-12-21T18:24:21.233184894Z   2.91       2.09      2.44      5                1399
 ```
 
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"VIEW    load\nSCOPE   worker procfs\n\nSAMPLES:\nBLOCKED_TASKS   ELAPSED_SECONDS   ENDED_AT                         LOAD_15M   LOAD_1M   LOAD_5M   RUNNABLE_TASKS   TOTAL_TASKS\n0               1.001925315       2026-12-21T18:24:21.233184894Z   2.91       2.09      2.44      5                1399\n"
+```
+
+</TabItem>
+</Tabs>
+
 The table has one row per interval. For `disk` and `network`, devices and interfaces are grouped in a cell for each interval. Use `-o json` to see the individual fields for each device or interface.
 
 ### MCP request and response
 
-<details>
-<summary><b>Raw MCP JSON-RPC</b></summary>
+### Call the tool through MCP
 
 Send this request to the [MCP endpoint](../../overview#streamable-http).
 
@@ -682,7 +661,7 @@ samples:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": 3,
@@ -699,5 +678,3 @@ samples:
 
 </TabItem>
 </Tabs>
-
-</details>

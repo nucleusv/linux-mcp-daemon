@@ -230,7 +230,9 @@ export PATH="$PWD/executables:$PATH"
 
 ## Releases
 
-Pushing a SemVer tag (`git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`) runs [`.github/workflows/release.yml`](.github/workflows/release.yml): tests, then [GoReleaser](.goreleaser.yaml) publishes per-platform archives, `checksums.txt` and a changelog to GitHub Releases, and a multi-arch image to `ghcr.io/nucleusv/linux-mcp-daemon`.
+Before tagging, write the [GitHub release message](GUIDELINES.md#github-release-message) in `docs/release-notes/vX.Y.Z.md` and run `python3 scripts/check_release_notes.py vX.Y.Z` with the actual version. The workflow publishes this Markdown as the release description.
+
+Pushing a SemVer tag (`git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`) runs [`.github/workflows/release.yml`](.github/workflows/release.yml): tests, then [GoReleaser](.goreleaser.yaml) publishes per-platform archives, `checksums.txt` and the release message to GitHub Releases, and a multi-arch image to `ghcr.io/nucleusv/linux-mcp-daemon`.
 
 ## License
 

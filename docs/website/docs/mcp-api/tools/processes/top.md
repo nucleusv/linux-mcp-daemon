@@ -33,16 +33,15 @@ Use [`processes/list`](./list) for a plain listing, and [`processes/delete`](./d
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get processes top --limit 8
 ```
 
 Output (Ubuntu 24.04 VPS, 2 GB RAM, 2 vCPUs):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 top - 21:16:06 up 22 min,  1 user,  load average: 1.62, 1.17, 0.83
 Tasks: 145 total,   1 running, 144 sleeping,   0 stopped,   0 zombie
@@ -61,16 +60,38 @@ B Swap: 3955224576 total, 3955224576 free, 0 used. 1452421120 avail Mem
       6 root       0 -20            0           0           0 I   0.0   0.0   0:00.00 kworker/R-slub_
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>linuxctl (human_readable)</b></summary>
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "top - 21:16:06 up 22 min,  1 user,  load average: 1.62, 1.17, 0.83\nTasks: 145 total,   1 running, 144 sleeping,   0 stopped,   0 zombie\n%Cpu(s):  0.9 us,  0.9 sy,  0.0 ni, 92.2 id,  0.0 wa,  0.0 hi,  0.0 si,  6.0 st\nB Mem : 1984503808 total, 386248704 free, 326496256 used, 1271758848 buff/cache\nB Swap: 3955224576 total, 3955224576 free, 0 used. 1452421120 avail Mem\n\n    PID USER      PR  NI         VIRT         RES         SHR S  %CPU  %MEM     TIME+ COMMAND\n   6876 privile+  20   0   1366355968    12500992     7315456 S   6.0   0.6   0:00.09 mcpd\n    741 root      20   0    339189760    19329024    16289792 S   2.0   1.0   0:09.53 NetworkManager\n      1 root      20   0     23105536    14053376     9785344 S   0.0   0.7   0:05.28 systemd\n      2 root      20   0            0           0           0 S   0.0   0.0   0:00.01 kthreadd\n      3 root      20   0            0           0           0 S   0.0   0.0   0:00.00 pool_workqueue_release\n      4 root       0 -20            0           0           0 I   0.0   0.0   0:00.00 kworker/R-rcu_g\n      5 root       0 -20            0           0           0 I   0.0   0.0   0:00.00 kworker/R-rcu_p\n      6 root       0 -20            0           0           0 I   0.0   0.0   0:00.00 kworker/R-slub_\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Use human-readable sizes
 
 ```bash
 linuxctl get processes top --limit 8 --human_readable true
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 top - 21:16:07 up 22 min,  1 user,  load average: 1.49, 1.15, 0.82
 Tasks: 145 total,   1 running, 144 sleeping,   0 stopped,   0 zombie
@@ -89,16 +110,24 @@ MiB Swap:   3772.0 total,   3772.0 free,      0.0 used.   1384.4 avail Mem
       6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/R-slub_
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>linuxctl (JSON)</b></summary>
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"top - 21:16:07 up 22 min,  1 user,  load average: 1.49, 1.15, 0.82\nTasks: 145 total,   1 running, 144 sleeping,   0 stopped,   0 zombie\n%Cpu(s):  0.5 us,  1.4 sy,  0.0 ni, 89.5 id,  1.4 wa,  0.0 hi,  0.0 si,  7.3 st\nMiB Mem :   1892.6 total,    367.4 free,    312.1 used,   1213.0 buff/cache\nMiB Swap:   3772.0 total,   3772.0 free,      0.0 used.   1384.4 avail Mem\n\n    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND\n   6884 privile+  20   0 1268460  11688   7080 S   5.0   0.6   0:00.07 mcpd\n     35 root      20   0       0      0      0 I   1.0   0.0   0:00.81 kworker/u64:2-events_power_efficient\n      1 root      20   0   22564  13724   9556 S   0.0   0.7   0:05.28 systemd\n      2 root      20   0       0      0      0 S   0.0   0.0   0:00.01 kthreadd\n      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_workqueue_release\n      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/R-rcu_g\n      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/R-rcu_p\n      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/R-slub_\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Request JSON
 
 ```bash
 linuxctl get processes top --limit 1 -o json
 ```
 
-Output:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -160,7 +189,7 @@ processes:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "summary": {
     "time": "21:16:08",
@@ -227,10 +256,9 @@ processes:
 </TabItem>
 </Tabs>
 
-</details>
+### Call the tool through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -246,7 +274,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -273,7 +300,7 @@ B Swap: 3955224576 total, 3955224576 free, 0 used. 1452421120 avail Mem
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -290,5 +317,3 @@ B Swap: 3955224576 total, 3955224576 free, 0 used. 1452421120 avail Mem
 
 </TabItem>
 </Tabs>
-
-</details>

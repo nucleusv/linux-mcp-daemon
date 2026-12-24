@@ -19,16 +19,12 @@ Substitute the values below and pass the completed URI as the string argument `u
 
 ## Usage
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl resource network://interfaces/eth0
 ```
 
 Output (Ubuntu 24.04 VPS):
+
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -57,7 +53,7 @@ statistics:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "addresses": [
     "203.0.113.117/24",
@@ -84,10 +80,9 @@ statistics:
 </TabItem>
 </Tabs>
 
-</details>
+### Read the resource through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../overview#legacy-sse).
 
 ```bash
 curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
@@ -99,7 +94,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
   -d '{"jsonrpc": "2.0", "id": "1", "method": "resources/read", "params": {"uri": "network://interfaces/eth0"}}'
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -128,7 +122,7 @@ statistics:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -146,6 +140,3 @@ statistics:
 
 </TabItem>
 </Tabs>
-
-</details>
-

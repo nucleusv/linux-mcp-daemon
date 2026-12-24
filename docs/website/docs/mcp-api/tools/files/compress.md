@@ -55,7 +55,7 @@ output_bytes: 95
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "destination": "/tmp/mcpd-files.demo/archive-copy.gz",
   "input_bytes": 70,
@@ -87,7 +87,7 @@ output_bytes: 70
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "destination": "/tmp/mcpd-files.demo/round-trip.log",
   "input_bytes": 95,

@@ -45,9 +45,24 @@ linuxctl update files "$demo/clear-me.log" --truncate true
 
 Output on the Ubuntu VPS.
 
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Truncated /tmp/mcpd-usage-files-p2uuo2ic/clear-me.log to zero bytes
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"Truncated /tmp/mcpd-usage-files-p2uuo2ic/clear-me.log to zero bytes\n"
+```
+
+</TabItem>
+</Tabs>
 
 Read the file again to confirm it is empty.
 
@@ -57,46 +72,12 @@ linuxctl get files "$demo/clear-me.log"
 
 The read exited with status `0` and wrote nothing to stdout. On the Linux host, `stat -c '%i %s' "$demo/clear-me.log"` showed the same inode before and after the update. The size dropped from 18 bytes to zero in the test fixture.
 
-### Basic example
-
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl update files /tmp/note.txt --content " world" --append true
 ```
 
-Output:
-```text
-Successfully appended to /tmp/note.txt
-```
-
-</details>
-
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
-
-```bash
-# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
-curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
-# server sends: event: endpoint / data: /message?session_id=...
-
-# 2. POST the tools/call request to that endpoint
-curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
-  -H "Authorization: Bearer $MCP_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "files/update", "arguments": {"path": "/tmp/note.txt", "content": " world", "append": true}}}'
-
-# 3. The result arrives on the SSE stream opened in step 1
-```
-
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
-
-Readable rendering of the response shown in JSON.
 
 ```text
 Successfully appended to /tmp/note.txt
@@ -105,7 +86,9 @@ Successfully appended to /tmp/note.txt
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+MCP response for the same request.
+
+```text
 {
   "jsonrpc": "2.0",
   "id": "c2",
@@ -123,5 +106,50 @@ Successfully appended to /tmp/note.txt
 </TabItem>
 </Tabs>
 
-</details>
+### Call the tool through MCP
 
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
+
+```bash
+# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
+curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
+# server sends: event: endpoint / data: /message?session_id=...
+
+# 2. POST the tools/call request to that endpoint
+curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "id": "c2", "method": "tools/call", "params": {"name": "files/update", "arguments": {"path": "/tmp/note.txt", "content": " world", "append": true}}}'
+
+# 3. The result arrives on the SSE stream opened in step 1
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Successfully appended to /tmp/note.txt
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "c2",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Successfully appended to /tmp/note.txt"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>

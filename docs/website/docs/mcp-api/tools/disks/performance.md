@@ -64,7 +64,7 @@ samples:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "samples": [
     {
@@ -106,59 +106,27 @@ samples:
 
 The second interval had writes and no completed reads, so `mean_read_ms` is `null`. A device added, removed, or reset during an interval has a `status` of `new`, `missing`, or `reset` and no rates for that interval.
 
-### Example
-
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get disks performance vda
 ```
 
 Output (Ubuntu 24.04 VPS):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Device       Reads        Writes       SectRead     SectWrite    I/O(ms)     
 ----------------------------------------------------------------------------
 vda          18284        208946       1869176      5710280      26466       
 ```
 
-</details>
-
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
-
-```bash
-# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
-curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
-# server sends: event: endpoint / data: /message?session_id=...
-
-# 2. POST the tools/call request to that endpoint
-curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
-  -H "Authorization: Bearer $MCP_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "disks/performance", "arguments": {"device": "vda"}}}'
-
-# 3. The result arrives on the SSE stream opened in step 1
-```
-
-Response:
-<Tabs>
-<TabItem value="text" label="Text" default>
-
-Readable rendering of the response shown in JSON.
-
-```text
-Device       Reads        Writes       SectRead     SectWrite    I/O(ms)
-----------------------------------------------------------------------------
-vda          18284        208946       1869176      5710280      26466
-```
-
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+MCP response for the same request.
+
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -176,5 +144,52 @@ vda          18284        208946       1869176      5710280      26466
 </TabItem>
 </Tabs>
 
-</details>
+### Call the tool through MCP
 
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
+
+```bash
+# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
+curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
+# server sends: event: endpoint / data: /message?session_id=...
+
+# 2. POST the tools/call request to that endpoint
+curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "disks/performance", "arguments": {"device": "vda"}}}'
+
+# 3. The result arrives on the SSE stream opened in step 1
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Device       Reads        Writes       SectRead     SectWrite    I/O(ms)
+----------------------------------------------------------------------------
+vda          18284        208946       1869176      5710280      26466
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Device       Reads        Writes       SectRead     SectWrite    I/O(ms)     \n----------------------------------------------------------------------------\nvda          18284        208946       1869176      5710280      26466       \n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>

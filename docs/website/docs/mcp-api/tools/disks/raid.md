@@ -39,7 +39,7 @@ source: /proc/mdstat
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "arrays": [],
   "available": true,

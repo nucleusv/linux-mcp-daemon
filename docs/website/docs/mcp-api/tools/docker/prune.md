@@ -52,11 +52,6 @@ And because each call is its own decision, the same compounding risk now spans c
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 The target is a positional word, since `target` is the required string - one kind per call:
 
 ```bash
@@ -64,12 +59,28 @@ linuxctl prune docker containers
 ```
 
 Output (Docker-in-Docker test host: three stopped containers, while `web-1`, `db-1` and `logger-1` keep running):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 containers: 3 removed, 20.0 KiB reclaimed
   7d1dc187b4ff
   9a6c2228b515
   28fa44079c42
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"containers: 3 removed, 20.0 KiB reclaimed\n  7d1dc187b4ff\n  9a6c2228b515\n  28fa44079c42\n"
+```
+
+</TabItem>
+</Tabs>
 
 ```bash
 linuxctl prune docker volumes -o json
@@ -92,7 +103,7 @@ space_reclaimed_bytes: 0
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "target": "volumes",
   "deleted": [
@@ -107,21 +118,78 @@ space_reclaimed_bytes: 0
 </Tabs>
 
 A target outside this user's `prune:` list refuses the call, before the socket is dialled:
+```bash
+linuxctl prune docker volumes        # user granted prune: [images, build-cache]
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
-$ linuxctl prune docker volumes        # user granted prune: [images, build-cache]
 not authorized to prune volumes: it is not in this tool's prune: list in mcp-sudo.yaml (granted: images, build-cache)
+```
 
-$ linuxctl prune docker               # no target
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"not authorized to prune volumes: it is not in this tool's prune: list in mcp-sudo.yaml (granted: images, build-cache)\n"
+```
+
+</TabItem>
+</Tabs>
+
+```bash
+linuxctl prune docker               # no target
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
 target is required: name the one kind to reclaim (containers, images, volumes, networks, build-cache) - there is no implicit prune-everything, and one call reclaims one kind
+```
 
-$ linuxctl prune docker image         # typo
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"target is required: name the one kind to reclaim (containers, images, volumes, networks, build-cache) - there is no implicit prune-everything, and one call reclaims one kind\n"
+```
+
+</TabItem>
+</Tabs>
+
+```bash
+linuxctl prune docker image         # typo
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
 unknown prune target "image": use one of containers, images, volumes, networks, build-cache
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"unknown prune target \"image\": use one of containers, images, volumes, networks, build-cache\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -137,7 +205,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -153,7 +220,7 @@ Total reclaimed: 4.0 KiB
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
     "jsonrpc": "2.0",
     "id": "1",
@@ -170,8 +237,6 @@ Total reclaimed: 4.0 KiB
 
 </TabItem>
 </Tabs>
-
-</details>
 
 ## Permissions
 

@@ -32,16 +32,13 @@ On permission denied retry with `privileged: true` if granted (root calls also n
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get files list /var/log --human_readable true
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 # (first lines; Ubuntu 24.04)
 total 4.9M
@@ -58,10 +55,21 @@ drwxr-x--- 2 _chrony _chrony          4.0K Sep 23 18:42 chrony
 drwxr-xr-x 2 root    root             4.0K Apr 19  2024 dist-upgrade
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"# (first lines; Ubuntu 24.04)\ntotal 4.9M\n-rw-r--r-- 1 root    root              33K Sep 23 21:03 alternatives.log\n-rw-r----- 1 root    adm                 0 Jun  6  2024 apport.log\ndrwxr-xr-x 2 root    root             4.0K Sep 23 21:02 apt\n-rw-r----- 1 syslog  adm              924K Sep 24 02:42 auth.log\n-rw------- 1 root    root              14K Sep 23 18:44 boot.log\n-rw-r--r-- 1 root    root              60K Apr 23  2024 bootstrap.log\n-rw-rw---- 1 root    utmp             1.5M Sep 24 02:42 btmp\ndrwxr-x--- 2 _chrony _chrony          4.0K Sep 23 18:42 chrony\n-rw-r----- 1 root    adm              4.7K Jun  6  2024 cloud-init-output.log\n-rw-r----- 1 root    adm               83K Jun  6  2024 cloud-init.log\ndrwxr-xr-x 2 root    root             4.0K Apr 19  2024 dist-upgrade\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -77,7 +85,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -101,7 +108,7 @@ drwxr-xr-x 2 root    root             4.0K Apr 19  2024 dist-upgrade
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -118,5 +125,3 @@ drwxr-xr-x 2 root    root             4.0K Apr 19  2024 dist-upgrade
 
 </TabItem>
 </Tabs>
-
-</details>

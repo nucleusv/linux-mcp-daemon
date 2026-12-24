@@ -17,16 +17,13 @@ Find the network interfaces on the host. The response includes assigned IP addre
 
 ## Usage
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl resource network://interfaces
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 [
   {
@@ -81,10 +78,33 @@ Output:
 ...
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "36",
+  "result": {
+    "contents": [
+      {
+        "mimeType": "application/json",
+        "text": "[\n  {\n    \"addresses\": [\n      \"127.0.0.1/8\",\n      \"::1/128\"\n    ],\n    \"flags\": \"up|loopback|running\",\n    \"index\": 1,\n    \"mac\": \"\",\n    \"mtu\": 65536,\n    \"name\": \"lo\",\n    \"statistics\": {\n      \"rx_bytes\": 5655107440,\n      \"rx_dropped\": 0,\n      \"rx_errors\": 0,\n      \"rx_packets\": 22774140,\n      \"tx_bytes\": 5655107440,\n      \"tx_dropped\": 0,\n      \"tx_errors\": 0,\n      \"tx_packets\": 22774140\n    }\n  },\n  {\n    \"addresses\": null,\n    \"flags\": \"0\",\n    \"index\": 2,\n    \"mac\": \"\",\n    \"mtu\": 1480,\n    \"name\": \"tunl0\",\n    \"statistics\": {\n      \"rx_bytes\": 0,\n      \"rx_dropped\": 0,\n      \"rx_errors\": 0,\n      \"rx_packets\": 0,\n      \"tx_bytes\": 0,\n      \"tx_dropped\": 0,\n      \"tx_errors\": 0,\n      \"tx_packets\": 0\n    }\n  },\n  {\n    \"addresses\": null,\n    \"flags\": \"0\",\n    \"index\": 3,\n    \"mac\": \"\",\n    \"mtu\": 1476,\n    \"name\": \"gre0\",\n    \"statistics\": {\n      \"rx_bytes\": 0,\n      \"rx_dr\n...",
+        "uri": "network://interfaces"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Read the resource through MCP
+
+Use the POST URL from your [legacy SSE session](../overview#legacy-sse).
 
 ```bash
 curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
@@ -93,10 +113,9 @@ curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://local
 curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
   -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "id": "1", "method": "resources/read", "params": {"uri": "network://interfaces"}}'
+  -d '{"jsonrpc": "2.0", "id": "36", "method": "resources/read", "params": {"uri": "network://interfaces"}}'
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -159,7 +178,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "36",
@@ -177,6 +196,3 @@ Readable rendering of the response shown in JSON.
 
 </TabItem>
 </Tabs>
-
-</details>
-

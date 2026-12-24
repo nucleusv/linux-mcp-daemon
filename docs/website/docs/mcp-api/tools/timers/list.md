@@ -26,16 +26,15 @@ Unprivileged calls need the host's systemd bus (a bare-metal or VM host); inside
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get timers --pattern "apt*"
 ```
 
 Output (Ubuntu 24.04 VPS, as an unprivileged user):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 [active] apt-daily-upgrade.timer
   Next: 2026-09-30T06:10:05Z | Last: 2026-09-29T06:37:20Z | Runs: apt-daily-upgrade.service
@@ -47,6 +46,18 @@ Output (Ubuntu 24.04 VPS, as an unprivileged user):
   Schedule: OnCalendar=*-*-* 06,18:00:00
   Desc: Daily apt download activities
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"[active] apt-daily-upgrade.timer\n  Next: 2026-09-30T06:10:05Z | Last: 2026-09-29T06:37:20Z | Runs: apt-daily-upgrade.service\n  Schedule: OnCalendar=*-*-* 06:00:00\n  Desc: Daily apt upgrade and clean activities\n\n[active] apt-daily.timer\n  Next: 2026-09-29T10:12:15Z | Last: 2026-09-28T20:40:39Z | Runs: apt-daily.service\n  Schedule: OnCalendar=*-*-* 06,18:00:00\n  Desc: Daily apt download activities\n"
+```
+
+</TabItem>
+</Tabs>
 
 JSON, one timer:
 ```bash
@@ -75,7 +86,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 [
   {
     "name": "logrotate.timer",
@@ -102,24 +113,53 @@ A timer that has never fired shows `never`, and monotonic schedules are written 
 ```bash
 linuxctl get timers --active_state inactive
 ```
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 [inactive] apport-autoreport.timer
   Next: never | Last: never | Runs: apport-autoreport.service
   Schedule: OnUnitActiveSec=3h0m0s; OnStartupSec=1h0m0s
 ```
 
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"[inactive] apport-autoreport.timer\n  Next: never | Last: never | Runs: apport-autoreport.service\n  Schedule: OnUnitActiveSec=3h0m0s; OnStartupSec=1h0m0s\n"
+```
+
+</TabItem>
+</Tabs>
+
 No match:
 ```bash
 linuxctl get timers --pattern "nosuch*"
 ```
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 No timers found matching the criteria.
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"No timers found matching the criteria.\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -136,5 +176,3 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 The result's `content[0].text` is the JSON array shown above (as an escaped string).
-
-</details>

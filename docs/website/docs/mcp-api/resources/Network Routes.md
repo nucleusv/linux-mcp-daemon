@@ -17,16 +17,15 @@ See the host’s IPv4 routes from `/proc/net/route`. To check whether a TCP port
 
 ## Usage
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl resource network://routes
 ```
 
 Output (Ubuntu 24.04 VPS, first 25 lines):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 [
   {
@@ -56,10 +55,33 @@ Output (Ubuntu 24.04 VPS, first 25 lines):
 ...
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "contents": [
+      {
+        "mimeType": "application/json",
+        "text": "[\n  {\n    \"destination\": \"0.0.0.0/0\",\n    \"gateway\": \"203.0.113.1\",\n    \"iface\": \"eth0\",\n    \"metric\": 100,\n    \"flags\": [\n      \"up\",\n      \"gateway\"\n    ],\n    \"mtu\": 0,\n    \"window\": 0,\n    \"irtt\": 0,\n    \"default\": true\n  },\n  {\n    \"destination\": \"1.1.1.1/32\",\n    \"gateway\": \"203.0.113.1\",\n    \"iface\": \"eth0\",\n    \"metric\": 100,\n    \"flags\": [\n      \"up\",\n      \"gateway\",\n      \"host\"\n    ],\n...",
+        "uri": "network://routes"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Read the resource through MCP
+
+Use the POST URL from your [legacy SSE session](../overview#legacy-sse).
 
 ```bash
 curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
@@ -71,7 +93,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
   -d '{"jsonrpc": "2.0", "id": "1", "method": "resources/read", "params": {"uri": "network://routes"}}'
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -109,7 +130,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -127,6 +148,3 @@ Readable rendering of the response shown in JSON.
 
 </TabItem>
 </Tabs>
-
-</details>
-

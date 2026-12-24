@@ -35,24 +35,34 @@ linuxctl get network nslookup example.org --record_type A --timeout 1
 
 If the resolver has not finished after one second, `linuxctl` prints this error to standard error and exits with status 1.
 
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 DNS query timed out after 1s
 ```
 
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"DNS query timed out after 1s\n"
+```
+
+</TabItem>
+</Tabs>
+
 A timeout means the lookup did not finish in time. A `no such host` error means the resolver returned a negative answer.
-
-### Example
-
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
 
 ```bash
 linuxctl get network nslookup google.com --timeout 3
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 {
   "host": "google.com",
@@ -99,10 +109,32 @@ Output:
 ...
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "13",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"host\": \"google.com\",\n  \"records\": [\n    {\n      \"type\": \"CNAME\",\n      \"value\": \"google.com.\"\n    },\n    {\n      \"type\": \"A\",\n      \"value\": \"142.250.65.238\"\n    },\n    {\n      \"type\": \"AAAA\",\n      \"value\": \"2607:f8b0:4006:813::200e\"\n    },\n    {\n      \"type\": \"TXT\",\n      \"value\": \"v=spf1 include:_spf.google.com ~all\"\n    },\n    {\n      \"type\": \"TXT\",\n      \"value\": \"onetrust-domain-verification=0d477fe608074e6f9c12bca7826035cc\"\n    },\n    {\n      \"type\": \"TXT\",\n      \"value\": \"MS=E4A68B9AB2BB9670BCE15412F62916164C0B20BB\"\n    },\n    {\n      \"type\": \"TXT\",\n      \"value\": \"globalsign-smime-dv=CDYX+XFHUw2wml6/Gb8+59BsH31KzUr6c1l2BPvqKX8=\"\n    },\n    {\n      \"type\": \"TXT\",\n      \"value\": \"Z29vZ2xl\"\n    },\n    {\n      \"type\": \"TXT\",\n      \"value\": \"apple-domain-verification=30afIBcvSuDV2PLX\"\n    },\n    {\n      \"type\": \"TXT\",\n      \"value\": \"facebook-domain-verification=22rm551cu4k0ab0b\n..."
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -113,12 +145,11 @@ curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://local
 curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
   -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "network/nslookup", "arguments": {"host": "google.com"}}}'
+  -d '{"jsonrpc": "2.0", "id": "13", "method": "tools/call", "params": {"name": "network/nslookup", "arguments": {"host": "google.com"}}}'
 
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -173,7 +204,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "13",
@@ -190,6 +221,3 @@ Readable rendering of the response shown in JSON.
 
 </TabItem>
 </Tabs>
-
-</details>
-

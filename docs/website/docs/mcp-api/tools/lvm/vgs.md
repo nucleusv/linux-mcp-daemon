@@ -19,31 +19,42 @@ If the worker can read LVM metadata and finds no groups, the command returns an 
 
 ## Usage
 
+### Check whether a new volume will fit
+
 ```sh
-linuxctl get lvm vgs --privileged true
+linuxctl get lvm vgs --privileged true -o yaml
 ```
+
+The Text tab shows `-o yaml`. Use `-o json` for the JSON tab. Both outputs were recorded with linuxctl 0.7.0 on a VPS using two temporary loop devices.
 
 <Tabs>
 <TabItem value="text" label="Text" default>
 
-Readable rendering of the response shown in JSON.
-
 ```text
-vgs: []
+vgs:
+    - free_bytes: 562036736
+      name: mcpd_lab_a7241368
+      size_bytes: 1065353216
+      uuid: TP2ca0-c7HV-2Qcr-z4db-U4f3-lpic-hiRROx
 ```
 
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
-{"vgs":[]}
+```text
+{
+  "vgs": [
+    {
+      "free_bytes": 562036736,
+      "name": "mcpd_lab_a7241368",
+      "size_bytes": 1065353216,
+      "uuid": "TP2ca0-c7HV-2Qcr-z4db-U4f3-lpic-hiRROx"
+    }
+  ]
+}
 ```
 
 </TabItem>
 </Tabs>
 
-The same test volume group reported 52 MiB free after creating an 8 MiB logical volume.
-
-| Volume group | Size (bytes) | Free space (bytes) |
-| --- | ---: | ---: |
-| `mcpd_test_14c89068` | 62914560 | 54525952 |
+The group has 1,016 MiB of usable capacity and 536 MiB free. A 512 MiB linear volume would fit and leave 24 MiB free. Compare the [physical volumes](./pvs.md) that supply this space with the [logical volumes](./lvs.md) that use it.

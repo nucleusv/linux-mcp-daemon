@@ -4,6 +4,10 @@ Use CodeGraph first when locating or understanding code in this repository if th
 
 After changing Go files or updating CodeGraph, run `codegraph index . && python3 scripts/check-codegraph-go.py` from the repository root. Resolve any missing Go files before relying on the index. Keep the `cmd/mcpd/` include in `codegraph.json`: CodeGraph 1.6.2 can skip that package when the ignored root binary `mcpd` exists. Do not commit the generated `.codegraph/` directory.
 
+## Before tagging a release
+
+Write a dedicated [GitHub release message](GUIDELINES.md#github-release-message) in `docs/release-notes/vX.Y.Z.md`. Check it against the previous tag and run `python3 scripts/check_release_notes.py vX.Y.Z` with the actual version before creating the tag.
+
 ## Writing and editing
 
 Use these references when drafting or editing project text and documentation.

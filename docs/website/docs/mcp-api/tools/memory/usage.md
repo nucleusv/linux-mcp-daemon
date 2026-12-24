@@ -27,48 +27,77 @@ Sizes are in **bytes** by default, laid out like `free -b` with a `Swap` row; `h
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get memory usage
 ```
 
 Output (Ubuntu 24.04 VPS, 2 GB RAM):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
               total         used         free       shared   buff/cache    available
 Mem:     1984503808    552292352    366071808      4481024   1271738368   1432211456
 Swap:    3955224576            0   3955224576
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>linuxctl (human_readable)</b></summary>
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "              total         used         free       shared   buff/cache    available\nMem:     1984503808    552292352    366071808      4481024   1271738368   1432211456\nSwap:    3955224576            0   3955224576\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Use human-readable sizes
 
 ```bash
 linuxctl get memory usage --human_readable true
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
               total         used         free       shared   buff/cache    available
 Mem:          1.8Gi        527Mi        357Mi        4.3Mi        1.2Gi        1.3Gi
 Swap:         3.7Gi           0B        3.7Gi
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>linuxctl (JSON)</b></summary>
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"              total         used         free       shared   buff/cache    available\nMem:          1.8Gi        527Mi        357Mi        4.3Mi        1.2Gi        1.3Gi\nSwap:         3.7Gi           0B        3.7Gi\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Request JSON
 
 ```bash
 linuxctl get memory usage -o json
 ```
 
-Output:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -89,7 +118,7 @@ used: 534245376
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "available": 1450258432,
   "buffCache": 1271738368,
@@ -108,10 +137,7 @@ used: 534245376
 
 In this sample, `1984503808 - 1450258432` gives `534245376` bytes used. `free` is the memory currently unused. `available` estimates how much memory the kernel can give applications, including memory it can reclaim.
 
-</details>
-
-<details>
-<summary><b>linuxctl (raw kernel counters)</b></summary>
+### Read raw kernel counters
 
 Use the detailed view to check the kernel's `MemAvailable` value and see counters such as buffers and reclaimable slab.
 
@@ -121,16 +147,30 @@ linuxctl get memory usage --detailed true
 
 The first three counters in this example come directly from `/proc/meminfo`.
 
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 MemTotal:        1937992 kB
 MemFree:          357492 kB
 MemAvailable:    1398644 kB
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"MemTotal:        1937992 kB\nMemFree:          357492 kB\nMemAvailable:    1398644 kB\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -146,7 +186,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -161,7 +200,7 @@ Swap:    3955224576            0   3955224576
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -178,5 +217,3 @@ Swap:    3955224576            0   3955224576
 
 </TabItem>
 </Tabs>
-
-</details>
