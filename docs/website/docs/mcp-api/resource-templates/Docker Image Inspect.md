@@ -21,16 +21,12 @@ Substitute the values below and pass the completed URI as the string argument `u
 
 ## Usage
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl resource docker-image://nginx:alpine/inspect
 ```
 
 Output (Docker-in-Docker test host, abridged - the full answer is 70 lines, adding every layer digest, `Metadata` and `Descriptor`):
+
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -79,7 +75,7 @@ RootFS:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "Id": "sha256:df221db836e1754089190208cee7eeda94f233197056426eda74a43ab1abeac2",
   "RepoTags": [
@@ -136,10 +132,9 @@ RootFS:
 
 This is Docker's own JSON, passed through and indented - `Env`, `Entrypoint` and `Cmd` are what a container started from this image will run unless overridden, and `Architecture` is how to tell an arm64 image from an amd64 one without pulling it again.
 
-</details>
+### Read the resource through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../overview#legacy-sse).
 
 ```bash
 curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
@@ -152,6 +147,7 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response (abridged the same way):
+
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -170,7 +166,7 @@ Size: 92962093
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -188,5 +184,3 @@ Size: 92962093
 
 </TabItem>
 </Tabs>
-
-</details>

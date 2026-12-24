@@ -46,7 +46,7 @@ nofile_hard: '4096'
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "pid": 789106,
   "open_fd_count": 4,

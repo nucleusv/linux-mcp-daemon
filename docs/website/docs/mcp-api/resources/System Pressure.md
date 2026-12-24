@@ -68,7 +68,7 @@ scope: worker /proc/pressure
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "cpu": {
     "full": {"avg10": 0, "avg60": 0, "avg300": 0, "total_us": 0},

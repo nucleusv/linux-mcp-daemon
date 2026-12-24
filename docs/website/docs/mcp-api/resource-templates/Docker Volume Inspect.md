@@ -23,16 +23,12 @@ Substitute the values below and pass the completed URI as the string argument `u
 
 ## Usage
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl resource docker-volume://app-data/inspect
 ```
 
 Output (Docker-in-Docker test host):
+
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -51,7 +47,7 @@ Scope: local
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "CreatedAt": "2026-09-27T10:04:49Z",
   "Driver": "local",
@@ -68,10 +64,9 @@ Scope: local
 
 `Mountpoint` is a path on the Docker host, not inside any container - and for a `local` volume it is readable with the `files/*` tools, which is the usual way to look at what a volume holds without an exec into something that mounts it. A volume created with driver options (an NFS or CIFS mount) reports them in `Options`.
 
-</details>
+### Read the resource through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../overview#legacy-sse).
 
 ```bash
 curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
@@ -83,7 +78,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
   -d '{"jsonrpc": "2.0", "id": "1", "method": "resources/read", "params": {"uri": "docker-volume://app-data/inspect"}}'
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -102,7 +96,7 @@ Scope: local
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -120,5 +114,3 @@ Scope: local
 
 </TabItem>
 </Tabs>
-
-</details>

@@ -26,16 +26,15 @@ SIZE is in **bytes** by default; `human_readable: true` prints it like `lsblk`.
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get disks
 ```
 
 Output (Ubuntu 24.04 VPS, 2 GB RAM):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 NAME            MAJ:MIN RM        SIZE RO TYPE MOUNTPOINTS
 sda               8:0    0 64424509440  0 disk
@@ -46,16 +45,38 @@ sda               8:0    0 64424509440  0 disk
 sr0              11:0    1        2048  1 rom
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>linuxctl (human_readable)</b></summary>
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "NAME            MAJ:MIN RM        SIZE RO TYPE MOUNTPOINTS\nsda               8:0    0 64424509440  0 disk\n├─sda1            8:1    0  2146435072  0 part /boot\n└─sda2            8:2    0 62277025792  0 part\n  ├─vg4114-swap 252:0    0  3955228672  0 lvm  [SWAP]\n  └─vg4114-root 252:1    0 58317602816  0 lvm  /\nsr0              11:0    1        2048  1 rom\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Use human-readable sizes
 
 ```bash
 linuxctl get disks --human_readable true
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 NAME            MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
 sda               8:0    0   60G  0 disk
@@ -66,17 +87,28 @@ sda               8:0    0   60G  0 disk
 sr0              11:0    1    2K  1 rom
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>linuxctl (yaml tree)</b></summary>
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"NAME            MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS\nsda               8:0    0   60G  0 disk\n├─sda1            8:1    0    2G  0 part /boot\n└─sda2            8:2    0   58G  0 part\n  ├─vg4114-swap 252:0    0  3.7G  0 lvm  [SWAP]\n  └─vg4114-root 252:1    0 54.3G  0 lvm  /\nsr0              11:0    1    2K  1 rom\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Inspect the device tree as YAML
 
 ```bash
 linuxctl get disks -o yaml
 ```
 
-Output:
-```yaml
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
 blockdevices:
     - name: sda
       kname: sda
@@ -139,10 +171,100 @@ blockdevices:
       mountpoints: []
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+The JSON tab converts the displayed YAML excerpt to JSON.
+
+```text
+{
+  "blockdevices": [
+    {
+      "name": "sda",
+      "kname": "sda",
+      "maj:min": "8:0",
+      "rm": false,
+      "size": "64424509440",
+      "size_bytes": 64424509440,
+      "ro": false,
+      "type": "disk",
+      "mountpoints": [],
+      "children": [
+        {
+          "name": "sda1",
+          "kname": "sda1",
+          "maj:min": "8:1",
+          "rm": false,
+          "size": "2146435072",
+          "size_bytes": 2146435072,
+          "ro": false,
+          "type": "part",
+          "mountpoints": [
+            "/boot"
+          ]
+        },
+        {
+          "name": "sda2",
+          "kname": "sda2",
+          "maj:min": "8:2",
+          "rm": false,
+          "size": "62277025792",
+          "size_bytes": 62277025792,
+          "ro": false,
+          "type": "part",
+          "mountpoints": [],
+          "children": [
+            {
+              "name": "vg4114-swap",
+              "kname": "dm-0",
+              "maj:min": "252:0",
+              "rm": false,
+              "size": "3955228672",
+              "size_bytes": 3955228672,
+              "ro": false,
+              "type": "lvm",
+              "mountpoints": [
+                "[SWAP]"
+              ]
+            },
+            {
+              "name": "vg4114-root",
+              "kname": "dm-1",
+              "maj:min": "252:1",
+              "rm": false,
+              "size": "58317602816",
+              "size_bytes": 58317602816,
+              "ro": false,
+              "type": "lvm",
+              "mountpoints": [
+                "/"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sr0",
+      "kname": "sr0",
+      "maj:min": "11:0",
+      "rm": true,
+      "size": "2048",
+      "size_bytes": 2048,
+      "ro": true,
+      "type": "rom",
+      "mountpoints": []
+    }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -158,7 +280,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -177,7 +298,7 @@ sr0              11:0    1        2048  1 rom
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -194,5 +315,3 @@ sr0              11:0    1        2048  1 rom
 
 </TabItem>
 </Tabs>
-
-</details>

@@ -11,6 +11,8 @@ Linux exposes the initial environment in `/proc/PID/environ`. The process can ch
 
 To use this view over MCP, call `resources/read` with `{"uri":"process://789106/env/TZ"}`.
 
+Use [the full environment](./Process%20Introspection.md#read-all-names-and-values-in-one-request) to get all names and values in one request.
+
 ## Arguments
 
 Substitute the values below and pass the completed URI as the string argument `uri` to `resources/read`.
@@ -42,7 +44,7 @@ value: UTC
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "name": "TZ",
   "present": true,

@@ -41,7 +41,7 @@ rules: []
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {"scope":"host kernel","complete":true,"rules":[]}
 ```
 

@@ -11,11 +11,14 @@ What changed in each release, and what to do when upgrading. Every release, with
 
 ## 0.7.0
 
+### Run a command with `system/execute`
+
+Use [`system/execute`](./mcp-api/tools/system/execute.md) to run an approved executable as the account linked to the caller's token. For example, `linuxctl execute command /usr/bin/id -- --user` prints the caller's numeric user ID when the grant allows that exact invocation. MCPd checks the path and every argument in order before starting the worker.
+
 ### MCP clients and linuxctl
 
 - Select [Streamable HTTP in linuxctl](./linuxctl/command-reference.md) with `--transport streamable-http`. Legacy SSE remains the default.
 - MCP discovery describes what each tool or resource returns, how to select a view, and which calls need permissions or can change state. See [MCP API Overview](./mcp-api/overview.md).
-- Execute a command with `linuxctl execute command`. The grant must match the executable path and every argument before the worker starts. See [`system/execute`](./mcp-api/tools/system/execute.md).
 - Use `linuxctl compress files` and `linuxctl decompress files` for gzip. The CLI uses `files/compress` and `files/decompress`. Scripts using `create files compressed --operation` still work. See [Compress a File](./mcp-api/tools/files/compress.md) and [Decompress a Gzip File](./mcp-api/tools/files/decompress.md).
 
 ### Network diagnostics

@@ -23,33 +23,52 @@ Run `sudo pvs` on the same host to check which physical volumes LVM detects.
 
 ## Usage
 
-On a host with no visible physical volumes, the command returns an empty `pvs` array.
+### Identify the devices in a volume group
 
 ```sh
-linuxctl get lvm pvs --privileged true
+linuxctl get lvm pvs --privileged true -o yaml
 ```
+
+The Text tab shows `-o yaml`. Use `-o json` for the JSON tab. Both outputs were recorded with linuxctl 0.7.0 on a VPS using two temporary loop devices.
 
 <Tabs>
 <TabItem value="text" label="Text" default>
 
-Readable rendering of the response shown in JSON.
-
 ```text
-pvs: []
+pvs:
+    - device: /dev/loop0
+      size_bytes: 532676608
+      uuid: IqxJsj-Wd2S-s211-N5Zm-8yXe-M8uK-Uvi6qY
+      vg_name: mcpd_lab_a7241368
+    - device: /dev/loop1
+      size_bytes: 532676608
+      uuid: 453t7K-rpqU-72Vu-VrHv-Ggjl-9gxA-4MUddB
+      vg_name: mcpd_lab_a7241368
 ```
 
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
-{"pvs":[]}
+```text
+{
+  "pvs": [
+    {
+      "device": "/dev/loop0",
+      "size_bytes": 532676608,
+      "uuid": "IqxJsj-Wd2S-s211-N5Zm-8yXe-M8uK-Uvi6qY",
+      "vg_name": "mcpd_lab_a7241368"
+    },
+    {
+      "device": "/dev/loop1",
+      "size_bytes": 532676608,
+      "uuid": "453t7K-rpqU-72Vu-VrHv-Ggjl-9gxA-4MUddB",
+      "vg_name": "mcpd_lab_a7241368"
+    }
+  ]
+}
 ```
 
 </TabItem>
 </Tabs>
 
-On a test host with a temporary loop device, the report included this physical volume.
-
-| Device | Volume group | Size (bytes) |
-| --- | --- | ---: |
-| `/dev/loop0` | `mcpd_test_14c89068` | 62914560 |
+Each physical volume contributes 508 MiB to the group. Match `vg_name` to `name` in [Volume groups](./vgs.md) to check the combined capacity and free space.

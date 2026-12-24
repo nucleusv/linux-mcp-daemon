@@ -23,16 +23,15 @@ When nothing matches the output is `null`, not `[]`.
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get network arp
 ```
 
 Output (Ubuntu 24.04 VPS, first 25 lines):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 [
   {
@@ -62,10 +61,32 @@ Output (Ubuntu 24.04 VPS, first 25 lines):
 ...
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "[\n  {\n    \"ip_address\": \"172.29.172.2\",\n    \"hw_type\": \"0x1\",\n    \"flags\": \"0x2\",\n    \"hw_address\": \"52:db:73:89:f9:26\",\n    \"mask\": \"*\",\n    \"device\": \"amn0\"\n  },\n  {\n    \"ip_address\": \"172.17.0.3\",\n    \"hw_type\": \"0x1\",\n    \"flags\": \"0x2\",\n    \"hw_address\": \"6a:14:de:e7:cd:85\",\n    \"mask\": \"*\",\n    \"device\": \"docker0\"\n  },\n  {\n    \"ip_address\": \"172.29.172.4\",\n    \"hw_type\": \"0x1\",\n    \"flags\": \"0x0\",\n    \"hw_address\": \"00:00:00:00:00:00\",\n    \"mask\": \"*\",\n    \"device\": \"amn0\"\n  },\n..."
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -81,7 +102,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -119,7 +139,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -136,6 +156,3 @@ Readable rendering of the response shown in JSON.
 
 </TabItem>
 </Tabs>
-
-</details>
-

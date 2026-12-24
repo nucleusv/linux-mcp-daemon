@@ -19,31 +19,74 @@ If the worker can read LVM metadata and finds no logical volumes, the command re
 
 ## Usage
 
+### Trace a logical volume to its backing device
+
 ```sh
-linuxctl get lvm lvs --privileged true
+linuxctl get lvm lvs --privileged true -o yaml
 ```
+
+The Text tab shows `-o yaml`. Use `-o json` for the JSON tab. Both outputs were recorded with linuxctl 0.7.0 on a VPS using two temporary loop devices.
 
 <Tabs>
 <TabItem value="text" label="Text" default>
 
-Readable rendering of the response shown in JSON.
-
 ```text
-lvs: []
+lvs:
+    - attributes: -wi-a-----
+      devices: /dev/loop1(96)
+      name: backups
+      size_bytes: 100663296
+      uuid: xxdxRY-xmfP-Y6vg-8UqI-sJ6E-XiSA-it308y
+      vg_name: mcpd_lab_a7241368
+    - attributes: -wi-a-----
+      devices: /dev/loop1(0)
+      name: data
+      size_bytes: 268435456
+      uuid: euqdjM-G1HV-9rfm-lIS0-iAXM-06Hc-Wv8f5y
+      vg_name: mcpd_lab_a7241368
+    - attributes: -wi-a-----
+      devices: /dev/loop1(64)
+      name: logs
+      size_bytes: 134217728
+      uuid: oMARRZ-jNtZ-ff1R-zdBp-g3If-GF3Q-f0ZXuq
+      vg_name: mcpd_lab_a7241368
 ```
 
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
-{"lvs":[]}
+```text
+{
+  "lvs": [
+    {
+      "attributes": "-wi-a-----",
+      "devices": "/dev/loop1(96)",
+      "name": "backups",
+      "size_bytes": 100663296,
+      "uuid": "xxdxRY-xmfP-Y6vg-8UqI-sJ6E-XiSA-it308y",
+      "vg_name": "mcpd_lab_a7241368"
+    },
+    {
+      "attributes": "-wi-a-----",
+      "devices": "/dev/loop1(0)",
+      "name": "data",
+      "size_bytes": 268435456,
+      "uuid": "euqdjM-G1HV-9rfm-lIS0-iAXM-06Hc-Wv8f5y",
+      "vg_name": "mcpd_lab_a7241368"
+    },
+    {
+      "attributes": "-wi-a-----",
+      "devices": "/dev/loop1(64)",
+      "name": "logs",
+      "size_bytes": 134217728,
+      "uuid": "oMARRZ-jNtZ-ff1R-zdBp-g3If-GF3Q-f0ZXuq",
+      "vg_name": "mcpd_lab_a7241368"
+    }
+  ]
+}
 ```
 
 </TabItem>
 </Tabs>
 
-The test logical volume appeared in the report with this device mapping.
-
-| Logical volume | Volume group | Size (bytes) | Devices |
-| --- | --- | ---: | --- |
-| `example` | `mcpd_test_14c89068` | 8388608 | `/dev/loop0(0)` |
+The three volumes use 480 MiB in total. `data` uses 256 MiB, `logs` uses 128 MiB and `backups` uses 96 MiB. All three start on `/dev/loop1`. The number in parentheses is the starting physical extent. Check [Physical volumes](./pvs.md) for the other device and [Volume groups](./vgs.md) for the remaining capacity.

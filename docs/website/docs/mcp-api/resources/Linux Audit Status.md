@@ -48,7 +48,7 @@ backlog: 0
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "scope": "host kernel",
   "enabled": 0,
@@ -65,9 +65,24 @@ backlog: 0
 
 With the resource grant in place, a worker that lacks `auditctl` reports:
 
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Error: auditctl not found where the MCPd worker runs. Install it with apt install auditd (Debian/Ubuntu), dnf install audit (RHEL/Fedora), or apk add audit (Alpine) (Code: -32603)
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"Error: auditctl not found where the MCPd worker runs. Install it with apt install auditd (Debian/Ubuntu), dnf install audit (RHEL/Fedora), or apk add audit (Alpine) (Code: -32603)\n"
+```
+
+</TabItem>
+</Tabs>
 
 If MCPd reports `auditctl not found`, install the package in the environment where the worker runs. A systemd deployment uses the host's package. A container worker that runs in its own filesystem needs the package in the image. If MCPd runs the elevated worker in the host filesystem, install the package on the host.
 

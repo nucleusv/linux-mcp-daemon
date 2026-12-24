@@ -134,6 +134,31 @@ stale   "$tmp/code_tpl" "$tmp/ov_tpl"   "overview entries for templates that no 
 missing "$tmp/need_res_grants"  "$tmp/sudo_res"   "template schemes the privileged block doesn't grant (resources:)"
 missing "$tmp/need_tool_grants" "$tmp/sudo_tools" "worker tools behind privileged templates the privileged block doesn't grant (tools:) - the second of the two grants a privileged resource read needs"
 
+# A JSON-RPC example at the bottom can hide missing CLI tabs higher up.
+echo "== usage examples"
+for page in "$DOCS"/tools/*/*.md "$DOCS"/resources/*.md "$DOCS"/resource-templates/*.md; do
+    if ! grep -Eq '^\*\*(Tool Name|URI|URI Template)\*\*:' "$page"; then
+        continue
+    fi
+    awk '
+        /^## Arguments$/ { args=1 }
+        /^\| Argument \| Type \| Required \| Description \|/ { table=1 }
+        /^## Usage$/ { usage=1 }
+        /^<details/ && usage { bad=1 }
+        /^<Tabs>/ { tabs++ ; inside=1 }
+        /^<TabItem value="text" label="Text" default>/ { human++ }
+        /^<TabItem value="json" label="JSON">/ { structured++ }
+        /^<\/Tabs>/ { inside=0 }
+        /^```/ && inside && $0 != "```" && $0 != "```text" { bad=1 }
+        /^```text$/ && !inside && usage { bad=1 }
+        END {
+            if (!args || !table || !usage || bad || !tabs || tabs != human || tabs != structured)
+                print FILENAME
+        }
+    ' "$page"
+done > "$tmp/usage"
+report "Check Arguments, Usage and visible Text/JSON output tabs" "$tmp/usage"
+
 echo "== stale grants"
 # Resource grants: a static URI, or a template scheme ("file://").
 cat "$tmp/code_res" "$tmp/need_res_grants" | sort -u > "$tmp/valid_res"

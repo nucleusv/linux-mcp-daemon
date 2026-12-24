@@ -49,7 +49,7 @@ truncated: false
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "files": [
     {

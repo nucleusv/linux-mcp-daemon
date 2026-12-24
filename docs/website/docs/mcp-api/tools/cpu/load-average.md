@@ -21,44 +21,12 @@ Text is `Load Average: 0.52, 0.48, 0.45`; `output_format: json` (also yaml/table
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get cpu load-average
 ```
 
-Output:
-```text
-Load Average: 0.59, 2.59, 4.79
-```
-
-</details>
-
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
-
-```bash
-# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
-curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
-# server sends: event: endpoint / data: /message?session_id=...
-
-# 2. POST the tools/call request to that endpoint
-curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
-  -H "Authorization: Bearer $MCP_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "cpu/load-average", "arguments": {}}}'
-
-# 3. The result arrives on the SSE stream opened in step 1
-```
-
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
-
-Readable rendering of the response shown in JSON.
 
 ```text
 Load Average: 0.59, 2.59, 4.79
@@ -67,7 +35,9 @@ Load Average: 0.59, 2.59, 4.79
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+MCP response for the same request.
+
+```text
 {
   "jsonrpc": "2.0",
   "id": "26",
@@ -85,5 +55,50 @@ Load Average: 0.59, 2.59, 4.79
 </TabItem>
 </Tabs>
 
-</details>
+### Call the tool through MCP
 
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
+
+```bash
+# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
+curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
+# server sends: event: endpoint / data: /message?session_id=...
+
+# 2. POST the tools/call request to that endpoint
+curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "id": "26", "method": "tools/call", "params": {"name": "cpu/load-average", "arguments": {}}}'
+
+# 3. The result arrives on the SSE stream opened in step 1
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Load Average: 0.59, 2.59, 4.79
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "26",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Load Average: 0.59, 2.59, 4.79"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>

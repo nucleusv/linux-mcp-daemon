@@ -45,7 +45,7 @@ output_bytes: 70
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "destination": "/tmp/mcpd-files.demo/round-trip.log",
   "input_bytes": 95,
@@ -62,6 +62,21 @@ A repeat call to the same destination returned this error.
 linuxctl decompress files "$demo/archive-copy.gz" --destination "$demo/round-trip.log" -o json
 ```
 
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 publish destination "/tmp/mcpd-files.demo/round-trip.log": file exists
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"publish destination \"/tmp/mcpd-files.demo/round-trip.log\": file exists\n"
+```
+
+</TabItem>
+</Tabs>

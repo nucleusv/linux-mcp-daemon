@@ -73,11 +73,6 @@ Typical orderings: `stop` then `remove` to delete a running container; `kill` in
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 Every action is its own verb - the action comes from the enum in the schema, so `start`, `stop`, `restart`, `kill`, `pause`, `unpause` and `remove` all work the same way:
 
 ```bash
@@ -85,15 +80,41 @@ linuxctl restart docker container web-1
 ```
 
 Output (Docker-in-Docker test host):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Container web-1 (e36aeba4369a): restart succeeded.
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Container web-1 (e36aeba4369a): restart succeeded.\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
 
 ```bash
 linuxctl start docker container db-1 -o json
 ```
 
-Output:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -109,7 +130,7 @@ result: ok
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "action": "start",
   "container": "db-1",
@@ -128,9 +149,25 @@ linuxctl start docker container db-1
 ```
 
 Output (`db-1` already running):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Container db-1 (80d3cf9c8b3c): start not needed, it is already in that state.
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"Container db-1 (80d3cf9c8b3c): start not needed, it is already in that state.\n"
+```
+
+</TabItem>
+</Tabs>
 
 `remove` never forces. A running container is refused, and the error says what to do about it:
 
@@ -138,10 +175,24 @@ Container db-1 (80d3cf9c8b3c): start not needed, it is already in that state.
 linuxctl remove docker container web-1
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 docker API returned 409: cannot remove container "e36aeba4369a725068b13142ef53c541abdfbaf857cfdc4b8370210e095a2099": container is running: stop the container before removing or force remove - stop or kill it first (this tool never removes a running container by force)
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"docker API returned 409: cannot remove container \"e36aeba4369a725068b13142ef53c541abdfbaf857cfdc4b8370210e095a2099\": container is running: stop the container before removing or force remove - stop or kill it first (this tool never removes a running container by force)\n"
+```
+
+</TabItem>
+</Tabs>
 
 A container outside the caller's `containers:` list is refused before the socket is dialled - here a user granted `containers: ["web-*"]` reaching for `db-1`:
 
@@ -149,15 +200,28 @@ A container outside the caller's `containers:` list is refused before the socket
 linuxctl stop docker container db-1
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 not authorized to act on container db-1 (80d3cf9c8b3c): it is not in this tool's containers: list in mcp-sudo.yaml
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"not authorized to act on container db-1 (80d3cf9c8b3c): it is not in this tool's containers: list in mcp-sudo.yaml\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -173,7 +237,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -186,7 +249,7 @@ Container web-1 (e36aeba4369a): restart succeeded.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -203,5 +266,3 @@ Container web-1 (e36aeba4369a): restart succeeded.
 
 </TabItem>
 </Tabs>
-
-</details>

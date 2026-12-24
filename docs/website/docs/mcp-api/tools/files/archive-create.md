@@ -59,7 +59,7 @@ entry_count: 1
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "bytes_written": 170,
   "destination": "/tmp/mcpd-files.demo/report.tar.gz",
@@ -91,7 +91,7 @@ entry_count: 1
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "bytes_written": 2048,
   "destination": "/tmp/mcpd-files.demo/report.tar",
@@ -124,7 +124,7 @@ scan_limit: ''
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "entries": [
     {

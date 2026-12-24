@@ -67,7 +67,7 @@ success: true
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "address": "127.0.0.1",
   "host": "127.0.0.1",

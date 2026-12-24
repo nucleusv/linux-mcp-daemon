@@ -52,7 +52,7 @@ sample_age_seconds: 261.674015294
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "scope": "worker view",
   "provider": "chrony",
@@ -87,7 +87,7 @@ note: No supported time provider responded in this worker
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "scope": "worker view",
   "provider": "unknown",

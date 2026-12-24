@@ -33,16 +33,15 @@ Text output is a table like `ps` (`PID PPID USER STAT RSS COMMAND`); RSS is in *
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get processes --sort_by mem --limit 5
 ```
 
 Output (Ubuntu 24.04 VPS, 2 GB RAM):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 PID   PPID  USER  STAT  RSS        COMMAND
 1005  1     root  S     172650496  /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
@@ -52,16 +51,38 @@ PID   PPID  USER  STAT  RSS        COMMAND
 741   1     root  S     19267584   /usr/sbin/NetworkManager --no-daemon
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>linuxctl (human_readable)</b></summary>
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "PID   PPID  USER  STAT  RSS        COMMAND\n1005  1     root  S     172650496  /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock\n917   1     root  S     62439424   /usr/bin/containerd\n386   1     root  S     27918336   /sbin/multipathd -d -s\n724   1     root  S     21233664   /usr/bin/python3 /usr/bin/networkd-dispatcher --run-startup-triggers\n741   1     root  S     19267584   /usr/sbin/NetworkManager --no-daemon\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Use human-readable sizes
 
 ```bash
 linuxctl get processes --sort_by mem --limit 5 --human_readable true
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 PID   PPID  USER  STAT  RSS    COMMAND
 1005  1     root  S     165Mi  /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
@@ -71,16 +92,24 @@ PID   PPID  USER  STAT  RSS    COMMAND
 741   1     root  S     18Mi   /usr/sbin/NetworkManager --no-daemon
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>linuxctl (JSON)</b></summary>
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"PID   PPID  USER  STAT  RSS    COMMAND\n1005  1     root  S     165Mi  /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock\n917   1     root  S     60Mi   /usr/bin/containerd\n386   1     root  S     27Mi   /sbin/multipathd -d -s\n724   1     root  S     20Mi   /usr/bin/python3 /usr/bin/networkd-dispatcher --run-startup-triggers\n741   1     root  S     18Mi   /usr/sbin/NetworkManager --no-daemon\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Request JSON
 
 ```bash
 linuxctl get processes --sort_by mem --limit 1 -o json
 ```
 
-Output:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -99,7 +128,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 [
   {
     "pid": 1005,
@@ -116,10 +145,9 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 </Tabs>
 
-</details>
+### Call the tool through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -135,7 +163,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -153,7 +180,7 @@ PID   PPID  USER  STAT  RSS        COMMAND
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -170,5 +197,3 @@ PID   PPID  USER  STAT  RSS        COMMAND
 
 </TabItem>
 </Tabs>
-
-</details>

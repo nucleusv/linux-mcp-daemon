@@ -30,76 +30,12 @@ Modes follow GNU chmod exactly (verified in tests across many modes), including 
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl chmod files /tmp/demo/deploy.sh u+x
 ```
 
-Output:
-```text
-/tmp/demo/deploy.sh: 0644 (-rw-r--r--) -> 0744 (-rwxr--r--)
-```
-
-</details>
-
-<details>
-<summary><b>linuxctl (recursive - the symlink inside is skipped)</b></summary>
-
-```bash
-linuxctl chmod files /tmp/demo go-rwx --recursive true
-```
-
-Output:
-```text
-/tmp/demo: 0755 (drwxr-xr-x) -> 0700 (drwx------)
-/tmp/demo/deploy.sh: 0744 (-rwxr--r--) -> 0700 (-rwx------)
-/tmp/demo/logs: 0755 (drwxr-xr-x) -> 0700 (drwx------)
-/tmp/demo/logs/app.log: 0644 (-rw-r--r--) -> 0600 (-rw-------)
-changed 4, unchanged 0, skipped 1 symlink(s) (never followed): /tmp/demo/passwd-link
-```
-
-</details>
-
-<details>
-<summary><b>linuxctl (a symlink target is refused)</b></summary>
-
-```bash
-linuxctl chmod files /tmp/demo/passwd-link 0600
-```
-
-Output:
-```text
-/tmp/demo/passwd-link: refusing to follow a symbolic link
-```
-
-</details>
-
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
-
-```bash
-# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
-curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
-# server sends: event: endpoint / data: /message?session_id=...
-
-# 2. POST the tools/call request to that endpoint
-curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
-  -H "Authorization: Bearer $MCP_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "files/chmod", "arguments": {"path": "/tmp/demo/deploy.sh", "mode": "u+x"}}}'
-
-# 3. The result arrives on the SSE stream opened in step 1
-```
-
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
-
-Readable rendering of the response shown in JSON.
 
 ```text
 /tmp/demo/deploy.sh: 0644 (-rw-r--r--) -> 0744 (-rwxr--r--)
@@ -108,7 +44,9 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+MCP response for the same request.
+
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -126,4 +64,104 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 </Tabs>
 
-</details>
+### Skip symbolic links during recursion
+
+```bash
+linuxctl chmod files /tmp/demo go-rwx --recursive true
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
+/tmp/demo: 0755 (drwxr-xr-x) -> 0700 (drwx------)
+/tmp/demo/deploy.sh: 0744 (-rwxr--r--) -> 0700 (-rwx------)
+/tmp/demo/logs: 0755 (drwxr-xr-x) -> 0700 (drwx------)
+/tmp/demo/logs/app.log: 0644 (-rw-r--r--) -> 0600 (-rw-------)
+changed 4, unchanged 0, skipped 1 symlink(s) (never followed): /tmp/demo/passwd-link
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"/tmp/demo: 0755 (drwxr-xr-x) -> 0700 (drwx------)\n/tmp/demo/deploy.sh: 0744 (-rwxr--r--) -> 0700 (-rwx------)\n/tmp/demo/logs: 0755 (drwxr-xr-x) -> 0700 (drwx------)\n/tmp/demo/logs/app.log: 0644 (-rw-r--r--) -> 0600 (-rw-------)\nchanged 4, unchanged 0, skipped 1 symlink(s) (never followed): /tmp/demo/passwd-link\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Check how a symbolic link is handled
+
+```bash
+linuxctl chmod files /tmp/demo/passwd-link 0600
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
+/tmp/demo/passwd-link: refusing to follow a symbolic link
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"/tmp/demo/passwd-link: refusing to follow a symbolic link\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
+
+```bash
+# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
+curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
+# server sends: event: endpoint / data: /message?session_id=...
+
+# 2. POST the tools/call request to that endpoint
+curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "files/chmod", "arguments": {"path": "/tmp/demo/deploy.sh", "mode": "u+x"}}}'
+
+# 3. The result arrives on the SSE stream opened in step 1
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+/tmp/demo/deploy.sh: 0644 (-rw-r--r--) -> 0744 (-rwxr--r--)
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "/tmp/demo/deploy.sh: 0644 (-rw-r--r--) -> 0744 (-rwxr--r--)\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>

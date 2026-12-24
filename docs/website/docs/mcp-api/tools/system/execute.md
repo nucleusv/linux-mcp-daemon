@@ -25,10 +25,28 @@ For a direct MCP call, set `name` to `system/execute` in `tools/call` and pass t
 
 In this example, the token belongs to the Linux account `nobody`. Use your own MCP account when following the steps. The commands and responses below were checked on an Ubuntu VPS.
 
-```console
-$ linuxctl execute command /usr/bin/id -- --user
+```bash
+linuxctl execute command /usr/bin/id -- --user
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
 system/execute executable is not authorized in mcp-sudo.yaml
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"system/execute executable is not authorized in mcp-sudo.yaml\n"
+```
+
+</TabItem>
+</Tabs>
 
 On the MCPd host, open the grants file with the configuration editor. Use `--no-reload` to review the changes before applying them.
 
@@ -51,15 +69,53 @@ users:
 
 Apply the saved change with a token that already has [the reload grant](../../../configuration/mcp-sudo#applying-config-changes-daemonreload-config). Then switch back to the caller's token.
 
-```console
-$ linuxctl reload daemon
+```bash
+linuxctl reload daemon
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
 Reloaded /etc/mcpd/configs/daemon.yaml, /etc/mcpd/configs/users.yaml and /etc/mcpd/configs/mcp-sudo.yaml.
 Changes:
   grants nobody: + system/execute (no root)
 ```
 
-```console
-$ linuxctl execute command /usr/bin/id -o json -- --user
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"Reloaded /etc/mcpd/configs/daemon.yaml, /etc/mcpd/configs/users.yaml and /etc/mcpd/configs/mcp-sudo.yaml.\nChanges:\n  grants nobody: + system/execute (no root)\n"
+```
+
+</TabItem>
+</Tabs>
+
+```bash
+linuxctl execute command /usr/bin/id -o json -- --user
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
+exit_code: 0
+stderr: ''
+stderr_truncated: false
+stdout: '65534
+
+  '
+stdout_truncated: false
+timed_out: false
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```text
 {
   "exit_code": 0,
   "stderr": "",
@@ -68,13 +124,56 @@ $ linuxctl execute command /usr/bin/id -o json -- --user
   "stdout_truncated": false,
   "timed_out": false
 }
+```
 
-$ linuxctl execute command /usr/bin/id -- '--user '
+</TabItem>
+</Tabs>
+
+```bash
+linuxctl execute command /usr/bin/id -- '--user '
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
 argument list does not match any allowed sequence in mcp-sudo.yaml
+```
 
-$ linuxctl execute command /usr/bin/id --privileged true -- --user
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"argument list does not match any allowed sequence in mcp-sudo.yaml\n"
+```
+
+</TabItem>
+</Tabs>
+
+```bash
+linuxctl execute command /usr/bin/id --privileged true -- --user
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
 system/execute executable is not authorized in mcp-sudo.yaml
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"system/execute executable is not authorized in mcp-sudo.yaml\n"
+```
+
+</TabItem>
+</Tabs>
 
 Each inner array is a complete invocation. The path, argument count, order and literal values must match. A quoted `*` remains a literal argument and has no wildcard meaning in a grant. An omitted or empty outer `args` list is invalid. An inner empty list, `args: [[]]`, permits exactly zero arguments for a command that supports that form. For a root grant, set `allowed: true` and request elevation with `--privileged true`.
 
@@ -120,7 +219,7 @@ timed_out: false
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "exit_code": 0,
   "stderr": "",

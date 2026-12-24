@@ -25,16 +25,12 @@ Substitute the values below and pass the completed URI as the string argument `u
 
 ## Usage
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl resource docker-network://appnet/inspect
 ```
 
 Output (Docker-in-Docker test host, `web-1` and `db-1` attached):
+
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -88,7 +84,7 @@ Status:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "Name": "appnet",
   "Id": "784013297bf883171e64f96e7a43b58df73682cf5b16ffdb95504e6019eb3bdd",
@@ -155,10 +151,9 @@ Status:
 
 `Containers` is keyed by full container ID, so joining it to a `docker/containers` listing is by `full_id`, not by name.
 
-</details>
+### Read the resource through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../overview#legacy-sse).
 
 ```bash
 curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
@@ -171,6 +166,7 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response (the `text` field holds the JSON above; shown here as it arrives on the wire):
+
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -224,7 +220,7 @@ Status:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -243,17 +239,30 @@ Status:
 </TabItem>
 </Tabs>
 
-</details>
-
 ## Permissions
 
 Root or nothing, like everything that touches the Docker socket - it is `0660 root:docker`, so there is no unprivileged mode to fall back to. Without the grant the read is refused by name:
+
+<Tabs>
+<TabItem value="text" label="Text" default>
 
 ```text
 Error: reading docker-network://appnet/inspect needs a "docker-network://" grant in this user's
 resources: in mcp-sudo.yaml (the Docker socket is root-owned, so these reads have no
 unprivileged mode) (Code: -32603)
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"Error: reading docker-network://appnet/inspect needs a \"docker-network://\" grant in this user's\nresources: in mcp-sudo.yaml (the Docker socket is root-owned, so these reads have no\nunprivileged mode) (Code: -32603)\n"
+```
+
+</TabItem>
+</Tabs>
 
 Both grants:
 

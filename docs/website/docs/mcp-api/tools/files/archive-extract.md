@@ -54,7 +54,7 @@ entry_count: 1
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "bytes_written": 70,
   "destination": "/tmp/mcpd-files.demo/restored",
@@ -91,7 +91,7 @@ scanned_through_line: 4
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "matched_lines": 4,
   "matches": [
@@ -120,8 +120,23 @@ linuxctl create files extracted "$demo/report.tar.gz" --destination "$demo/resto
   --format tar --compression gz -o json
 ```
 
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 destination already exists: /tmp/mcpd-files.demo/restored
 ```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"destination already exists: /tmp/mcpd-files.demo/restored\n"
+```
+
+</TabItem>
+</Tabs>
 
 The extract result reports `entry_count: 1` and `bytes_written` for the uncompressed file. On the Linux host, `cmp "$demo/report/app.log" "$demo/restored/app.log"` verifies the restored bytes. A repeat extraction to `restored` returns an error. Choose a fresh destination for another run.

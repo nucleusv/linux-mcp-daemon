@@ -17,16 +17,12 @@ List attached USB devices with their vendors, products, and bus addresses. The r
 
 ## Usage
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl resource devices://usb
 ```
 
 Output (Ubuntu 24.04 VPS):
+
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -43,7 +39,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 [
   {
     "bus_id": "usb1",
@@ -58,10 +54,9 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 </Tabs>
 
-</details>
+### Read the resource through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../overview#legacy-sse).
 
 ```bash
 curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
@@ -73,7 +68,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
   -d '{"jsonrpc": "2.0", "id": "1", "method": "resources/read", "params": {"uri": "devices://usb"}}'
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -90,7 +84,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -108,6 +102,3 @@ Readable rendering of the response shown in JSON.
 
 </TabItem>
 </Tabs>
-
-</details>
-

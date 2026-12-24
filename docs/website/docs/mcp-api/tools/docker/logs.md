@@ -64,7 +64,7 @@ scanned_lines: 6
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "container": "web-1",
   "id": "e36aeba4369a0123456789abcdef0123456789abcdef0123456789abcdef0123",
@@ -126,7 +126,7 @@ scanned_lines: 3
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "container": "mcpd-doc-log-p2uuo2ic",
   "id": "50feb09e6a671d5a940bf92bc36e9e4af0cf294a3b6d5c14bebfa88c7558e961",
@@ -152,63 +152,14 @@ scanned_lines: 3
 </TabItem>
 </Tabs>
 
-### Example
-
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get docker logs logger-1 --lines 6 --timestamps
 ```
 
 Output (Docker-in-Docker test host - a container writing one line to each stream every two seconds):
-```text
-2026-09-27T10:10:55.842295012Z tick 10452
-2026-09-27T10:10:55.842295220Z warn 10452
-2026-09-27T10:10:57.843251513Z tick 10453
-2026-09-27T10:10:57.843251429Z warn 10453
-2026-09-27T10:10:59.845572930Z tick 10454
-2026-09-27T10:10:59.845638139Z warn 10454
-```
 
-The following command shows the stderr entries among the last four lines.
-
-```bash
-linuxctl get docker logs logger-1 --lines 4 --stdout=false
-```
-
-Output:
-```text
-warn 10453
-warn 10454
-```
-
-</details>
-
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
-
-```bash
-# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
-curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
-# server sends: event: endpoint / data: /message?session_id=...
-
-# 2. POST the tools/call request to that endpoint
-curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
-  -H "Authorization: Bearer $MCP_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "docker/logs", "arguments": {"container": "logger-1", "lines": 6, "timestamps": true}}}'
-
-# 3. The result arrives on the SSE stream opened in step 1
-```
-
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
-
-Readable rendering of the response shown in JSON.
 
 ```text
 2026-09-27T10:10:55.842295012Z tick 10452
@@ -222,7 +173,9 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+MCP response for the same request.
+
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -240,4 +193,81 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 </Tabs>
 
-</details>
+The following command shows the stderr entries among the last four lines.
+
+```bash
+linuxctl get docker logs logger-1 --lines 4 --stdout=false
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
+warn 10453
+warn 10454
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"warn 10453\nwarn 10454\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
+
+```bash
+# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
+curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
+# server sends: event: endpoint / data: /message?session_id=...
+
+# 2. POST the tools/call request to that endpoint
+curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "docker/logs", "arguments": {"container": "logger-1", "lines": 6, "timestamps": true}}}'
+
+# 3. The result arrives on the SSE stream opened in step 1
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+2026-09-27T10:10:55.842295012Z tick 10452
+2026-09-27T10:10:55.842295220Z warn 10452
+2026-09-27T10:10:57.843251513Z tick 10453
+2026-09-27T10:10:57.843251429Z warn 10453
+2026-09-27T10:10:59.845572930Z tick 10454
+2026-09-27T10:10:59.845638139Z warn 10454
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "2026-09-27T10:10:55.842295012Z tick 10452\n2026-09-27T10:10:55.842295220Z warn 10452\n2026-09-27T10:10:57.843251513Z tick 10453\n2026-09-27T10:10:57.843251429Z warn 10453\n2026-09-27T10:10:59.845572930Z tick 10454\n2026-09-27T10:10:59.845638139Z warn 10454\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>

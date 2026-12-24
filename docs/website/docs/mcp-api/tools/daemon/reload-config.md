@@ -35,58 +35,13 @@ This tool takes no arguments.
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl reload daemon
 ```
 
 Output, after adding `testuser` and granting it `disks/usage`:
-```text
-Reloaded configs/daemon.yaml, configs/users.yaml and configs/mcp-sudo.yaml.
-Changes:
-  user testuser: added
-  grants testuser: + disks/usage (root; paths [/var])
-```
-
-With nothing changed since the last load:
-```text
-Reloaded configs/daemon.yaml, configs/users.yaml and configs/mcp-sudo.yaml.
-No changes.
-```
-
-With an invalid file - the running config stays as it was:
-```text
-config not reloaded, the current one stays in effect: configs/users.yaml: yaml: line 1: did not find expected node content
-```
-
-</details>
-
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
-
-```bash
-# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
-curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
-# server sends: event: endpoint / data: /message?session_id=...
-
-# 2. POST the tools/call request to that endpoint
-curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
-  -H "Authorization: Bearer $MCP_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "daemon/reload-config", "arguments": {}}}'
-
-# 3. The result arrives on the SSE stream opened in step 1
-```
-
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
-
-Readable rendering of the response shown in JSON.
 
 ```text
 Reloaded configs/daemon.yaml, configs/users.yaml and configs/mcp-sudo.yaml.
@@ -98,7 +53,9 @@ Changes:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+MCP response for the same request.
+
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -116,4 +73,94 @@ Changes:
 </TabItem>
 </Tabs>
 
-</details>
+With nothing changed since the last load:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
+Reloaded configs/daemon.yaml, configs/users.yaml and configs/mcp-sudo.yaml.
+No changes.
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"Reloaded configs/daemon.yaml, configs/users.yaml and configs/mcp-sudo.yaml.\nNo changes.\n"
+```
+
+</TabItem>
+</Tabs>
+
+With an invalid file - the running config stays as it was:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
+config not reloaded, the current one stays in effect: configs/users.yaml: yaml: line 1: did not find expected node content
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"config not reloaded, the current one stays in effect: configs/users.yaml: yaml: line 1: did not find expected node content\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
+
+```bash
+# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
+curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
+# server sends: event: endpoint / data: /message?session_id=...
+
+# 2. POST the tools/call request to that endpoint
+curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "daemon/reload-config", "arguments": {}}}'
+
+# 3. The result arrives on the SSE stream opened in step 1
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+Reloaded configs/daemon.yaml, configs/users.yaml and configs/mcp-sudo.yaml.
+Changes:
+  user testuser: added
+  grants testuser: + disks/usage (root; paths [/var])
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Reloaded configs/daemon.yaml, configs/users.yaml and configs/mcp-sudo.yaml.\nChanges:\n  user testuser: added\n  grants testuser: + disks/usage (root; paths [/var])\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>

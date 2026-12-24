@@ -52,6 +52,8 @@ Use the same section order for pages under `docs/website/docs/mcp-api/tools/`.
 2. Add **Arguments** with the columns **Argument**, **Type**, **Required** and **Description**. Match the MCP schema. Include defaults, validation and required grants where applicable.
 3. Add **Usage**. For each task, add a short explanation, a command or MCP request in a code block, and its recorded output immediately below. Use the format produced by the invocation.
 
+Apply this layout to resources and resource templates too. Keep commands and results visible under Usage. Use plain `text` fences in both output tabs. Label any conversion of a plain-text response to a JSON string.
+
 ### Recorded command output
 
 - Run the command or request shown in the example against the documented build and settings. Copy the actual stdout, stderr or MCP response. Keep the requested output format, field names and values. For Linuxctl, capture outputs on the test VPS or in an isolated Linux environment on that VPS.
@@ -59,6 +61,14 @@ Use the same section order for pages under `docs/website/docs/mcp-api/tools/`.
 - State when an output is an excerpt, when values have been redacted, and when the command ran against a test fixture. Keep enough of the response to show the behavior the example explains.
 - When showing both human-readable and JSON output, keep the command above the output and put only the two responses in Docusaurus tabs. Label the tabs **Text** and **JSON** and select **Text** by default. State which output flag produces each form.
 - Keep reference syntax, configuration snippets and commands that cannot yet be verified out of sections that show executed examples. Present a command as verified after recording its response.
+
+### GitHub release message
+
+Before creating a tag, write the complete GitHub Releases message in `docs/release-notes/vX.Y.Z.md`. Maintain the website's release history separately in `docs/website/docs/release-notes.md`.
+
+- Review `git log <previous-tag>..HEAD` and the changes to `cmd/linuxctl/testdata/catalog.tsv`. Lead with what users can do. Include each new tool name, resource URI and URI template in backticks in the relevant section.
+- Show a verified CLI example for the main change and explain grants, compatibility, defaults and upgrade actions that affect existing users. Link to the versioned documentation, installation steps, packages, container image and full GitHub comparison. Check the version in every command and link.
+- Preview the Markdown on GitHub and run `python3 scripts/check_release_notes.py vX.Y.Z` with the real version. After publishing, compare the GitHub release body with the reviewed file and check the assets.
 
 ## 8. Testing Strategy
 *   **Go Unit Tests**: Standard library `testing` is used for internal business logic and modular components (e.g., `config`, `auth`). Keep tests adjacent to the code they verify (`config_test.go`).

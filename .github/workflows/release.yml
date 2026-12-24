@@ -23,6 +23,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the GitHub release message
+        run: python3 scripts/check_release_notes.py "$GITHUB_REF_NAME"
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -39,22 +44,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # full history: GoReleaser builds the changelog from it
+          fetch-depth: 0
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      # Notes for this release (upgrade steps, breaking changes), if any,
-      # go under the changelog.
-      - name: Release notes
-        id: notes
-        run: |
-          f="docs/release-notes/${GITHUB_REF_NAME}.md"
-          if [ -f "$f" ]; then echo "args=--release-footer=$f" >> "$GITHUB_OUTPUT"; fi
       - uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser
           version: "~> v2"
-          args: release --clean ${{ steps.notes.outputs.args }}
+          args: release --clean --release-notes=docs/release-notes/${{ github.ref_name }}.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

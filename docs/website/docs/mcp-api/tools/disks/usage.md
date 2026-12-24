@@ -37,16 +37,15 @@ Sizes are in **bytes** by default; `human_readable: true` prints them like `du -
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get disks usage /var/log --max_depth 1 --privileged true
 ```
 
 Output (Ubuntu 24.04 VPS, 2 GB RAM):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Directory sizes (up to depth 1, largest first):
 79605760	/var/log
@@ -62,16 +61,38 @@ Directory sizes (up to depth 1, largest first):
 Total size of /var/log: 79605760
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>linuxctl (human_readable)</b></summary>
+MCP response for the same request.
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Directory sizes (up to depth 1, largest first):\n79605760\t/var/log\n64258048\t/var/log/journal\n966656\t/var/log/installer\n376832\t/var/log/apt\n16384\t/var/log/unattended-upgrades\n4096\t/var/log/chrony\n4096\t/var/log/dist-upgrade\n4096\t/var/log/private\n4096\t/var/log/sysstat\n---\nTotal size of /var/log: 79605760\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+### Use human-readable sizes
 
 ```bash
 linuxctl get disks usage /var/log --max_depth 1 --privileged true --human_readable true
 ```
 
-Output:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 Directory sizes (up to depth 1, largest first):
 75.9 MiB	/var/log
@@ -87,10 +108,21 @@ Directory sizes (up to depth 1, largest first):
 Total size of /var/log: 75.9 MiB
 ```
 
-</details>
+</TabItem>
+<TabItem value="json" label="JSON">
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"Directory sizes (up to depth 1, largest first):\n75.9 MiB\t/var/log\n61.3 MiB\t/var/log/journal\n944.0 KiB\t/var/log/installer\n368.0 KiB\t/var/log/apt\n16.0 KiB\t/var/log/unattended-upgrades\n4.0 KiB\t/var/log/chrony\n4.0 KiB\t/var/log/dist-upgrade\n4.0 KiB\t/var/log/private\n4.0 KiB\t/var/log/sysstat\n---\nTotal size of /var/log: 75.9 MiB\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -106,7 +138,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -130,7 +161,7 @@ Total size of /var/log: 79605760
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -147,5 +178,3 @@ Total size of /var/log: 79605760
 
 </TabItem>
 </Tabs>
-
-</details>

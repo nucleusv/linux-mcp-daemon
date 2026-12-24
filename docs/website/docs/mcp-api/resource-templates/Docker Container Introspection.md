@@ -31,11 +31,6 @@ Substitute the values below and pass the completed URI as the string argument `u
 
 ## Usage
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 `status` is the computed view - the one worth reading first. Docker reports a start timestamp and a wall of config; this reports the state, the uptime derived from it, and only the limits actually set:
 
 ```bash
@@ -43,6 +38,7 @@ linuxctl resource docker-container://web-1/status
 ```
 
 Output (Docker-in-Docker test host):
+
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -81,7 +77,7 @@ uptime: 9s
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "created": "2026-09-27T10:04:49.776969426Z",
   "exit_code": 0,
@@ -128,7 +124,6 @@ A container with a healthcheck also reports `health` and `health_failing_streak`
 linuxctl resource docker-container://web-1/top
 ```
 
-Output:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -166,7 +161,7 @@ titles:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "processes": [
     {
@@ -219,6 +214,7 @@ linuxctl resource docker-container://web-1/stats
 ```
 
 Output (abridged - the full answer includes every cgroup memory counter, `blkio_stats` and `precpu_stats`):
+
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -261,7 +257,7 @@ pids_stats:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "id": "e36aeba4369a725068b13142ef53c541abdfbaf857cfdc4b8370210e095a2099",
   "name": "/web-1",
@@ -311,10 +307,9 @@ A CPU percentage needs two samples: the snapshot carries `precpu_stats` alongsid
 
 `inspect` is Docker's full raw config for the container - 250 lines for this nginx container, everything `docker inspect` prints. Read `status` unless a specific field is actually needed.
 
-</details>
+### Read the resource through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../overview#legacy-sse).
 
 ```bash
 curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
@@ -327,6 +322,7 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 ```
 
 Response (abridged to two of the five processes):
+
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -352,7 +348,7 @@ titles:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -370,5 +366,3 @@ titles:
 
 </TabItem>
 </Tabs>
-
-</details>

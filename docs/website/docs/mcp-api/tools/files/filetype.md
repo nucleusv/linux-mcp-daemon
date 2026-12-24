@@ -30,57 +30,14 @@ For size, permissions or ownership use `files/list`; for contents `files/read`. 
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
 Output captured live on an Ubuntu 24.04 host - every answer below matches `file -b --mime-type` there.
-
-<details>
-<summary><b>linuxctl</b></summary>
 
 ```bash
 linuxctl get files filetype /usr/bin/ls
 ```
 
-Output:
-```text
-application/x-pie-executable
-```
-
-More answers from the same host:
-```text
-/etc/hosts                                text/plain
-/usr/bin/ls                               application/x-pie-executable
-/usr/lib/x86_64-linux-gnu/libc.so.6       application/x-sharedlib
-/usr/bin/lsb_release                      text/x-shellscript
-/usr/share/doc/bash/changelog.Debian.gz   application/gzip
-/etc/ssl/certs                            inode/directory
-/usr/bin/python3                          inode/symlink
-```
-
-</details>
-
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
-
-```bash
-# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
-curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
-# server sends: event: endpoint / data: /message?session_id=...
-
-# 2. POST the tools/call request to that endpoint
-curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
-  -H "Authorization: Bearer $MCP_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "files/filetype", "arguments": {"path": "/usr/bin/ls"}}}'
-
-# 3. The result arrives on the SSE stream opened in step 1
-```
-
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
-
-Readable rendering of the response shown in JSON.
 
 ```text
 application/x-pie-executable
@@ -89,7 +46,9 @@ application/x-pie-executable
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+MCP response for the same request.
+
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -107,4 +66,76 @@ application/x-pie-executable
 </TabItem>
 </Tabs>
 
-</details>
+More answers from the same host:
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+```text
+/etc/hosts                                text/plain
+/usr/bin/ls                               application/x-pie-executable
+/usr/lib/x86_64-linux-gnu/libc.so.6       application/x-sharedlib
+/usr/bin/lsb_release                      text/x-shellscript
+/usr/share/doc/bash/changelog.Debian.gz   application/gzip
+/etc/ssl/certs                            inode/directory
+/usr/bin/python3                          inode/symlink
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"/etc/hosts                                text/plain\n/usr/bin/ls                               application/x-pie-executable\n/usr/lib/x86_64-linux-gnu/libc.so.6       application/x-sharedlib\n/usr/bin/lsb_release                      text/x-shellscript\n/usr/share/doc/bash/changelog.Debian.gz   application/gzip\n/etc/ssl/certs                            inode/directory\n/usr/bin/python3                          inode/symlink\n"
+```
+
+</TabItem>
+</Tabs>
+
+### Call the tool through MCP
+
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
+
+```bash
+# 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
+curl -N -s --cacert mcpd.crt -H "Authorization: Bearer $MCP_TOKEN" https://localhost:9091/sse &
+# server sends: event: endpoint / data: /message?session_id=...
+
+# 2. POST the tools/call request to that endpoint
+curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<from step 1>" \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "id": "1", "method": "tools/call", "params": {"name": "files/filetype", "arguments": {"path": "/usr/bin/ls"}}}'
+
+# 3. The result arrives on the SSE stream opened in step 1
+```
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
+Readable rendering of the response shown in JSON.
+
+```text
+application/x-pie-executable
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```text
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "application/x-pie-executable\n"
+      }
+    ]
+  }
+}
+```
+
+</TabItem>
+</Tabs>

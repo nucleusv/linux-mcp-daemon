@@ -27,16 +27,15 @@ Sizes are Docker's own per-image size, which counts shared layers once per image
 
 <span id="example" />
 
-Use the `linuxctl` command or send the JSON-RPC example through a legacy SSE session. To open the session and find its POST URL, see [MCP API Overview](../../overview#legacy-sse).
-
-<details>
-<summary><b>linuxctl</b></summary>
-
 ```bash
 linuxctl get docker images
 ```
 
 Output (Docker-in-Docker test host):
+
+<Tabs>
+<TabItem value="text" label="Text" default>
+
 ```text
 nginx:alpine
   ID: df221db836e1 | Size: 89.5 MiB | Created: 2026-09-22 22:09:50 UTC
@@ -50,13 +49,24 @@ busybox:latest
 Hint: For one image's layers, env and entrypoint, read docker-image://<name>/inspect
 ```
 
+</TabItem>
+<TabItem value="json" label="JSON">
+
+The JSON tab shows the recorded text encoded with `jq -Rs .`.
+
+```text
+"nginx:alpine\n  ID: df221db836e1 | Size: 89.5 MiB | Created: 2026-09-22 22:09:50 UTC\n\nredis:alpine\n  ID: 3811787313eb | Size: 152.5 MiB | Created: 2026-09-21 17:37:05 UTC\n\nbusybox:latest\n  ID: fd7dc98638c8 | Size: 5.9 MiB | Created: 2026-05-13 02:21:49 UTC\n\nHint: For one image's layers, env and entrypoint, read docker-image://<name>/inspect\n"
+```
+
+</TabItem>
+</Tabs>
+
 `-o json` adds the digests, the labels and the number of containers using the image:
 
 ```bash
 linuxctl get docker images --pattern 'nginx*' -o json
 ```
 
-Output:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -79,7 +89,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 [
   {
     "containers": 1,
@@ -103,10 +113,9 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 </Tabs>
 
-</details>
+### Call the tool through MCP
 
-<details>
-<summary><b>curl (raw MCP JSON-RPC)</b></summary>
+Use the POST URL from your [legacy SSE session](../../overview#legacy-sse).
 
 ```bash
 # 1. Open the SSE stream (in the background) and capture the one-time POST endpoint
@@ -122,7 +131,6 @@ curl -s --cacert mcpd.crt -X POST "https://localhost:9091/message?session_id=<fr
 # 3. The result arrives on the SSE stream opened in step 1
 ```
 
-Response:
 <Tabs>
 <TabItem value="text" label="Text" default>
 
@@ -145,7 +153,7 @@ Readable rendering of the response shown in JSON.
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": "1",
@@ -162,5 +170,3 @@ Readable rendering of the response shown in JSON.
 
 </TabItem>
 </Tabs>
-
-</details>

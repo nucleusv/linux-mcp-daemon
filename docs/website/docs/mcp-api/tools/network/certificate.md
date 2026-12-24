@@ -53,7 +53,7 @@ verification:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "host": "www.google.com",
   "port": 443,
@@ -115,7 +115,7 @@ verification:
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "jsonrpc": "2.0",
   "id": 1,

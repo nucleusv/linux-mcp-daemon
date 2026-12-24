@@ -55,7 +55,7 @@ status: connected
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "host": "127.0.0.1",
   "port": 9091,
@@ -91,7 +91,7 @@ status: refused
 </TabItem>
 <TabItem value="json" label="JSON">
 
-```json
+```text
 {
   "host": "127.0.0.1",
   "port": 9091,

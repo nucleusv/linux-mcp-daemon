@@ -116,37 +116,7 @@ checksum:
   name_template: checksums.txt
   algorithm: sha256
 
-changelog:
-  sort: asc
-  use: git
-  filters:
-    exclude:
-      - "^docs:"
-      - "^chore:"
-  groups:
-    - title: Security
-      regexp: '^.*?\(security\)!?:|^fix\(security\)|^feat\(security\)'
-      order: 0
-    - title: Features
-      regexp: '^.*?feat(\(.+\))??!?:'
-      order: 1
-    - title: Bug fixes
-      regexp: '^.*?fix(\(.+\))??!?:'
-      order: 2
-    - title: Other
-      order: 999
-
 release:
   github:
     owner: nucleusv
     name: linux-mcp-daemon
-  header: |
-    Install or upgrade on Linux (systemd):
-
-    ```bash
-    curl -fsSL https://raw.githubusercontent.com/nucleusv/linux-mcp-daemon/main/scripts/install.sh | sudo bash -s -- --version {{ .Tag }}
-    ```
-
-    Or install a package below: `sudo apt install ./linux-mcp-daemon_{{ .Version }}_amd64.deb` / `sudo dnf install ./linux-mcp-daemon-{{ .Version }}-1.x86_64.rpm` (arm64: `_arm64.deb` / `.aarch64.rpm`) - [next steps](https://nucleusv.github.io/linux-mcp-daemon/installation/#packages-deb-rpm).
-
-    Container image: `ghcr.io/nucleusv/linux-mcp-daemon:{{ .Version }}` (linux/amd64, linux/arm64).
