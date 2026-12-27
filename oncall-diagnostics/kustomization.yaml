@@ -16,14 +16,17 @@ configMapGenerator:
   - src/history.mts
   - src/archive.mts
   - src/timeline.mts
+  - src/display.mts
 - name: oncall-diagnostics-source
   namespace: oncall
   files:
   - src/service.mts
   - src/notes.mts
+  - src/editor.mts
   - src/grafana.mts
   - src/archive.mts
   - src/timeline.mts
+  - src/display.mts
   - src/webhook.mts
   - src/disk.mts
   - src/monitoring.mts

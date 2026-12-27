@@ -110,4 +110,16 @@ Expect a bound claim and two ready deployments. If a pod stays pending, verify P
 4. Check the report’s measurements and the English and Russian views. Use the daily and global links. A user who cannot open the group in Grafana should not see the report.
 5. Run the webhook again on the same group. Confirm that the history shows both reports and the first HTML link still opens the original findings.
 
+### Check the clock and the evidence links
+
+1. Compare the report’s measurement time with the source timestamp in UTC. The report and daily catalog use `Europe/Moscow` (MSK, UTC+3). A measurement at `21:42:20Z` on December 27 belongs to December 28 at `00:42:20 MSK`. The stored UTC timestamp stays the same.
+2. Open a chart’s Grafana Explore link. Compare the expression, data source and time window with the chart. Check that `from` and `to` are absolute Unix timestamps in milliseconds. The same values appear in the Explore pane’s `range`. Reopening the link later should show the same window.
+3. Compare the cause with a measured error, file path or count. The [editor](../src/editor.mts) checks both language versions and may request one rewrite using the existing measurements. Review its result against the chart or log sample. For example, a high directory entry count alone cannot identify the process that created the files.
+
+Run the focused tests from the repository root. They cover the Moscow day boundary, archived Grafana links, a single editorial revision and the measured inode fallback.
+
+```sh
+node --test oncall-diagnostics/test/display.test.mts oncall-diagnostics/test/editor.test.mts
+```
+
 For a controlled workload failure, use the [end-to-end test procedure](replay.md#check-the-full-path). An operator owns the test setup and cleanup.

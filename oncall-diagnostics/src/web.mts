@@ -1,4 +1,5 @@
 import { readerOrigins } from './grafana.mts';
+import {operatorView,localDay} from './display.mts';
 import { onCallGroups, groupPath } from './groups.mts';
 import type { Group } from './groups.mts';
 import {
@@ -292,7 +293,7 @@ async function serve(req: IncomingMessage, res: ServerResponse) {
     stem === 'index' ? '12-00-00' : stem,
     html,
   );
-  const date = Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : '';
+  const date = Number.isFinite(time) ? localDay(time) : '';
   const localized = catalogLinks(
     page(html, lang, words),
     lang,
@@ -300,7 +301,7 @@ async function serve(req: IncomingMessage, res: ServerResponse) {
     legacy ? reports.origin : '',
     numberFor(root, id),
   );
-  return respond(res, 200, reportText(localized, archiveNode), headers);
+  return respond(res, 200, operatorView(reportText(localized, archiveNode),lang==='ru'), headers);
 }
 
 const server = createServer((req, res) =>

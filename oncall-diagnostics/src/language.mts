@@ -148,6 +148,10 @@ function russian(text: string, translations: Phrases): string {
       .split(' – ')
       .map((x) => russian(x, translations))
       .join(' – ');
+  if(text.startsWith('Free inodes ·')) return text.replace('Free inodes ·','Свободные inode ·');
+  if(text.startsWith('Free disk space ·'))return text.replace('Free disk space ·','Свободное место ·');
+  if(text==='No samples')return 'Нет замеров';
+  if(text==='First measurement')return 'Первый замер';
   const copy = translations.get(text) ?? (Object.hasOwn(labels, text) ? labels[text] : undefined);
   if (typeof copy === 'string') return copy;
   if (/^\d{1,2} [A-Z][a-z]{2} \d{4}/.test(text)) {

@@ -28,13 +28,19 @@ The reader requests `/api/plugins/grafana-oncall-app/resources/alertgroups/` wit
 | Page | Example path | What it shows |
 | --- | --- | --- |
 | All investigations | `/index.html` | One entry per accessible incident across all dates. |
-| All investigations for the day | `/day/2026-12-27/index.html` | One entry per group that started or had a run on that UTC date. Reports on this page are limited to that day. |
+| All investigations for the day | `/day/2026-12-27/index.html` | One entry per group that started or had a run on that Moscow calendar date. Reports on this page are limited to that day. |
 | Incident history | `/incident/4/index.html` | All runs for incident #4 across dates and a link to the alert group in Grafana. |
 | Date folder for one group | `/4-27.12.2026/index.html` | The latest conclusion in that folder and links to each run. A new run updates the conclusion and keeps every earlier report. |
 
 For example, if incident #4 has two runs on December 27 and another on December 28, it appears once in the archive and once on each day. Its incident page links to all three reports.
 
-The worker uses the OnCall group ID and event time to identify a run. If the time is missing, it hashes the group ID and event body. To show a short number, place a verified mapping in `/reports/.numbers/`. For example, the file `4` contains `ITEST1234` and the file `ITEST1234` contains `4`. Both entries must agree. The full ID controls access even when the URL uses a number. Existing links use Moscow time in folder and file names. The visible times use UTC.
+The worker uses the OnCall group ID and event time to identify a run. If the time is missing, it hashes the group ID and event body. To show a short number, place a verified mapping in `/reports/.numbers/`. For example, the file `4` contains `ITEST1234` and the file `ITEST1234` contains `4`. Both entries must agree. The full ID controls access even when the URL uses a number. Archived folder and file names keep their original Moscow clock for link compatibility.
+
+### Compare the report with Grafana
+
+The catalog, report timestamps and chart labels use **Europe/Moscow (MSK, UTC+3)**. The reader selects the calendar day in Moscow. For example, the UTC timestamp `2026-12-27T21:42:20Z` appears as `00:42:20 MSK` on December 28. The worker keeps measurement timestamps in UTC. It preserves the time strings in raw log and code blocks.
+
+Choose **Open in Grafana** under a chart. Grafana Explore opens the original query with absolute `from` and `to` timestamps in Unix milliseconds and the time zone `Europe/Moscow`. Opening the link later keeps the same interval. The HTML chart keeps the recorded samples even when Prometheus has aged them out.
 
 ## How the worker investigates
 
@@ -47,7 +53,13 @@ The worker uses the OnCall group ID and event time to identify a run. If the tim
 | [VictoriaLogs](src/monitoring.mts) | Error counts and selected error codes and paths for the relevant workload. |
 | [Grafana](src/archive.mts) | Links to the underlying measurements. The worker draws charts from stored samples, so the report can show the evidence later. |
 
-The Node.js worker calls the OpenAI Responses API directly. It sends selected alert fields, a list of available checks and compact evidence. The model can ask for named checks in up to two rounds. The worker validates each request and runs the checks itself. **Six MCP attempts** are available per run, including failed checks. The worker can request one revision if the draft misses a measured file or a repeated error. It validates both language versions before publishing.
+The Node.js worker calls the OpenAI Responses API directly. It sends selected alert fields, a list of available checks and compact evidence. The model can ask for named checks in up to two rounds. The worker validates each request and runs the checks itself. **Six MCP attempts** are available per run, including failed checks.
+
+### How the report editor checks a draft
+
+The [editor](src/editor.mts) checks the English and Russian sections before publication. It checks for missing evidence, a specific cause, steps the operator can take and a result the operator can verify. For example, if the log shows the same file error repeatedly, a diagnosis that says only “the Job failed” omits the operation and path.
+
+The worker can ask for **one revision** within the existing time and model request limits. The editor receives the draft and measurements already collected. It cannot request another MCP check. The worker reviews the revised text before accepting it. For inode alerts with valid counters, it can calculate the gap to the runbook’s target and generate a bilingual report locally. The operator still needs to verify any proposed cause against the measurements.
 
 The report uses example node and IP labels. Measurements can still include resource names, file paths and error details. Check which data your organization permits in model requests and reports.
 

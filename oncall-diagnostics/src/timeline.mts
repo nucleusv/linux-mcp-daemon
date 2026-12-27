@@ -1,7 +1,7 @@
 import type { Point } from './proof.mts';
 
 /** Timestamps use Unix seconds. Free values and thresholds are percentages. */
-export type FileHistory = { points: Point[]; firing?: number; threshold?: number };
+export type FileHistory = { points: Point[]; firing?: number; threshold?: number; inodes?:boolean };
 
 /**
  * Match free bytes to capacity at the same scrape timestamp.
@@ -97,7 +97,7 @@ export function diskTimeline(
       ? `<rect x="56" y="${y(limit)}" width="680" height="${186 - y(limit)}" fill="#fcf0df"/><path d="M56 ${y(limit)}H736" stroke="#ab6411" stroke-width="1.5" stroke-dasharray="6 4"/>`
       : '';
   const interval = show
-    ? `<div><b>${clock(before[0])} – ${clock(after[0])} UTC</b><span>${ru ? 'Свободное место' : 'Free space'} · ${pc(before[1])} → ${pc(after[1])}</span></div>`
+    ? `<div><b>${clock(before[0])} – ${clock(after[0])} UTC</b><span>${history.inodes?(ru?'Свободные inode':'Free inodes'):ru ? 'Свободное место' : 'Free space'} · ${pc(before[1])} → ${pc(after[1])}</span></div>`
     : '';
   const fired = active != null && active >= from && active <= to;
   const state = fired
@@ -110,7 +110,7 @@ export function diskTimeline(
     : ru
       ? 'Показаны фактические замеры за выбранный период.'
       : 'This chart shows the available measurements.';
-  const title = ru ? 'Свободное место на диске' : 'Free disk space';
+  const title = history.inodes ? (ru?'Свободные inode':'Free inodes') : (ru ? 'Свободное место на диске' : 'Free disk space');
   const description = ru
     ? 'Метка алерта обозначает время срабатывания.'
     : 'The alert marker shows when the alert fired.';
@@ -122,13 +122,14 @@ export function diskTimeline(
   <div style="display:flex;flex-wrap:wrap;gap:6px 20px"><span>${ru ? 'Начало окна' : 'Window start'} · ${clock(from)} UTC</span>${meta}</div>
   <svg role="img" aria-label="${title}" style="display:block;width:100%;font:13px system-ui,sans-serif;fill:#405e69" viewBox="0 0 760 223">
     <title>${title} · ${clock(from)} – ${clock(to)} UTC</title>
+    ${samples[0][0]-from>gap?'<rect x="56" y="40" width="'+(x(samples[0][0])-56)+'" height="146" fill="#edf1f4"/><text x="'+x((from+samples[0][0])/2)+'" y="106" text-anchor="middle">'+(ru?'Нет замеров':'No samples')+'</text>':''}
     ${threshold}${grid}${axis}
     ${show ? pin(after[0], '#106860', dropName, 13) : ''}${fired ? pin(active, '#a53e20', alertName, 30) : ''}
     <path d="${line}" stroke="#007568" stroke-width="3" fill="none"/>
     <g fill="#007568"><circle cx="${x(first[0])}" cy="${y(first[1])}" r="4"/><circle cx="${x(last[0])}" cy="${y(last[1])}" r="4"/></g>
   </svg>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:12px;padding:14px;background:#f2f7f8;border-radius:9px">
-  ${interval}${state}<div><b>${clock(checked)} UTC</b><span>${ru ? 'Последний замер' : 'Last measurement'} · ${pc(last[1])}</span></div></div>
+  ${samples[0][0]-from>gap?'<div><b>'+clock(first[0])+' UTC</b><br><span>'+(ru?'Первый замер':'First measurement')+' · '+pc(first[1])+'</span></div>':''}${interval}${state}<div><b>${clock(checked)} UTC</b><span>${ru ? 'Последний замер' : 'Last measurement'} · ${pc(last[1])}</span></div></div>
   <p style="font-size:13px;margin:11px 0">${details} ${fired ? description : ''}</p></div>`.replaceAll(
     '</b><span>',
     '</b><br><span>',

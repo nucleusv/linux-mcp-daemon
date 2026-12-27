@@ -1,3 +1,4 @@
+import {localClock,localDay} from './display.mts';
 import type { Group } from './groups.mts';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { numberFor, groupKey, dayKey, pageKey, runKey } from './history.mts';
@@ -106,7 +107,7 @@ export function investigations(
       const html = readPage(dir, stem);
       const time = storedTime(folder, stem, html);
       if (!Number.isFinite(time)) continue;
-      const date = new Date(time).toISOString().slice(0, 10);
+      const date = localDay(time);
       if (day !== 'all' && date !== day) continue;
       const original = text(html, 'h1');
       const alert = text(html, 'title').split(' · ')[0];
@@ -164,7 +165,7 @@ export function catalog(
     .filter((g) =>
       selected
         ? g.id === selected.id
-        : day === 'all' || runs.has(g.id) || new Date(g.started).toISOString().startsWith(day),
+        : day === 'all' || runs.has(g.id) || localDay(g.started)===day,
     )
     .sort((a, b) => Number(b.number) - Number(a.number));
   const oncall = escape(grafana) + '/a/grafana-oncall-app/alert-groups';
@@ -189,7 +190,7 @@ export function catalog(
           ? 'Нет отчёта'
           : 'No report';
       return `<li><a href="${incident(g)}">
-      <em>#${g.number}</em><time datetime="${when}">${when.slice(0, 10)}<br>${when.slice(11, 19)}</time>
+      <em>#${g.number}</em><time datetime="${when}">${localDay(Date.parse(when))}<br>${localClock(Date.parse(when))}</time>
       <span><strong>${escape(description)}</strong><small>${g.title && g.title !== description ? escape(g.title) + ' · ' : ''}${states[g.state]} · ${amount}</small></span><i>→</i></a></li>`;
     })
     .join('');
@@ -197,7 +198,7 @@ export function catalog(
     .map(
       (r, i) => `<li><a href="${escape(r.link)}?lang=${lang}">
     <em>${ru ? 'Запуск' : 'Run'} ${rows.length - i}</em>
-    <time datetime="${new Date(r.time).toISOString()}">${new Date(r.time).toISOString().slice(0, 10)}<br>${new Date(r.time).toISOString().slice(11, 19)}</time>
+    <time datetime="${new Date(r.time).toISOString()}">${localDay(r.time)}<br>${localClock(r.time)}</time>
     <span><strong>${escape(r.title)}</strong><small>${escape(r.alert)}</small></span><i>→</i></a></li>`,
     )
     .join('');
@@ -224,7 +225,7 @@ export function catalog(
   @media(max-width:640px){li a{grid-template-columns:1fr auto}li time{text-align:right}}
   </style></head><body><main>
   <nav>${selected || day !== 'all' ? '<a href="/index.html?lang=' + lang + '">← ' + all + '</a> · ' : ''}<a href="${oncall}${selected ? '/' + selected.id : ''}">Grafana OnCall${selected ? ' #' + selected.number : ''} ↗</a></nav>
-  <header><h1>${title}</h1><p>${heading} · ${ru ? 'Запусков' : 'Runs'}: ${rows.length} · UTC</p></header>
+  <header><h1>${title}</h1><p>${heading} · ${ru ? 'Запусков' : 'Runs'}: ${rows.length} · ${ru?'МСК':'MSK'} (UTC+3)</p></header>
   ${day === 'all' ? '<nav>' + links + '</nav>' : ''}
   <section><ol>${selected ? items : summary}</ol>${(selected ? items : summary) ? '' : '<p>' + empty + '</p>'}</section>
   </main></body></html>`;
@@ -241,7 +242,7 @@ export function catalogLinks(
   const daily = lang === 'ru' ? 'Все расследования за день' : 'All investigations for the day';
   const all = lang === 'ru' ? 'Все расследования' : 'All investigations';
   const history =
-    incident && !html.includes('href="./index.html?')
+    incident
       ? '<a href="' +
         escape(origin) +
         '/incident/' +
@@ -258,7 +259,10 @@ export function catalogLinks(
     : html.includes('</header>')
       ? '</header>'
       : '<main>';
+  // An older per-day link has the same caption as the full history.
+  // Keep one stable destination for all of the group's runs across dates.
   return html
+    .replace(/<a href="(?:\.\/)?index\.html(?:\?lang=(?:en|ru))?">[^<]*<\/a>/g, '')
     .replace(
       '</head>',
       '<style>.catalog{display:flex;gap:8px 22px;flex-wrap:wrap;font-size:14px;font-weight:600;padding:10px 0 14px;border-bottom:1px solid #d9e2e8}.catalog a{color:#05675f}</style></head>',

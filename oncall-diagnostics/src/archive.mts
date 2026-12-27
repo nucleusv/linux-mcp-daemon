@@ -1,3 +1,4 @@
+import {exploreRange} from './display.mts';
 import { diskTimeline } from './timeline.mts';
 import type { Proof, Trace } from './proof.mts';
 
@@ -138,11 +139,7 @@ function grafanaLink(base: string | undefined, trace: Trace, proof: Proof) {
       range: { from: String(proof.from * 1000), to: String(proof.to * 1000) },
     },
   };
-  url.search = new URLSearchParams({
-    schemaVersion: '1',
-    panes: JSON.stringify(panes),
-    orgId: '1',
-  }).toString();
+  exploreRange(url, panes.proof, proof.from, proof.to);
   return `<a href="${escape(url.href)}" target="_blank" rel="noopener noreferrer">Open in Grafana ↗</a>`;
 }
 

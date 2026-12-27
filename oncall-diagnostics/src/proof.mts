@@ -16,6 +16,7 @@ export type Trace = {
   firing?: number;
   threshold?: number;
   measured?: boolean;
+  inodes?: boolean;
 };
 export type LogLine = { time: number; text: string };
 export type Proof = {
@@ -94,7 +95,7 @@ export async function collectProof(
   const to = Math.floor(Date.parse(checked) / 1000);
   const started = Date.parse(alert?.started ?? '') / 1000;
   const inodeAlert = isInodeAlert(alert?.name);
-  const diskAlert = scope.disk && !inodeAlert && started > 0 && started <= to;
+  const diskAlert = scope.disk && started > 0 && started <= to;
   const from = diskAlert
     ? Math.floor(Math.max(to - 8 * 3600, Math.min(to - 1800, started - 7200)))
     : to - 1800;
@@ -149,8 +150,8 @@ export async function collectProof(
       return points(body.data.result, from, to);
     }
     const [avail, size, alarm] = await Promise.all([
-      raw('node_filesystem_avail_bytes' + selector),
-      raw('node_filesystem_size_bytes' + selector),
+      raw((inodeAlert?'node_filesystem_files_free':'node_filesystem_avail_bytes') + selector),
+      raw((inodeAlert?'node_filesystem_files':'node_filesystem_size_bytes') + selector),
       raw(
         'ALERTS{alertstate="firing",alertname=' +
           JSON.stringify(alert.name) +
@@ -255,8 +256,8 @@ export async function collectProof(
   const [series, logs] = await Promise.all([Promise.all(traces), logRows().catch(() => undefined)]);
   const disk = await rawDisk;
   if (disk && disk.free.length > 1 && series[0]?.unit === '%') {
-    Object.assign(series[0], { points: disk.free, measured: true, firing: disk.firing });
-    series[1].points = disk.avail.map(([time, bytes]) => [time, bytes / 1048576]);
+    Object.assign(series[0], { points: disk.free, measured: true, firing: disk.firing, inodes:inodeAlert });
+    series[1].points = inodeAlert?disk.avail:disk.avail.map(([time, bytes]) => [time, bytes / 1048576]);
   }
   return { ...proof, series, logs };
 }
