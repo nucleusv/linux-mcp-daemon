@@ -21,6 +21,7 @@ configMapGenerator:
   namespace: oncall
   files:
   - src/service.mts
+  - src/workload.mts
   - src/notes.mts
   - src/editor.mts
   - src/grafana.mts

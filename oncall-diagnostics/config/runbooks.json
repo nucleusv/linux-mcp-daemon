@@ -49,5 +49,44 @@
     "instructions": [
       "Measure available memory, swap activity and the largest resident consumers. Compare the times with the incident and distinguish reclaimable cache from sustained pressure. Name which measurement would justify reducing concurrency, scaling or rolling back. Check for new OOM kills and recovery of available memory."
     ]
+  },
+  "process-exit": {
+    "alerts": [
+      "KubeJobFailed"
+    ],
+    "instructions": [
+      "Check the last exit code, previous and current termination reasons, restarts and log counters for the same pod. Compare a reported allocation to the cgroup limit. Distinguish an exit after a missing config file from allocation failure. Exit 137 alone is not proof of OOM. Ask for the cgroup oom_kill counter when needed."
+    ]
+  },
+  "availability": {
+    "alerts": [
+      "KubePodNotReady",
+      "KubeDeploymentRolloutStuck",
+      "KubeDeploymentReplicasMismatch",
+      "KubeStatefulSetReplicasMismatch",
+      "KubeDaemonSetRolloutStuck",
+      "KubePdbNotEnoughHealthyPods"
+    ],
+    "instructions": [
+      "Compare desired, created, scheduled and ready counts. If no pod exists, check ReplicaSet FailedCreate events, service account, quota and admission errors. For a running but unready pod inspect its readiness probe and endpoint. Use restart and exit evidence to prioritize an application failure. A PDB describes eviction constraints. It does not make pods unhealthy."
+    ]
+  },
+  "namespace-quota": {
+    "alerts": [
+      "KubeQuotaAlmostFull",
+      "KubeQuotaFullyUsed",
+      "KubeQuotaExceeded"
+    ],
+    "instructions": [
+      "State which resource and quota are affected. Calculate the gap using used and hard in the same unit. Explain whether requests or limits leave room for a new replica. Verify a rejection event before claiming blocked admissions. Do not claim the node ran out of memory."
+    ]
+  },
+  "scrape": {
+    "alerts": [
+      "TargetDown"
+    ],
+    "instructions": [
+      "Distinguish a failed scrape from failed application traffic. Compare healthy versus discovered targets. Inspect the exact port, listener, endpoints and Prometheus target error. Distinguish refused, timeout and TLS errors only if the data supports one of them. Verify recovery with up = 1."
+    ]
   }
 }

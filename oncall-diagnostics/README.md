@@ -6,7 +6,7 @@
 
 Start an investigation from an alert group in Grafana OnCall. The worker checks the affected host, records the evidence and posts a link to a bilingual HTML report in the same group.
 
-[Install and verify](docs/install.md) · [Run an investigation](#run-an-investigation) · [Configure the worker](#configure-the-worker) · [Deploy on Kubernetes](#deploy-on-kubernetes) · [Test a diagnosis](docs/replay.md)
+[Install and verify](docs/install.md) · [Run an investigation](#run-an-investigation) · [Configure the worker](#configure-the-worker) · [Deploy on Kubernetes](#deploy-on-kubernetes) · [Test a diagnosis](docs/replay.md) · [Developer and AI agent guide](AGENTS.md)
 
 ![Numbered investigation flow from a Grafana OnCall webhook through the Node.js worker, MCP checks and OpenAI to the report archive. The Node.js reader checks Grafana access before serving HTML.](docs/flow.svg)
 
@@ -32,9 +32,15 @@ In Grafana, go to **OnCall → Alert groups**. Open the group and check that the
 
 ### 2. Open the webhook menu
 
-On the alert group page, select **Actions → Trigger webhook**.
+In the alert group, choose **Actions → Trigger webhook**. The controls next to **Actions** depend on the group’s current state.
 
-![Grafana OnCall Actions menu with Trigger webhook expanded](docs/screenshots/actions-webhook.jpg)
+**Resolved.** The demo group below shows **Unresolve** next to **Actions**. Leave the group resolved to investigate the earlier alert. Open **Actions** and select **Trigger webhook**.
+
+![Resolved demo group with the Actions menu open at Trigger webhook and the Timeline on the right](docs/screenshots/alert-actions-wide.jpg)
+
+**Firing.** The toolbar offers **Silence for**, **Acknowledge** and **Resolve**. To start the same investigation while the alert is active, open **Actions** beside **Resolve** and choose **Trigger webhook**. Those other controls change how OnCall handles the alert.
+
+![Firing alert group with Silence for, Acknowledge, Resolve and Actions in the toolbar](docs/screenshots/firing-controls.jpg)
 
 ### 3. Start the investigation
 
@@ -153,6 +159,14 @@ Create the following Kubernetes Secrets in `oncall` through your secret manager.
 | `oncall-diagnostics-openai` | `OPENAI_API_KEY` for Responses API requests. |
 
 Use an OnCall API account that can read the group and create resolution notes. Restrict the MCP daemon to the intended network, paths and tools. The worker asks for privileged disk usage on approved paths. Grant only the read-only operations required for those paths. Check the report for missing measurements when the daemon denies a request.
+
+### Investigate Kubernetes workloads
+
+In a private copy of the topology, set `workloadNamespaces` on a node that owns the workloads. For example, `"workloadNamespaces": ["orders"]` lets the worker investigate supported Kubernetes alerts in `orders`. An empty list disables this path. Use one trusted cluster per worker. A namespace by itself cannot identify a node in a multi-node cluster.
+
+The worker selects the affected resource before querying Prometheus. For a Deployment it follows ReplicaSet ownership. For a pod it filters on the exact pod and container. It skips a namespace-wide log search if it cannot identify the workload. A grouped alert can include several failures. The worker checks at most six distinct resources and reports how many it skipped. For one or two resources it also looks for matching log signals. Larger groups use the available reads for metrics first.
+
+For example, when a pod exits with code 137, compare the termination reason, the container limit and its last logs. A confirmed `OOMKilled` status applies to that container. A quota alert describes reservations. Neither measurement alone establishes memory pressure on the host.
 
 ## Deploy on Kubernetes
 

@@ -6,6 +6,7 @@
       "ip": "192.0.2.20",
       "mcp_endpoint": "https://192.0.2.20:9091/mcp",
       "mcp_scope": "kubernetes",
+      "workloadNamespaces": [],
       "services": {
         "monitoring": [
           "prometheus-node-exporter",

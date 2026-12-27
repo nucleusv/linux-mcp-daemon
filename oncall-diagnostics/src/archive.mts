@@ -256,6 +256,7 @@ export type ReportContext = {
   service?: string;
   pod?: string;
   workloadPod?: string;
+  workload?: string;
   mountpoint?: string;
   jobName?: string;
   started?: string;
@@ -301,8 +302,8 @@ export function render(
   const disk = !!context.mountpoint;
   const esc = escape;
   const title = esc(report.finding || context.name);
-  const heading = clusterJob ? 'Job' : disk ? 'Mount point' : 'Alert';
-  const focus = esc(context.jobName || context.mountpoint || context.name);
+  const heading = context.workload ? 'Resource' : clusterJob ? 'Job' : disk ? 'Mount point' : 'Alert';
+  const focus = esc(context.workload || context.jobName || context.mountpoint || context.name);
   const charts = proof?.series ?? [];
   const graphs = (rows: Trace[]) =>
     proof ? rows.map((row) => chart(row, proof, context.started, context.dashboard)).join('') : '';
@@ -328,7 +329,7 @@ export function render(
         (last === 1 ? 'pod' : 'pods') +
         ' in this Job.'
       : 'No failed pod count was available.';
-  const scope = clusterJob
+  const scope = context.workload ? context.namespace + ' / ' + context.workload : clusterJob
     ? context.namespace + ' / ' + context.jobName
     : context.mountpoint || context.service;
   const logs = proof?.logs;
@@ -342,13 +343,13 @@ export function render(
     : '';
   const pod = esc(context.workloadPod || context.pod || '');
   const count = logs?.length ?? 0;
-  const top = clusterJob ? 3 : 1;
+  const top = clusterJob || context.workload ? 3 : 1;
   const match = clusterJob || disk;
   const options = report.options ?? [];
   const unknown = options.filter((v) => /^(We (do not|don.t) know|It is unclear|Unknown)/i.test(v));
   const usage = context.usage;
   const chartItem = main
-    ? `<article><div class="kicker">Prometheus · ${clusterJob ? 'Kubernetes' : 'Node Exporter'}</div>
+    ? `<article><div class="kicker">Prometheus · ${clusterJob || context.workload ? 'Kubernetes' : 'Node Exporter'}</div>
     <h2>${esc(clusterJob ? jobFinding : disk && !inodeAlert ? diskFinding : main.title)}</h2>
     ${clusterJob ? '<p>The graph shows when the pod failed. It does not tell us why.</p>' : ''}
     ${graphs([main])}</article>`
@@ -380,7 +381,7 @@ export function render(
 <div><h2>${unknown.length ? 'What we don’t know' : 'Next check'}</h2><p>${esc(unknown[0] ?? report.action)}</p></div></div></section>
 <div class="row"><h2>Evidence</h2><small>${esc(labels)}</small></div>
 ${logItem}${chartItem}
-${clusterJob ? graphs(charts.slice(1, top)) : ''}
+${clusterJob || context.workload ? graphs(charts.slice(1, top)) : ''}
 ${files(filesSeen, 'Largest files on this disk')}
 ${files(context.directories, 'Directory sizes · nested totals overlap')}
 ${textEvidence}

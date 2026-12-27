@@ -109,6 +109,13 @@ export function review(report: BilingualReport, facts?: InodeFacts): string[] {
       ' ',
     );
     if (
+      /\b(?:workloadState|workloadLogs|kubeState|observationSet|modelContext|logSignals|alertCount)\b|(?:\d[.,]\d{4,})%|(?:\d+ из 1 (?:цели|подов|реплики|реплик)(?![а-яё]))/iu.test(text)
+    ) {
+      issues.add(
+        'Replace internal field names with the data source, object and reading. Use a natural sentence for a single affected object. Round percentages to at most two decimals without crossing the alert threshold.',
+      );
+    }
+    if (
       /^(?:Investigation:|Disk alert[:.]?$|The job failed[.!]?$|Инцидент:|Ошибка задания[.!]?$)/iu.test(
         finding.trim(),
       ) ||

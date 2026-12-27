@@ -91,6 +91,7 @@ export async function collectProof(
   checked: string,
   job?: string,
   alert?: AlertWindow,
+  workload?: readonly Omit<Trace, 'points'>[],
 ): Promise<Proof> {
   const to = Math.floor(Date.parse(checked) / 1000);
   const started = Date.parse(alert?.started ?? '') / 1000;
@@ -169,6 +170,12 @@ export async function collectProof(
   const rawDisk = diskAlert && alert ? diskSamples(alert).catch(() => undefined) : undefined;
   const node = nodeMetrics(scope.instance, scope.mount);
   const traces: Promise<Trace>[] = [];
+  if (workload) {
+    const series = await Promise.all(
+      workload.map(({ title, unit, metric, expression }) => trace(title, unit, metric, expression)),
+    );
+    return { ...proof, series };
+  }
   if (job && scope.pod) {
     const match =
       'namespace=' + JSON.stringify(scope.namespace) + ',job_name=' + JSON.stringify(job);

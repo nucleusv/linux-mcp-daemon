@@ -110,3 +110,10 @@ test('accept targeted operator advice without requesting another run', async () 
   );
   assert.equal(finished, report);
 });
+
+test('review asks for language an operator can read in both versions', () => {
+  const draft = inodeGuide(sample);
+  draft.evidence.push('workloadState shows 0.332456% ready.');
+  draft.ru.finding = 'Невозможно опросить 1 из 1 цели';
+  assert.ok(review(draft).some((issue) => issue.includes('internal field names')));
+});
