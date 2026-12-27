@@ -168,6 +168,29 @@ The worker selects the affected resource before querying Prometheus. For a Deplo
 
 For example, when a pod exits with code 137, compare the termination reason, the container limit and its last logs. A confirmed `OOMKilled` status applies to that container. A quota alert describes reservations. Neither measurement alone establishes memory pressure on the host.
 
+### Show the setting behind an alert
+
+For a quota alert, the report identifies the namespace, quota and resource. If only Prometheus is available, the report labels the enforced limit as a measurement. To include fields from a live ResourceQuota or Deployment, configure `workloadNamespaces` first. Mount a projected service account token and the Kubernetes CA as `token` and `ca.crt` under `/var/run/oncall-config/` in the worker. Allow HTTPS to the Kubernetes API. Grant only `get` for the named `resourcequotas` or `deployments.apps` in the selected namespace. The default deployment has no API token. The worker selects fields from the object at check time. The object may have changed since the alert fired.
+
+For a Linux unit, add a `configuration` array to its node in your private topology. Each entry matches the alert name and the node exporter’s `name` label. For example, the following rule checks a file maintained by the operator.
+
+```json
+{
+  "configuration": [
+    {
+      "alert": "ExampleUnitFailed",
+      "unit": "example.service",
+      "path": "/etc/systemd/system/example.service",
+      "setting": "LimitNOFILE"
+    }
+  ]
+}
+```
+
+Use the exact exporter job `node-exporter`. The MCP identity needs `files/read` for the selected file. The worker reads up to 200 lines and counts the attempt against the six checks. The report includes the full path, line number and up to two lines on either side. An ellipsis marks omitted content. A missing or repeated setting yields no excerpt.
+
+For XML, select an approved numeric setting such as `maxThreads` in a file such as `/etc/example/server.xml`. Put the element `<maxThreads>32</maxThreads>` or the attribute `maxThreads="32"` on its own line. The [extractor](src/configuration.mts) lists supported settings. The model sees only the matched directive from the file. The report keeps selected context and omits other values and comments. Confirm which file the service loaded before changing a setting.
+
 ## Deploy on Kubernetes
 
 Follow the [installation guide](docs/install.md) to replace the example IPs, hostnames, IDs and cluster paths, then verify one investigation.

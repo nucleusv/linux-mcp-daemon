@@ -1,4 +1,5 @@
 import { publicOrigin } from './grafana.mts';
+import { fileExcerpt, workloadExcerpt, type FileRule } from './configuration.mts';
 import { investigateGroup, workloadPlan } from './workload.mts';
 import { editOnce, inodeFacts, inodeGuide } from './editor.mts';
 import { publishReportNote, type NotePage } from './notes.mts';
@@ -25,6 +26,7 @@ type NodeTarget = {
   exporters: string[];
   mounts: string[];
   workloadNamespaces?: string[];
+  configuration?: FileRule[];
 };
 type OnCallGroup = {
   id: string;
@@ -71,6 +73,7 @@ type FileScan = {
  * Never omit an unavailable result when computing the remaining budget.
  */
 type Evidence = Partial<Record<Check, Observation<HostSample>>> & {
+  setting?: Observation<{ directive: string }>;
   inodes?: Observation<{ total_inodes: number; free_inodes: number; freePercent: number }>;
   entries?: Observation<ReturnType<typeof countEntries>>;
   files?: Observation<FileScan>;
@@ -368,6 +371,24 @@ async function collect(
       }));
       sources.logSignals = await monitoring.checks.logSignals();
     }
+    // Only verified targets reach this point. File reads share the six-check budget.
+    if (sources.workloadState && 'kind' in sources.workloadState) {
+      const excerpt = await workloadExcerpt(sources.workloadState);
+      if (excerpt) {
+        Object.assign(context, { excerpt });
+        // Only the bounded API projection can supplement the model's metrics.
+        if (!excerpt.measured) Object.assign(sources, { observedSpec: excerpt.code });
+      }
+    } else if (!workload && !job && !isDisk && target.configuration) {
+      const file = await fileExcerpt(target.configuration, all, async args => {
+        const reply = await rpc('tools/call', { name: 'files/read', arguments: args });
+        return reply.content[0].text;
+      });
+      if (file) {
+        evidence.setting = file.line ? { directive: file.line } : { unavailable: true };
+        if (file.excerpt) Object.assign(context, { excerpt: file.excerpt });
+      }
+    }
     Object.assign(context, { sources, dashboard: monitoring.dashboard, proof: await snapshot });
     console.info(
       'Monitoring',
@@ -586,6 +607,7 @@ async function collect(
   const limit = 6;
   // Keep UI links, duplicate tables and the complete webhook out of the model input.
   const modelContext: Record<string, unknown> = { ...context };
+  delete modelContext.excerpt;
   delete modelContext.proof;
   delete modelContext.sources;
   delete modelContext.dashboard;

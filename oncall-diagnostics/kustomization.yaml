@@ -26,6 +26,7 @@ configMapGenerator:
   - src/editor.mts
   - src/grafana.mts
   - src/archive.mts
+  - src/configuration.mts
   - src/timeline.mts
   - src/display.mts
   - src/webhook.mts

@@ -5,6 +5,23 @@ export type Language = 'en' | 'ru';
 export type Phrases = Map<string, string>;
 
 const labels: Record<string, string> = {
+  'Configuration at check time': 'Настройки на момент проверки',
+  'Quota reported by Prometheus': 'Квота по данным Prometheus',
+  'Source ·': 'Источник ·',
+  'The metric shows the enforced limit. The original manifest was unavailable.': 'Метрика показывает действующий лимит. Исходный манифест получить не удалось.',
+  'Only selected settings are shown.': 'Здесь показана часть конфигурации.',
+  'What to do next': 'Что сделать дежурному',
+  'How to verify recovery': 'Как проверить результат',
+  'Available replicas': 'Доступные реплики',
+  'Desired replicas': 'Требуемое число реплик',
+  'Updated replicas': 'Обновлённые реплики',
+  'Quota used': 'Доля занятой квоты',
+  'Quota in use': 'Занято по квоте',
+  'Quota limit': 'Лимит квоты',
+  'Quota usage': 'Использование квоты',
+  'Quota in force': 'Действующая квота',
+  'Quota reserved': 'Зарезервировано',
+
   'Window start': 'Начало интервала',
   'Warning threshold': 'Порог предупреждения',
   'The drop occurred between these samples. The exact write time is unknown.':
@@ -15,6 +32,8 @@ const labels: Record<string, string> = {
   'Alert entered the firing state': 'Алерт перешёл в состояние Firing',
   'This chart shows the available measurements.': 'На графике показаны фактические измерения.',
 
+  'Discovered targets': 'Обнаруженные цели',
+  'Failed scrapes': 'Ошибки сбора метрик',
   Host: 'Узел',
   Open: 'Активен',
   Info: 'Информация',
@@ -240,7 +259,9 @@ export function translate(html: string, translations: Phrases) {
       if (chunk.startsWith('<')) return chunk;
       const text = chunk.trim();
       if (!text) return chunk;
-      const localized = russian(text, words);
+      const separator = text.indexOf(' · ');
+       const title = separator > 0 ? words.get(text.slice(separator + 3)) : undefined;
+       const localized = title ? text.slice(0, separator + 3) + title : russian(text, words);
       return localized === text ? chunk : chunk.replace(text, () => escape(localized));
     })
     .replace(
@@ -265,7 +286,15 @@ export function page(html: string, language: Language, translations: Phrases) {
     /(href="(?:\.\/)?index\.html">)All investigations for this day →/g,
     (_, anchor) => anchor + (ru ? 'История инцидента →' : 'Incident history →'),
   );
-  const body = ru ? translate(source, translations) : source;
+  // Localize the complete escaped field before splitting it into individual steps.
+  const body = (ru ? translate(source, translations) : source).replace(
+    /(<section class="steps"><h2>[^<]+<\/h2>)<p>([^<]*)<\/p>/g,
+    (original, heading, text: string) => {
+      const steps = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (steps.length < 2 || steps.length > 4) return original;
+      return heading + '<ol>' + steps.map(s => '<li>' + s + '</li>').join('') + '</ol>';
+    },
+  );
   return body
     .replace('<html lang="en">', `<html lang="${language}">`)
     .replace(

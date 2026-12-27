@@ -42,7 +42,7 @@ test('show the service permission boundary independently of the model response',
     action:'Inspect the largest directory.',verification:'Check available bytes.'
   },[],grafana);
   assert.match(html,/OnCall Diagnostics has no permission to change the monitored systems or resolve alerts/);
-  assert.match(html,/Recommended action for the operator/);
+  assert.match(html,/What to do next/);
 });
 
 test('use the same node alias for archived reports, daily summaries and model input',async()=>{

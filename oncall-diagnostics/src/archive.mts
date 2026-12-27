@@ -1,5 +1,6 @@
 import {exploreRange} from './display.mts';
 import { diskTimeline } from './timeline.mts';
+import type { Excerpt } from './configuration.mts';
 import type { Proof, Trace } from './proof.mts';
 
 /** Public report aliases. The collector uses the real selectors before rendering. */
@@ -249,6 +250,7 @@ function files(rows: readonly DiskEntry[] | undefined, title: string) {
 
 /** A fallback report can contain only an alert name and a check time. */
 export type ReportContext = {
+  excerpt?: Excerpt;
   name: string;
   severity?: string;
   status?: string;
@@ -310,7 +312,7 @@ export function render(
   const main = charts[0];
   const inodeAlert = main?.title === 'Free inodes';
   const evidence = report.evidence == null ? [] : [report.evidence].flat();
-  const notes = evidence.map((s) => '<li>' + esc(s) + '</li>').join('');
+  const notes = evidence.slice(1).map((s) => '<li>' + esc(s) + '</li>').join('');
   const labels = proof
     ? humanTime(proof.from * 1000) + ' – ' + humanTime(proof.to * 1000, true)
     : '';
@@ -344,7 +346,6 @@ export function render(
   const pod = esc(context.workloadPod || context.pod || '');
   const count = logs?.length ?? 0;
   const top = clusterJob || context.workload ? 3 : 1;
-  const match = clusterJob || disk;
   const options = report.options ?? [];
   const unknown = options.filter((v) => /^(We (do not|don.t) know|It is unclear|Unknown)/i.test(v));
   const usage = context.usage;
@@ -363,7 +364,7 @@ export function render(
       : '';
   const extra = charts.slice(top);
   const textEvidence =
-    (inodeAlert || !match || !proof || (!count && !series.length)) && notes
+    notes
       ? '<article><h2>What we observed</h2><ul>' + notes + '</ul></article>'
       : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -378,7 +379,11 @@ export function render(
 <div><dt>State at check</dt><dd>${esc(context.status)}<small>${esc(context.namespace)}</small></dd></div></dl>
 <small>Example node name and IP · All times in UTC</small></header>
 <section><div class="what"><div><h2>What we know</h2><p>${esc(evidence[0] ?? report.cause)}</p></div>
-<div><h2>${unknown.length ? 'What we don’t know' : 'Next check'}</h2><p>${esc(unknown[0] ?? report.action)}</p></div></div></section>
+ ${options.length ? `<div><h2>${unknown.length ? 'What we don’t know' : 'Next check'}</h2><p>${esc(unknown[0] ?? options[0])}</p></div>` : ''}</div></section>
+${context.excerpt ? `<article class="configuration"><h2>${context.excerpt.measured ? 'Quota reported by Prometheus' : 'Configuration at check time'}</h2>
+<p>Source · <code>${esc(context.excerpt.source)}</code></p>
+<pre dir="ltr" style="overflow:auto;padding:1em;background:#101827;color:#e2e8f0;border-radius:8px"><code>${esc(context.excerpt.code)}</code></pre>
+<small>${context.excerpt.measured ? 'The metric shows the enforced limit. The original manifest was unavailable.' : 'Only selected settings are shown.'}</small></article>` : ''}
 <div class="row"><h2>Evidence</h2><small>${esc(labels)}</small></div>
 ${logItem}${chartItem}
 ${clusterJob || context.workload ? graphs(charts.slice(1, top)) : ''}
@@ -386,8 +391,8 @@ ${files(filesSeen, 'Largest files on this disk')}
 ${files(context.directories, 'Directory sizes · nested totals overlap')}
 ${textEvidence}
 ${extra.length ? '<article><details><summary>More node metrics (' + extra.length + ')</summary>' + graphs(extra) + '</details></article>' : ''}
-<section class="steps"><h2>Recommended action for the operator</h2><p>${esc(report.action)}</p>
-<h3>How to check the fix</h3><p>${esc(report.verification)}</p></section>
+<section class="steps"><h2>What to do next</h2><p>${esc(report.action)}</p>
+<h3>How to verify recovery</h3><p>${esc(report.verification)}</p></section>
 <footer>${authorityNotice}<span>Run ${esc(tag)}</span><span>${esc(usage ? 'Model requests: ' + usage.requests : '')}</span><span>${esc(checks.length ? 'MCP checks: ' + checks.length : '')}</span></footer>
 </main></body></html>`;
 }

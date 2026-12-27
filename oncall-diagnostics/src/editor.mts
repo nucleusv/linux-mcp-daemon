@@ -105,6 +105,11 @@ export function review(report: BilingualReport, facts?: InodeFacts): string[] {
     new RegExp('(?:^|[^0-9])' + n + '(?:$|[^0-9])').test(text);
   for (const copy of [report, report.ru]) {
     const { action, verification, cause, finding } = copy;
+    if (/обновление превысило срок ожидания|команда завершения|(?:0|1) из 1 (?:реплик|под)|подтвердите, какие записи|освобождени[яе] \d+ отдельных inode|выполняйте новые задания там|missed its rollout deadline|confirm processed or expired entries|free space goal/iu.test(
+      [finding, cause, action, ...copy.evidence].join(' '),
+    )) {
+      issues.add('Use natural on-call language. Say which object failed, what stopped it and how to check it. Explain any cleanup decision in terms of the actual files and their owner.');
+    }
     const text = [finding, cause, action, verification, ...copy.options, ...copy.evidence].join(
       ' ',
     );
