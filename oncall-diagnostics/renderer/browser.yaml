@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-image-renderer-browser
+  namespace: infra
+data:
+  chromium: |
+    #!/bin/sh
+    # Bound Chromium shutdown when the DevTools client has disconnected.
+    exec /usr/bin/timeout --signal=KILL 48s /usr/bin/chromium "$@"

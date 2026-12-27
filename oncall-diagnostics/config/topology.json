@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "cluster": "example",
+  "nodes": {
+    "node01": {
+      "ip": "192.0.2.20",
+      "mcp_endpoint": "https://192.0.2.20:9091/mcp",
+      "mcp_scope": "kubernetes",
+      "services": {
+        "monitoring": [
+          "prometheus-node-exporter",
+          "kube-state-metrics"
+        ],
+        "batch": [
+          "importer"
+        ]
+      },
+      "exporters": [
+        "192.0.2.44:9100"
+      ],
+      "mounts": [
+        "/",
+        "/mnt/data"
+      ]
+    }
+  }
+}

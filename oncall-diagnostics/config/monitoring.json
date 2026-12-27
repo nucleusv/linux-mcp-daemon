@@ -1,0 +1,6 @@
+{
+  "prometheus": "http://prometheus.monitoring.svc.cluster.local:9090",
+  "victoriaLogs": "http://victorialogs.monitoring.svc.cluster.local:9428",
+  "grafana": "https://grafana.example.com",
+  "dashboard": "/d/node-overview/node-exporter-nodes"
+}

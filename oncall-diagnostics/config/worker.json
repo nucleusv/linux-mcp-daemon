@@ -1,0 +1,8 @@
+{
+  "integrationId": "REPLACE_WITH_ONCALL_INTEGRATION_ID",
+  "oncallApi": "http://oncall.oncall.svc.cluster.local:8080/api/v1/",
+  "reportOrigin": "https://oncall-diagnostics.example.com",
+  "model": "REPLACE_WITH_MODEL_ID",
+  "reasoningEffort": "medium",
+  "maxOutputTokens": 5700
+}

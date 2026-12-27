@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 500" width="1100" height="500" aria-labelledby="title desc" role="img">
+  <title id="title">From an OnCall alert to the investigation report</title>
+  <desc id="desc">An operator triggers the webhook in Grafana OnCall. The Node.js worker reads measurements, asks OpenAI to interpret them, writes HTML on the report volume and posts a link. A reader verifies group access in Grafana and serves the report.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path fill="#90b7ce" d="M0 0L10 5L0 10Z"/></marker>
+    <style>
+      text{font-family:system-ui,Arial,sans-serif;fill:#f5f8fc;font-size:21px;font-weight:650}
+      .body{font-size:16px;fill:#c9d9e8;font-weight:400}
+      .label{font-size:14px;letter-spacing:1.6px;fill:#93ecd1}
+      .box{fill:#162e44;stroke:#38566e;stroke-width:1.4}
+      .line{fill:none;stroke:#90b7ce;stroke-width:2.5;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1100" height="500" rx="20" fill="#0e1d2c"/>
+  <path class="line" d="M276 119H359"/>
+  <path class="line" marker-start="url(#arrow)" d="M715 119H792"/>
+  <path class="line" marker-start="url(#arrow)" d="M537 227V301"/>
+  <path class="line" d="M405 227V259H161V301"/>
+  <path class="line" d="M67 302V227"/>
+  <path class="line" d="M671 227V259H938V301"/>
+  <rect x="32" y="36" width="244" height="190" rx="14" class="box"/>
+  <rect x="360" y="36" width="355" height="190" rx="14" fill="#103939" stroke="#3fb599" stroke-width="1.5"/>
+  <rect x="793" y="36" width="275" height="190" rx="14" class="box"/>
+  <rect x="32" y="302" width="244" height="160" rx="14" class="box"/>
+  <rect x="360" y="302" width="355" height="160" rx="14" class="box"/>
+  <rect x="793" y="302" width="275" height="160" rx="14" class="box"/>
+  <text x="56" y="72" class="label">MANUAL TRIGGER</text>
+  <text x="56" y="111">Grafana OnCall</text>
+  <text x="56" y="149" class="body">Open the alert group.</text>
+  <text x="56" y="175" class="body">Trigger the webhook.</text>
+  <text x="386" y="72" class="label">NODE.JS WORKER</text>
+  <text x="386" y="111">OnCall Diagnostics</text>
+  <text x="386" y="149" class="body">Verify the alert and the target.</text>
+  <text x="386" y="175" class="body">Run up to six MCP checks.</text>
+  <text x="386" y="201" class="body">Validate the findings and publish.</text>
+  <text x="816" y="72" class="label">READ-ONLY EVIDENCE</text>
+  <text x="816" y="111">Linux MCP daemon</text>
+  <text x="816" y="149" class="body">Prometheus metrics</text>
+  <text x="816" y="175" class="body">VictoriaLogs events</text>
+  <text x="56" y="337" class="label">RESOLUTION NOTES</text>
+  <text x="56" y="375">OnCall timeline</text>
+  <text x="56" y="410" class="body">Start confirmation</text>
+  <text x="56" y="435" class="body">Link to the report</text>
+  <text x="386" y="337" class="label">OPENAI RESPONSES API</text>
+  <text x="386" y="375">Evidence review</text>
+  <text x="386" y="410" class="body">Select checks from a fixed list.</text>
+  <text x="386" y="435" class="body">Return findings in English and Russian.</text>
+  <text x="817" y="337" class="label">REPORTS ON A PVC</text>
+  <text x="817" y="375">HTML archive</text>
+  <text x="817" y="410" class="body">Reader checks Grafana</text>
+  <text x="817" y="435" class="body">access for each group.</text>
+</svg>
