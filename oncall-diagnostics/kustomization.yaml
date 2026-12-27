@@ -9,6 +9,7 @@ configMapGenerator:
   namespace: oncall
   files:
   - src/web.mts
+  - src/grafana.mts
   - src/language.mts
   - src/catalog.mts
   - src/history.mts
@@ -18,6 +19,7 @@ configMapGenerator:
   namespace: oncall
   files:
   - src/service.mts
+  - src/grafana.mts
   - src/archive.mts
   - src/timeline.mts
   - src/webhook.mts
@@ -30,7 +32,10 @@ configMapGenerator:
   namespace: oncall
   files:
   - config/topology.json
-  - config/monitoring.json
   - config/worker.json
   - config/agent.md
   - config/runbooks.json
+- name: oncall-diagnostics-monitoring
+  namespace: oncall
+  files:
+  - config/monitoring.json

@@ -91,6 +91,8 @@ spec:
           sources:
           - configMap:
               name: oncall-diagnostics-settings
+          - configMap:
+              name: oncall-diagnostics-monitoring
           - secret:
               name: oncall-diagnostics-auth
 ---

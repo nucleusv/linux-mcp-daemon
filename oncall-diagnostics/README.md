@@ -48,7 +48,7 @@ The report uses example node and IP labels. Measurements can still include resou
 
 Work in a private deployment copy. The example hosts use `example.com` and documentation addresses. Keep live topology, credentials, report files and cluster access files out of public commits.
 
-[Kustomize](kustomization.yaml) builds three ConfigMaps. The two code maps, `oncall-diagnostics-source` and `oncall-reports`, mount the worker and reader modules at `/app`. The worker reads `oncall-diagnostics-settings` from `/config`.
+[Kustomize](kustomization.yaml) builds four ConfigMaps. The two code maps, `oncall-diagnostics-source` and `oncall-reports`, mount the worker and reader modules at `/app`. The worker reads `oncall-diagnostics-settings` from `/config`.
 
 | Settings file | What to set |
 | --- | --- |
@@ -59,6 +59,26 @@ Work in a private deployment copy. The example hosts use `example.com` and docum
 | [monitoring.json](config/monitoring.json) | Set the internal Prometheus and VictoriaLogs URLs, public Grafana origin and dashboard path. The sample expects the worker to reach the query endpoints over the cluster network. |
 
 The worker also enforces the check budget and validates model output in [service.mts](src/service.mts). Changing the prompt alone cannot increase the budget. Choose a model that supports the configured reasoning effort and structured output. The model receives the results through the worker.
+
+### Choose the node and exporter
+
+`192.0.2.20` belongs to `192.0.2.0/24` (TEST-NET-1), a [range reserved for documentation](https://www.rfc-editor.org/rfc/rfc5737#section-3). The example addresses describe two different roles. Replace both in a private copy of [topology.json](config/topology.json).
+
+- Replace `node01` with the Kubernetes node name. Match the hostname in [storage.yaml](k8s/storage.yaml) to the node holding the archive.
+- Set `ip` to the host address reachable from the worker. Use the same IP in `mcp_endpoint`, with the daemon’s HTTPS port and `/mcp` path. The certificate must cover this IP. A pod’s loopback address points back to the pod.
+- Set `exporters` to the exact `instance` labels of this node’s Node Exporter targets in Prometheus. The example `192.0.2.44:9100` is a scrape target. An exporter pod can have a different IP from its host.
+- Match `services` to the service names in each namespace. Limit `mounts` to paths the daemon can inspect on this node.
+
+### Use the correct Grafana address
+
+| Field in [monitoring.json](config/monitoring.json) | Example | Who connects |
+| --- | --- | --- |
+| `grafanaService` | `http://grafana.monitoring.svc.cluster.local` | The report reader calls the OnCall plugin through this Kubernetes Service to check the signed-in user’s access. |
+| `grafanaPublicUrl` | `https://grafana.example.com` | The browser follows sign-in redirects, alert group links, dashboard links and Grafana Explore links here. |
+
+The `oncall-diagnostics-monitoring` ConfigMap contains just `monitoring.json`. The worker reads this file from `/config`. The reader gets the same JSON through `GRAFANA_CONFIG` in [web.yaml](k8s/web.yaml). It has no worker credentials. Kubernetes selects whole ConfigMap entries, so the reader parses the two fields at startup. Keep this file free of credentials.
+
+Earlier configurations can still use `grafana` for the public origin. Existing reader deployments can supply `GRAFANA_ORIGIN` and `GRAFANA_SERVICE` as fallbacks. A service address must be configured separately. Restart reader pods after changing the ConfigMap if you deploy without Kustomize’s name hashes.
 
 ### Provide credentials
 
@@ -77,7 +97,7 @@ Use an OnCall API account that can read the group and create resolution notes. R
 Use Node.js 24 and `kubectl` with Kustomize. The manifests assume an existing `oncall` namespace, Grafana with the OnCall plugin, Traefik with the listed CRDs, and a TLS resolver. Check your cluster context and DNS records before deploying.
 
 1. In [storage.yaml](k8s/storage.yaml), select the monitored node and an existing local directory writable by UID and GID `1001`. The worker writes the HTML files and indexes. The reader uses the same claim. The volume has a `Retain` policy. Back up the directory separately because a local volume depends on its node.
-2. Set both public hostnames in [web.yaml](k8s/web.yaml) and the report hostname in [worker.yaml](k8s/worker.yaml). Match them to `grafana` and `reportOrigin`. Point `GRAFANA_SERVICE` at the internal Grafana service. Ensure the Grafana host routes `/oncall-reports/` to the reader.
+2. Set both public hostnames in [web.yaml](k8s/web.yaml) and the report hostname in [worker.yaml](k8s/worker.yaml). Match them to `grafanaPublicUrl` and `reportOrigin`. Both public hostnames need valid TLS certificates. Route `/oncall-reports/` on the Grafana host to the reader.
 3. Verify the Traefik namespace and pod labels, certificate resolver and network policies. Allow the worker to reach OnCall, the MCP daemon, monitoring services and OpenAI. The reader needs access to Grafana.
 
 Run the tests and render the manifests from the repository root.

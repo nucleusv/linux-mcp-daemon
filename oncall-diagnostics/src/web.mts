@@ -1,3 +1,4 @@
+import {readerOrigins} from './grafana.mts';
 import { catalogPath, groupIds, visibleGroups, storedTime, readPage, phrasesFor, investigations, catalog, catalogLinks } from './catalog.mts';
 import { page, selectLanguage } from './language.mts';
 import { reportText } from './archive.mts';
@@ -10,9 +11,8 @@ import {groupFor, numberFor, dayKey, groupKey, pageKey, runKey} from './history.
 const root = '/reports';
 const archiveNode=process.env.ARCHIVE_NODE;
 if(!archiveNode)throw Error('Missing report volume node');
-const grafana = new URL(process.env.GRAFANA_ORIGIN!);
+const {grafana, plugin} = readerOrigins(process.env);
 const reports = new URL(process.env.REPORT_ORIGIN!);
-const plugin = process.env.GRAFANA_SERVICE!;
 const pathPattern = new RegExp('^/('+dayKey+')/(index|'+pageKey+')\\.html$');
 const legacyPattern = new RegExp('^/oncall-reports/('+groupKey+')/(?:('+runKey+')\\.html)?$');
 

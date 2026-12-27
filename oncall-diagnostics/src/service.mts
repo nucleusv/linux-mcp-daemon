@@ -1,3 +1,4 @@
+import {publicOrigin} from './grafana.mts';
 import { collectProof } from './proof.mts';
 import { acceptsJob, observe, locateJob, jobEvidence } from './monitoring.mts';
 import { batch, compact, omissions } from './plan.mts';
@@ -408,7 +409,7 @@ async function diagnose(id:string,tag:string,delivery:Record<string,unknown>){
   const timestamp=(delivery.event as any)?.time ?? delivery.event_time;
   const date=timestamp?new Date(timestamp):new Date();
   const place=locationFor(id,tag,date);
-  const origin=new URL(monitoringConfig.grafana).origin;
+  const origin=publicOrigin(monitoringConfig);
   if(existsSync('/reports'+place.url)){
     archive('/reports',id,tag,date,origin);
   }else{

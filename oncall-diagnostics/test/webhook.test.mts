@@ -74,7 +74,8 @@ test('only drill into a measured direct child of an approved mount',()=>{
 test('escape model text and link only the requested group',()=>{
   const html=render(id,'0123456789abcdefab',{name:'<script>'},{
     finding:'<img onerror=x>',evidence:['A & B'],cause:'Unknown',options:['Check'],action:'Review',verification:'Repeat'
-  },['disk']);
+  },['disk'],'https://grafana.example.test');
+  assert.ok(html.includes('https://grafana.example.test/a/grafana-oncall-app/alert-groups/'+id));
   assert(!html.includes('<script>')&&!html.includes('<img'));
   assert(html.includes('A &amp; B')&&html.includes('/alert-groups/'+id)&&html.includes('href="./index.html"'));
 });

@@ -1,4 +1,5 @@
-export type Sources = {prometheus:string, victoriaLogs:string, grafana:string, dashboard:string};
+import {publicOrigin, type GrafanaSettings} from './grafana.mts';
+export type Sources = GrafanaSettings & {prometheus:string, victoriaLogs:string, dashboard:string};
 export type Scope = {host:string, instance:string, namespace:string, pod:string, mount:string, disk:boolean};
 
 export async function query(base:string, path:string, params:Record<string,string>) {
@@ -58,7 +59,9 @@ export function logQuery(scope:Scope) {
 
 export function observe(config:Sources,scope:Scope,now=Date.now()) {
   const until=Math.floor(now/1000);
-  const dashboard=new URL(config.dashboard,config.grafana);
+  const origin=publicOrigin(config);
+  const dashboard=new URL(config.dashboard,origin);
+  if(dashboard.origin!==origin)throw Error('Expected a Grafana dashboard path');
   dashboard.search=new URLSearchParams({'var-instance':scope.instance,'var-datasource':'prometheus',
     from:String((until-1800)*1000),to:String(until*1000)}).toString();
   async function metrics(at=until){

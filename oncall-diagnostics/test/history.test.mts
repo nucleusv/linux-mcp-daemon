@@ -40,7 +40,7 @@ test('show the service permission boundary independently of the model response',
   const html=render(group,tag,{name:'Disk warning'},{
     finding:'Low space',evidence:[],cause:'Unconfirmed',options:[],
     action:'Inspect the largest directory.',verification:'Check available bytes.'
-  },[]);
+  },[],grafana);
   assert.match(html,/OnCall Diagnostics has no permission to change the monitored systems or resolve alerts/);
   assert.match(html,/Recommended action for the operator/);
 });

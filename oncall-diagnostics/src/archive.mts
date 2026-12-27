@@ -163,7 +163,7 @@ function files(rows:any[],title:string){
   '<tr><td><code>'+escape(r.path??r.directory)+'</code></td><td>'+figure(r.bytes/1048576,'MiB')+'</td></tr>').join('')}</tbody></table></article>`;
 }
 
-export function render(id:string,tag:string,context:any,report:any,checks:string[],grafanaOrigin='https://grafana.example.com'){
+export function render(id:string,tag:string,context:any,report:any,checks:string[],grafanaOrigin:string){
   const proof:Proof|undefined=context.proof;
   const clusterJob=!!context.jobName;
   const disk=!!context.mountpoint;

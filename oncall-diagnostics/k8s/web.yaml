@@ -78,12 +78,14 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: spec.nodeName
-        - name: GRAFANA_ORIGIN
-          value: https://grafana.example.com
+        # Replace the old GRAFANA_SERVICE and GRAFANA_ORIGIN pair with one JSON entry.
+        - name: GRAFANA_CONFIG
+          valueFrom:
+            configMapKeyRef:
+              name: oncall-diagnostics-monitoring
+              key: monitoring.json
         - name: REPORT_ORIGIN
           value: https://oncall-diagnostics.example.com
-        - name: GRAFANA_SERVICE
-          value: http://grafana.monitoring.svc.cluster.local
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
