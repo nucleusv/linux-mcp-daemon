@@ -25,7 +25,7 @@ export function summarizeUsage(path: string, data: {total_size: number, director
   }
   const children = Object.entries(data.directory_sizes)
     .filter(([name, size]) => name !== path && dirname(name) === path &&
-      !/(?:credential|secret|passwd|password|token|\.ssh|\.kube)/i.test(name) &&
+      !/(?:credential|secret|^\.ssh$|passwd|password|token|\.ssh|\.kube)/i.test(name) &&
       component.test(name.slice(path === '/' ? 1 : path.length + 1)) &&
       Number.isSafeInteger(size) && size >= 0 && size <= total)
     .sort((a,b) => b[1] - a[1]);
@@ -44,7 +44,7 @@ export function parseFiles(directory:string,text:string) {
     const bytes=Number(raw);
     const child=path.slice(directory==='/'?1:directory.length+1);
     if(dirname(path)!==directory || !component.test(child) || child==='.' || child==='..' ||
-       /(?:credential|secret|passwd|password|\.pem$|\.key$|^\.env|token)/i.test(child) ||
+       /(?:credential|secret|^\.ssh$|passwd|password|\.pem$|\.key$|^\.env|token)/i.test(child) ||
        !Number.isSafeInteger(bytes) || bytes<1048576)continue;
     files.set(path,bytes);
   }
@@ -74,4 +74,31 @@ export function headroom(disk:{free_bytes:number,total_bytes:number,used_bytes:n
     projectedAvailablePercent:Math.round((free+bytes)/total*10000)/100,
     additionalCapacityWithoutRemovalBytes:Math.max(0,Math.ceil((total*goal-100*free)/(100-goal)))
   };
+}
+
+
+// Node Exporter calls inodes "files". Check counts even when free bytes look healthy.
+export function isInodeAlert(name:unknown) {
+  return name==='NodeFilesystemFilesFillingUp' || name==='NodeFilesystemAlmostOutOfFiles';
+}
+
+// Keep aggregate counts only. A single filesystem scan may omit unreadable
+// paths, hard links or entries below the size threshold.
+export function countEntries(mount:string,text:string) {
+  const counts=new Map<string,number>();
+  const seen=new Set<string>();
+  const prefix=mount==='/'?'/':mount+'/';
+  for(const line of text.split('\n')){
+    const match=/^(\d+)\t([^\t\r\n]+)$/.exec(line);
+    if(!match || !match[2].startsWith(prefix) || seen.has(match[2]))continue;
+    const parts=match[2].slice(prefix.length).split('/');
+    if(parts.some(s=>!component.test(s) || s==='.' || s==='..' ||
+      /(?:credential|secret|^\.ssh$|passwd|password|\.pem$|\.key$|^\.env|token)/i.test(s)))continue;
+    seen.add(match[2]);
+    const path=dirname(match[2]);
+    counts.set(path,(counts.get(path)??0)+1);
+  }
+  const directories=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,5)
+    .map(([directory,entries])=>({directory,entries}));
+  return {sampledFiles:seen.size,directories};
 }

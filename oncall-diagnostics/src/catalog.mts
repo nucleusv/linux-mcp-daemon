@@ -146,7 +146,7 @@ export function catalog(rows:Row[],day:string,lang:Language,grafana:string){
   }).join('');
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title}</title><style>${css}</style></head><body><main>
-  <nav style="float:right"><a href="?lang=en" lang="en">English</a> · <a href="?lang=ru" lang="ru">Русский</a></nav>
+
   <nav>${day!=='all'?'<a href="/index.html?lang='+lang+'">← '+all+'</a>':'<a href="'+escape(grafana)+'/a/grafana-oncall-app/alert-groups">← Grafana OnCall</a>'}</nav>
   <header><h1>${title}</h1><p>${ru?'Расследований':'Investigations'}: ${rows.length} · ${ru?'Инцидентов':'Incidents'}: ${count} · UTC</p></header>
   ${sections||'<p>'+(ru?'Нет доступных расследований.':'No investigations available.')+'</p>'}

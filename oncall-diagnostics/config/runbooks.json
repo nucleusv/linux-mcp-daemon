@@ -1,4 +1,15 @@
 {
+  "inode-pressure": {
+    "alerts": [
+      "NodeFilesystemFilesFillingUp",
+      "NodeFilesystemAlmostOutOfFiles"
+    ],
+    "instructions": [
+      "Report the free inode count, total inodes, free percentage and free bytes for this mount. Explain why creating a file can fail even with plenty of free bytes. A low reserve alone does not prove that a write failed.",
+      "Use entries.directories to name the directory with the most measured file entries. Compare its count with used inodes. A partial scan is a lower bound. Do not infer a specific writer or retention period from a path. If no directory counts are available, recommend a read-only inode count by directory on this filesystem.",
+      "Calculate how many distinct inodes must be freed to reach 40% free. Ask the operator to confirm which entries are expired or processed, check for links and active writers, and describe a retention or batching change for that directory. Confirm recovery with two inode samples and the alert state. Increasing free bytes alone cannot address inode exhaustion."
+    ]
+  },
   "filesystem-space": {
     "alerts": [
       "NodeFilesystemSpaceFillingUp",
@@ -10,15 +21,6 @@
       "Use the supplied recovery calculation. State the bytes needed for the requested headroom, how many measured candidates cover the gap and the expected percentage after release. Reclaimable bytes are an upper bound. An open descriptor, hard link or concurrent write can prevent the projected gain.",
       "Give the operator a precise, non-destructive first step in that directory. Identify whether each candidate is open for writing and compare its size and modification time twice, a minute apart. For an ingest spool, match each segment with a successful downstream commit or checksum and confirm replayability. For cache files, verify the origin can regenerate the exact objects. For logs, distinguish rotation, compression and a deleted file still held open. For database or container storage use the product's own retention or garbage collector. Do not recommend deleting raw database, WAL, container layer, queue or unverified cache files.",
       "For a verified disposable or committed segment, recommend expiring the smallest sufficient set via the application's retention mechanism. Say which measured example and why. If files are still active, propose throttling or redirecting the writer to a verified separate filesystem. If retention is mandatory, quantify a capacity alternative. A rename within the same filesystem does not release blocks. Give an explicit verification window, measurable free-space goal and fallback if reclaimed bytes do not appear. Distinguish the proposed change from any observed recovery."
-    ]
-  },
-  "inode-pressure": {
-    "alerts": [
-      "NodeFilesystemFilesFillingUp",
-      "NodeFilesystemAlmostOutOfFiles"
-    ],
-    "instructions": [
-      "Check free inode count and filesystem type. A large file can consume many bytes but only one inode. Request a directory entry count on the identified volume. Aggregate by directory and age before choosing retention or sharding. Estimate the number of entries to expire. Verify inode headroom and successful new file creation through the application."
     ]
   },
   "cpu-quota": {

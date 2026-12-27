@@ -45,6 +45,7 @@ const labels:Record<string,string>={
   'Matching errors in the logs':'Найденные ошибки',
   'No free space reading was available.':'Нет данных о свободном месте.',
   'The graph shows when the pod failed. It does not tell us why.':'График показывает, когда под завершился с ошибкой. Причину нужно искать в журналах.',
+  'Free inodes':'Доля свободных inode','Inodes available':'Свободные inode',
   'Free disk space':'Свободное место на диске','Available space':'Доступное место','Job marked as failed':'Задание завершилось с ошибкой',
   'Failed pods in this Job':'Поды с ошибкой в этом задании','Containers that stopped with an error':'Контейнеры, завершившиеся с ошибкой',
   'CPU busy · 5 min average':'Загрузка процессора · среднее за 5 минут','Available memory':'Доступная память',
@@ -150,7 +151,10 @@ export function page(html:string,language:Language,translations:Phrases) {
   const tab=(lang:Language,label:string)=>`<a lang="${lang}" hreflang="${lang}" href="?lang=${lang}"${lang===language?' aria-current="page"':''}>${label}</a>`;
   const tabs=`<div class="languages" role="navigation" aria-label="${name}">${tab('en','English')}${tab('ru','Русский')}</div>`;
   const css=`<style>.languages{display:flex;width:fit-content;gap:3px;margin:15px 0 0 auto;padding:3px;border:1px solid #c6d4dc;background:#fff;border-radius:10px}.languages a{font:600 14px/1.5 system-ui,sans-serif;color:#335061;padding:6px 16px;text-decoration:none;border-radius:7px}.languages a:hover{background:#e4f4f2}.languages [aria-current]{color:white;background:#07685e}.languages a:focus-visible{outline:3px solid #d77c12;outline-offset:2px}@media print{.languages{display:none}}</style>`;
-  const body=ru?translate(html,translations):html.replace('All investigations for this day →','Incident history →');
+  // Older reports used the daily label for a link that only lists this incident.
+  const source=html.replace(/(href="(?:\.\/)?index\.html">)All investigations for this day →/g,
+    (_,anchor)=>anchor+(ru?'История инцидента →':'Incident history →'));
+  const body=ru?translate(source,translations):source;
   return body.replace('<html lang="en">',`<html lang="${language}">`)
     .replace(/href="((?:\.\/)?(?:index|[a-f0-9-]{18,30})\.html)"/g,'href="$1?lang='+language+'"')
     .replace(/href="(\/oncall-reports\/I[A-Z0-9]{6,24}\/|[a-f0-9]{18}\.html)"/g,'href="$1?lang='+language+'"')

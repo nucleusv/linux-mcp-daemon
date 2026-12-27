@@ -1,3 +1,4 @@
+import { isInodeAlert } from './disk.mts';
 import { freePercent } from './timeline.mts';
 import {logFilter, nodeMetrics, query, signals} from './monitoring.mts';
 import type {Scope, Sources} from './monitoring.mts';
@@ -41,7 +42,8 @@ export function points(result:any[],from:number,to:number):Point[]{
 export async function collectProof(config:Sources,scope:Scope,checked:string,job?:string,alert?:{started:string;name:string;severity:string}){
   const to=Math.floor(Date.parse(checked)/1000);
   const started=Date.parse(alert?.started??'')/1000;
-  const diskAlert=scope.disk && started>0 && started<=to;
+  const inodeAlert=isInodeAlert(alert?.name);
+  const diskAlert=scope.disk && !inodeAlert && started>0 && started<=to;
   const from=diskAlert?Math.floor(Math.max(to-8*3600,Math.min(to-1800,started-7200))):to-1800;
   const step=Math.max(15,Math.ceil((to-from)/600));
   const limit=30;
@@ -88,6 +90,11 @@ export async function collectProof(config:Sources,scope:Scope,checked:string,job
       'max(kube_job_failed{'+match+',condition="true"})'));
     traces.push(trace('Containers that stopped with an error','containers','kube_pod_container_status_terminated_reason',
       'sum(kube_pod_container_status_terminated_reason{'+pod+',reason="Error"})'));
+  }
+  if(inodeAlert){
+    traces.push(trace('Free inodes','%','node_filesystem_files_free / node_filesystem_files',
+      '100 * '+node.freeInodes+' / '+node.totalInodes));
+    traces.push(trace('Inodes available','inodes','node_filesystem_files_free',node.freeInodes));
   }
   if(scope.disk || !job){
     traces.push(trace('Free disk space','%','node_filesystem_avail_bytes / node_filesystem_size_bytes',node.availablePercent));

@@ -1,7 +1,7 @@
 import { collectProof } from './proof.mts';
 import { acceptsJob, observe, locateJob, jobEvidence } from './monitoring.mts';
 import { batch, compact, omissions } from './plan.mts';
-import { parseFiles, headroom } from './disk.mts';
+import { isInodeAlert, countEntries, parseFiles, headroom } from './disk.mts';
 import { alertData, receive, DeliveryError } from './webhook.mts';
 import { trustedMount, summarizeUsage, isSpaceAlert } from './disk.mts';
 import { render, reportNode, reportText, exampleAddress } from './archive.mts';
@@ -97,7 +97,8 @@ async function collect(group:any, delivery:Record<string,unknown>){
   const data = alertData(delivery, group.last_alert?.payload);
   if (!data) return 'OnCall supplied no usable alert payload. Check the integration format.';
   const {labels, alerts:all} = data;
-  const isDisk = isSpaceAlert(labels.alertname);
+  const inodeAlert = isInodeAlert(labels.alertname);
+  const isDisk = inodeAlert || isSpaceAlert(labels.alertname);
   const mount = isDisk ? trustedMount(all,target) : '/';
   const config=monitoringConfig;
   const job=labels.alertname==='KubeJobFailed' && labels.job==='kube-state-metrics';
@@ -150,6 +151,31 @@ async function collect(group:any, delivery:Record<string,unknown>){
     Object.assign(context,{sources,dashboard:monitoring.dashboard,proof:await snapshot});
     console.info('Monitoring',group.id,'Prometheus',!prometheus.unavailable,'VictoriaLogs',!victoriaLogs.unavailable);
   }
+  async function traceInodes(){
+    evidence.disk=await check('disk',mount);
+    try{
+      const result=await rpc('tools/call',{name:'disks/free',arguments:{
+        path:mount,inodes:true,output_format:'json'
+      }});
+      const {total_inodes,free_inodes}=JSON.parse(result.content[0].text);
+      if(!Number.isSafeInteger(total_inodes) || !Number.isSafeInteger(free_inodes) ||
+        total_inodes<=0 || free_inodes<0 || free_inodes>total_inodes)throw Error('Invalid inode sample');
+      evidence.inodes={total_inodes,free_inodes,freePercent:100*free_inodes/total_inodes};
+    }catch{
+      evidence.inodes={unavailable:true};
+    }
+    // The MCP tool enumerates every file. Skip large or unknown filesystems.
+    const total=evidence.inodes.total_inodes??sources.prometheus?.totalInodes;
+    if(!Number.isSafeInteger(total) || total<1 || total>10000)return;
+    try{
+      const result=await rpc('tools/call',{name:'disks/usage',arguments:{
+        path:mount,privileged:true,one_file_system:true,all:true
+      }});
+      evidence.entries=countEntries(mount,result.content[0].text);
+    }catch{
+      evidence.entries={unavailable:true};
+    }
+  }
   async function traceSpace(){
     evidence.disk=await check('disk',mount);
     if(evidence.disk.unavailable)return;
@@ -201,6 +227,7 @@ async function collect(group:any, delivery:Record<string,unknown>){
     console.info('Filesystem checks',group.id,Object.keys(evidence).length);
   }
   async function baseline(){
+    if(inodeAlert)return traceInodes();
     if(isDisk)return traceSpace();
 
     for(const key of ['memory','load','disk'] as const)evidence[key]=await check(key,mount);
@@ -266,7 +293,9 @@ async function collect(group:any, delivery:Record<string,unknown>){
     return output.trim();
   }
   try{
-    if(isDisk){
+    if(inodeAlert){
+      await traceInodes();
+    }else if(isDisk){
       await traceSpace();
     }else if(demo){
       await baseline();

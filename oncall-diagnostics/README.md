@@ -17,6 +17,8 @@ Open a Grafana OnCall alert group and choose **Actions → Investigate root caus
 
 For example, a `NodeFilesystemSpaceFillingUp` alert might report 13.7% free space on `/mnt/data`. For a mount on the allowlist, the worker checks free space, follows the largest measured directories, and lists the largest files it can measure. A file that occupies most of the mount explains where space went. Its size alone cannot identify the writer or prove the file is safe to remove.
 
+An inode alert means the filesystem is running low on entries for new files. It can still have plenty of free bytes. For a filesystem with up to 10,000 inodes, the worker can count sampled files by directory. It sends directory counts to the model and drops individual file names from this scan. On larger filesystems it skips the scan to limit I/O. Hard links can make the file count differ from the number of used inodes.
+
 ### Find earlier runs
 
 | Link | What opens |
