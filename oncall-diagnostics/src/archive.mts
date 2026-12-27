@@ -1,109 +1,184 @@
 import { diskTimeline } from './timeline.mts';
-import type {Proof, Trace} from './proof.mts';
+import type { Proof, Trace } from './proof.mts';
 
-export const reportNode='testnode-01';
-export const exampleAddress='192.0.2.10';
+/** Public report aliases. The collector uses the real selectors before rendering. */
+export const reportNode = 'testnode-01';
+export const exampleAddress = '192.0.2.10';
 
-// Mask the configured node and IP. The service still uses real selectors for
-// its measurements. Avoid disclosing IPs from exporter labels in report links.
-export function reportText(text:string,host:string,address?:string) {
-  const names=[host,host.replace(/-([0-9]+)$/,'$1')].map(v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
-  const alias=text.replace(new RegExp(names.join('|'),'gi'),reportNode);
-  const masked=address?alias.replaceAll(address,exampleAddress):alias;
-  return masked.replace(/\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[0-9]{1,5})?\b/g,
-    ip=>ip===exampleAddress?ip:ip.startsWith('10.')||ip.startsWith('172.')||ip.startsWith('192.168.')?'internal endpoint':exampleAddress);
+/**
+ * Replace the configured host, its numeric suffix variant and IPv4 literals with display aliases.
+ * Use this on report text or serialized model input after collecting the measurements.
+ * @param address - The configured host address, if available.
+ */
+export function reportText(text: string, host: string, address?: string) {
+  const names = [host, host.replace(/-([0-9]+)$/, '$1')].map((v) =>
+    v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+  );
+  const alias = text.replace(new RegExp(names.join('|'), 'gi'), reportNode);
+  const masked = address ? alias.replaceAll(address, exampleAddress) : alias;
+  return masked.replace(/\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[0-9]{1,5})?\b/g, (ip) =>
+    ip === exampleAddress
+      ? ip
+      : ip.startsWith('10.') || ip.startsWith('172.') || ip.startsWith('192.168.')
+        ? 'internal endpoint'
+        : exampleAddress,
+  );
 }
 
-export const escape = (value:unknown) => String(value ?? 'Unknown').replace(/[&<>"']/g,
-  c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+/** Encode plain text for an HTML text node or a quoted attribute. */
+export const escape = (value: unknown) =>
+  String(value ?? 'Unknown').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
+  );
 
-export const authorityNotice='<p><strong>Read-only investigation.</strong> OnCall Diagnostics has no permission to change the monitored systems or resolve alerts. Only an authorized operator may apply the recommendations.</p>';
+export const authorityNotice =
+  '<p><strong>Read-only investigation.</strong> OnCall Diagnostics has no permission to change the monitored systems or resolve alerts. Only an authorized operator may apply the recommendations.</p>';
 
-const utc=new Intl.DateTimeFormat('en-GB',{
-  day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',
-  hourCycle:'h23',timeZone:'UTC'
+const utc = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'UTC',
 });
 
-export function humanTime(value:string|number,short=false){
-  const t=new Date(value);
-  if(value==null || !Number.isFinite(t.getTime()))return 'Unknown';
-  return (short?t.toISOString().slice(11,19):utc.format(t))+' UTC';
+/**
+ * Format a UTC timestamp or return “Unknown” for invalid input.
+ * @param value - A date string or milliseconds since the Unix epoch.
+ * @param short - Show only the time of day and the UTC suffix.
+ */
+export function humanTime(value: string | number, short = false) {
+  const t = new Date(value);
+  if (value == null || !Number.isFinite(t.getTime())) return 'Unknown';
+  return (short ? t.toISOString().slice(11, 19) : utc.format(t)) + ' UTC';
 }
 
-function figure(n:number,unit:string) {
-  if(unit==='state')return n===1?'Yes':'No';
-  return n.toLocaleString('en-US',{maximumFractionDigits:2})+(unit==='%'?'%':unit==='pods'||unit==='containers'?'':' '+unit);
+/** Format Prometheus state flags, counts and measurements for the chart caption. */
+function figure(n: number, unit: string) {
+  if (unit === 'state') return n === 1 ? 'Yes' : 'No';
+  return (
+    n.toLocaleString('en-US', { maximumFractionDigits: 2 }) +
+    (unit === '%' ? '%' : unit === 'pods' || unit === 'containers' ? '' : ' ' + unit)
+  );
 }
 
-function snapshot(trace:Trace,proof:Proof,started:string){
-  const points=trace.points;
-  if(!points.length)return '<p class="quiet">No samples in this window.</p>';
-  const stepped=['state','pods','containers'].includes(trace.unit);
-  const values=points.map(([,v])=>v);
-  const low=Math.min(...values), high=Math.max(...values);
-  const pad=low===high?Math.max(1,high*0.08):(high-low)*.15;
-  const floor=stepped?0:Math.max(0,low-pad);
-  const ceil=stepped?Math.max(1,high):high+pad;
-  const x=(t:number)=>Math.round(42+638*(t-proof.from)/(proof.to-proof.from));
-  const y=(v:number)=>Number((110-86*(v-floor)/(ceil-floor)).toFixed(2));
-  const tick=(n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:2});
-  const grid=[floor,ceil].map(v=>`<path d="M42 ${y(v)}H680" stroke="#dfe7ee"/><text x="35" y="${y(v)+4}" text-anchor="end">${tick(v)}</text>`).join('');
-  const mark=Date.parse(started)/1000;
-  const start=mark>proof.from&&mark<proof.to?
-    `<path d="M${x(mark)} 17V115" stroke="#bb630e" stroke-dasharray="4 3"/><text x="${x(mark)>585?x(mark)-6:x(mark)+5}" y="12" text-anchor="${x(mark)>585?'end':'start'}" fill="#91420c">Alert</text>`:'';
-  let line='';
-  let previous=0;
-  const dots=[];
-  for(const [time,value] of points){
-    const gap=!previous || time-previous>proof.step*1.5;
-    line+=gap?'M'+x(time)+' '+y(value):stepped?'H'+x(time)+'V'+y(value):'L'+x(time)+' '+y(value);
-    if(gap || time===points.at(-1)![0])dots.push(`<circle cx="${x(time)}" cy="${y(value)}" r="3.5"/>`);
-    previous=time;
+/** Draw a static SVG with breaks where scrapes are missing and steps for discrete counts. */
+function snapshot(trace: Trace, proof: Proof, started: string | undefined) {
+  const points = trace.points;
+  if (!points.length) return '<p class="quiet">No samples in this window.</p>';
+  const stepped = ['state', 'pods', 'containers'].includes(trace.unit);
+  const values = points.map(([, v]) => v);
+  const low = Math.min(...values),
+    high = Math.max(...values);
+  const pad = low === high ? Math.max(1, high * 0.08) : (high - low) * 0.15;
+  const floor = stepped ? 0 : Math.max(0, low - pad);
+  const ceil = stepped ? Math.max(1, high) : high + pad;
+  const x = (t: number) => Math.round(42 + (638 * (t - proof.from)) / (proof.to - proof.from));
+  const y = (v: number) => Number((110 - (86 * (v - floor)) / (ceil - floor)).toFixed(2));
+  const tick = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const grid = [floor, ceil]
+    .map(
+      (v) =>
+        `<path d="M42 ${y(v)}H680" stroke="#dfe7ee"/><text x="35" y="${y(v) + 4}" text-anchor="end">${tick(v)}</text>`,
+    )
+    .join('');
+  const mark = Date.parse(started ?? '') / 1000;
+  const start =
+    mark > proof.from && mark < proof.to
+      ? `<path d="M${x(mark)} 17V115" stroke="#bb630e" stroke-dasharray="4 3"/><text x="${x(mark) > 585 ? x(mark) - 6 : x(mark) + 5}" y="12" text-anchor="${x(mark) > 585 ? 'end' : 'start'}" fill="#91420c">Alert</text>`
+      : '';
+  let line = '';
+  let previous = 0;
+  const dots = [];
+  for (const [time, value] of points) {
+    const gap = !previous || time - previous > proof.step * 1.5;
+    line += gap
+      ? 'M' + x(time) + ' ' + y(value)
+      : stepped
+        ? 'H' + x(time) + 'V' + y(value)
+        : 'L' + x(time) + ' ' + y(value);
+    if (gap || time === points.at(-1)?.[0])
+      dots.push(`<circle cx="${x(time)}" cy="${y(value)}" r="3.5"/>`);
+    previous = time;
   }
-  const t=(v:number)=>humanTime(v*1000,true).slice(0,8);
-  const axis=[0,.5,1].map((r,i)=>{
-    const time=proof.from+(proof.to-proof.from)*r;
-    return `<text x="${x(time)}" y="135" text-anchor="${['start','middle','end'][i]}">${t(time)}</text>`;
-  }).join('');
+  const t = (v: number) => humanTime(v * 1000, true).slice(0, 8);
+  const axis = [0, 0.5, 1]
+    .map((r, i) => {
+      const time = proof.from + (proof.to - proof.from) * r;
+      return `<text x="${x(time)}" y="135" text-anchor="${['start', 'middle', 'end'][i]}">${t(time)}</text>`;
+    })
+    .join('');
   return `<svg class="trend" role="img" aria-label="${escape(trace.title)} in UTC" viewBox="0 0 706 146" xmlns="http://www.w3.org/2000/svg">
     <title>${escape(trace.title)} · ${escape(trace.metric)}</title>${grid}${start}
     <path fill="none" stroke="#08766a" stroke-width="2.6" stroke-linejoin="round" d="${line}"/>
     <g fill="#08766a">${dots.join('')}</g>${axis}</svg>`;
 }
 
-function grafanaLink(base:string,trace:Trace,proof:Proof){
-  if(!trace.expression || !base?.startsWith('https://'))return '';
-  const url=new URL('/explore',base);
-  const panes={proof:{datasource:'prometheus',queries:[{refId:'A',expr:trace.expression,range:true,instant:false,
-    datasource:{type:'prometheus',uid:'prometheus'},editorMode:'code'}],
-    range:{from:String(proof.from*1000),to:String(proof.to*1000)}}};
-  url.search=new URLSearchParams({schemaVersion:'1',panes:JSON.stringify(panes),orgId:'1'}).toString();
+/** Open the displayed PromQL query in Grafana Explore for the same time window in milliseconds. */
+function grafanaLink(base: string | undefined, trace: Trace, proof: Proof) {
+  if (!trace.expression || !base?.startsWith('https://')) return '';
+  const url = new URL('/explore', base);
+  const panes = {
+    proof: {
+      datasource: 'prometheus',
+      queries: [
+        {
+          refId: 'A',
+          expr: trace.expression,
+          range: true,
+          instant: false,
+          datasource: { type: 'prometheus', uid: 'prometheus' },
+          editorMode: 'code',
+        },
+      ],
+      range: { from: String(proof.from * 1000), to: String(proof.to * 1000) },
+    },
+  };
+  url.search = new URLSearchParams({
+    schemaVersion: '1',
+    panes: JSON.stringify(panes),
+    orgId: '1',
+  }).toString();
   return `<a href="${escape(url.href)}" target="_blank" rel="noopener noreferrer">Open in Grafana ↗</a>`;
 }
 
-function chart(trace:Trace,proof:Proof,started:string,base:string) {
-  const pts=trace.points;
-  const sample=pts.at(-1)?.[1];
-  const reading=sample==null?'No data':figure(sample,trace.unit);
-  const first=pts[0];
-  const step=first&&first[0]>proof.from+proof.step ? ' · First sample '+humanTime(first[0]*1000,true):'';
+/** Show the latest reading and choose the disk timeline only for measured percentages. */
+function chart(trace: Trace, proof: Proof, started: string | undefined, base: string | undefined) {
+  const pts = trace.points;
+  const last = pts.at(-1);
+  const sample = last?.[1];
+  const reading = sample == null ? 'No data' : figure(sample, trace.unit);
+  const first = pts[0];
+  const step =
+    first && first[0] > proof.from + proof.step
+      ? ' · First sample ' + humanTime(first[0] * 1000, true)
+      : '';
   return `<figure><figcaption><strong>${escape(trace.title)}</strong><b>${escape(reading)}</b></figcaption>
-  ${trace.unit==='%' && trace.measured ? diskTimeline(trace,proof.from,proof.to,trace.points.at(-1)![0]) : snapshot(trace,proof,started)}
-  <div class="source"><span>Prometheus · ${pts.length} samples · UTC${escape(step)}</span>${grafanaLink(base,trace,proof)}</div>
+  ${trace.unit === '%' && trace.measured && last ? diskTimeline(trace, proof.from, proof.to, last[0]) : snapshot(trace, proof, started)}
+  <div class="source"><span>Prometheus · ${pts.length} samples · UTC${escape(step)}</span>${grafanaLink(base, trace, proof)}</div>
   <code>${escape(trace.metric)}</code></figure>`;
 }
 
-function logWindow(proof:Proof) {
-  if(!proof.logs)return '<p class="quiet">Log samples were unavailable for this window.</p>';
-  const lines=proof.logs.map(l=>`<div><time>${humanTime(l.time,true)}</time><code>${escape(l.text)}</code></div>`).join('');
-  const summary=proof.logs.length?'Log entries ('+proof.logs.length+')':'No matching log entries';
+/** Keep unavailable log data distinct from a successful query that returned zero matching entries. */
+function logWindow(proof: Proof) {
+  if (!proof.logs) return '<p class="quiet">Log samples were unavailable for this window.</p>';
+  const lines = proof.logs
+    .map((l) => `<div><time>${humanTime(l.time, true)}</time><code>${escape(l.text)}</code></div>`)
+    .join('');
+  const summary = proof.logs.length
+    ? 'Log entries (' + proof.logs.length + ')'
+    : 'No matching log entries';
   return `<details class="log" open><summary>${summary}</summary>
   <div class="subtitle">VictoriaLogs · ${escape(proof.scope)} · UTC</div>
-  <div class="terminal">${lines||'No matching error code in the selected sample.'}</div>
+  <div class="terminal">${lines || 'No matching error code in the selected sample.'}</div>
   <small>Up to ${proof.limit} matches. An ellipsis marks a filtered line.</small></details>`;
 }
 
-const css=`
+const css = `
 *{box-sizing:border-box}
 :root{color-scheme:light;--ink:#162738;--muted:#52687a;--edge:#d9e2e8;--teal:#066d63;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 body{margin:0;background:#f4f6f8;color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
@@ -151,84 +226,170 @@ details+details{margin-top:14px}
 @media print{body{background:white}main{max-width:none;padding:0}figure,.log,.what{break-inside:avoid}.terminal{max-height:none;color:#122435;background:white}.terminal time,.terminal mark{color:#163d50}}
 `;
 
-function stamp(raw:string){
-  if(!Number.isFinite(Date.parse(raw)))return 'Unknown';
-  const [day,time]=humanTime(raw).split(', ');
-  return escape(day)+'<time>'+escape(time)+'</time>';
+/** Split a valid timestamp into date and time slots for the report header. */
+function stamp(raw?: string) {
+  if (!raw || !Number.isFinite(Date.parse(raw))) return 'Unknown';
+  const [day, time] = humanTime(raw).split(', ');
+  return escape(day) + '<time>' + escape(time) + '</time>';
 }
-function files(rows:any[],title:string){
-  if(!rows?.length)return '';
+type DiskEntry = { bytes: number } & ({ path: string } | { directory: string });
+
+/** Render file or directory sizes in MiB using the allocated byte counts returned by MCPD. */
+function files(rows: readonly DiskEntry[] | undefined, title: string) {
+  if (!rows?.length) return '';
   return `<article><div class="kicker">MCPD · Disk usage</div><h2>${title}</h2>
-  <table><thead><tr><th>Path</th><th>Space used</th></tr></thead><tbody>${rows.map(r=>
-  '<tr><td><code>'+escape(r.path??r.directory)+'</code></td><td>'+figure(r.bytes/1048576,'MiB')+'</td></tr>').join('')}</tbody></table></article>`;
+  <table><thead><tr><th>Path</th><th>Space used</th></tr></thead><tbody>${rows
+    .map(
+      (r) =>
+        '<tr><td><code>' +
+        escape('path' in r ? r.path : r.directory) +
+        '</code></td><td>' +
+        figure(r.bytes / 1048576, 'MiB') +
+        '</td></tr>',
+    )
+    .join('')}</tbody></table></article>`;
 }
 
-export function render(id:string,tag:string,context:any,report:any,checks:string[],grafanaOrigin:string){
-  const proof:Proof|undefined=context.proof;
-  const clusterJob=!!context.jobName;
-  const disk=!!context.mountpoint;
-  const esc=escape;
-  const title=esc(report.finding || context.name);
-  const heading=clusterJob?'Job':disk?'Mount point':'Alert';
-  const focus=esc(context.jobName || context.mountpoint || context.name);
-  const charts=proof?.series??[];
-  const graphs=(rows:Trace[])=>proof?rows.map(row=>chart(row,proof,context.started,context.dashboard)).join(''):'';
-  const main=charts[0];
-  const evidence=Array.isArray(report.evidence)?report.evidence:[report.evidence];
-  const notes=evidence.map((s:string)=>'<li>'+esc(s)+'</li>').join('');
-  const labels=proof?humanTime(proof.from*1000)+' – '+humanTime(proof.to*1000,true):'';
-  const filesSeen=context.files??[];
-  const series=main?.points??[];
-  const last=series.at(-1)?.[1];
-  const diskFinding=last!=null?'At the last check, '+figure(last,'%')+' of the disk was free.':'No free space reading was available.';
-  const jobFinding=last!==undefined?'Prometheus counted '+figure(last,'pods')+' failed '+(last===1?'pod':'pods')+' in this Job.':'No failed pod count was available.';
-  const scope=clusterJob?context.namespace+' / '+context.jobName:context.mountpoint || context.service;
-  const logs=proof?.logs;
-  const logTitle=logs?.length?'The app logged the same error '+logs.length+' times.':
-    'Application logs';
-  const firstLog=logs?.[0]?.text;
-  const sameLog=logs?.every(row=>row.text===firstLog);
-  const detail=firstLog?.includes('ENOENT ')?'The app could not find '+firstLog.split('ENOENT ')[1]+'.':'';
-  const pod=esc(context.workloadPod || context.pod || '');
-  const count=logs?.length??0;
-  const top=clusterJob?3:1;
-  const match=clusterJob||disk;
-  const options=Array.isArray(report.options)?report.options:[];
-  const unknown=options.filter((v:string)=>/^(We (do not|don.t) know|It is unclear|Unknown)/i.test(v));
-  const usage=context.usage;
-  const chartItem=main ? `<article><div class="kicker">Prometheus · ${clusterJob?'Kubernetes':'Node Exporter'}</div>
-    <h2>${esc(clusterJob?jobFinding:disk?diskFinding:main.title)}</h2>
-    ${clusterJob?'<p>The graph shows when the pod failed. It does not tell us why.</p>':''}
-    ${graphs([main])}</article>`:'';
-  const logItem=proof && (logs?.length || clusterJob || (context.sources?.victoriaLogs?.errors>0 && !disk))?
-    `<article><div class="kicker">VictoriaLogs · ${pod||esc(proof.scope)}</div>
-    <h2>${esc(sameLog&&count>1?logTitle:count?'Matching errors in the logs':'Log search')}</h2>
-    ${detail?'<p>'+esc(detail)+'</p>':''}${logWindow(proof)}</article>`:'';
-  const extra=charts.slice(top);
-  const textEvidence=(!match || !proof || (!count && !series.length)) && notes?
-    '<article><h2>What we observed</h2><ul>'+notes+'</ul></article>':'';
+/** A fallback report can contain only an alert name and a check time. */
+export type ReportContext = {
+  name: string;
+  severity?: string;
+  status?: string;
+  namespace?: string;
+  service?: string;
+  pod?: string;
+  workloadPod?: string;
+  mountpoint?: string;
+  jobName?: string;
+  started?: string;
+  checked?: string;
+  dashboard?: string;
+  proof?: Proof;
+  files?: readonly DiskEntry[];
+  directories?: readonly DiskEntry[];
+  sources?: { victoriaLogs?: { errors?: number } };
+  usage?: { requests: number };
+};
+
+/** Operator-facing copy. Measured data comes from the collector. */
+export type Report = {
+  finding: string;
+  cause: string;
+  action: string;
+  verification: string;
+  evidence?: string[] | string;
+  options?: string[];
+};
+
+/**
+ * Build a standalone HTML report with the measurements available for this run.
+ * @param id - Full OnCall group ID, used in the link back to Grafana.
+ * @param tag - Run ID shared by the report and resolution notes.
+ * @param context - Alert metadata and optional measurements collected by the worker.
+ * @param report - Findings and proposed actions for the operator.
+ * @param checks - Names of attempted MCP checks, including unsuccessful ones.
+ * @param grafanaOrigin - The public origin that the operator's browser can reach.
+ * @returns English HTML suitable for archiving and subsequent translation.
+ */
+export function render(
+  id: string,
+  tag: string,
+  context: ReportContext,
+  report: Report,
+  checks: readonly string[],
+  grafanaOrigin: string,
+): string {
+  const proof: Proof | undefined = context.proof;
+  const clusterJob = !!context.jobName;
+  const disk = !!context.mountpoint;
+  const esc = escape;
+  const title = esc(report.finding || context.name);
+  const heading = clusterJob ? 'Job' : disk ? 'Mount point' : 'Alert';
+  const focus = esc(context.jobName || context.mountpoint || context.name);
+  const charts = proof?.series ?? [];
+  const graphs = (rows: Trace[]) =>
+    proof ? rows.map((row) => chart(row, proof, context.started, context.dashboard)).join('') : '';
+  const main = charts[0];
+  const inodeAlert = main?.title === 'Free inodes';
+  const evidence = report.evidence == null ? [] : [report.evidence].flat();
+  const notes = evidence.map((s) => '<li>' + esc(s) + '</li>').join('');
+  const labels = proof
+    ? humanTime(proof.from * 1000) + ' – ' + humanTime(proof.to * 1000, true)
+    : '';
+  const filesSeen = context.files ?? [];
+  const series = main?.points ?? [];
+  const last = series.at(-1)?.[1];
+  const diskFinding =
+    last != null
+      ? 'At the last check, ' + figure(last, '%') + ' of the disk was free.'
+      : 'No free space reading was available.';
+  const jobFinding =
+    last !== undefined
+      ? 'Prometheus counted ' +
+        figure(last, 'pods') +
+        ' failed ' +
+        (last === 1 ? 'pod' : 'pods') +
+        ' in this Job.'
+      : 'No failed pod count was available.';
+  const scope = clusterJob
+    ? context.namespace + ' / ' + context.jobName
+    : context.mountpoint || context.service;
+  const logs = proof?.logs;
+  const logTitle = logs?.length
+    ? 'The app logged the same error ' + logs.length + ' times.'
+    : 'Application logs';
+  const firstLog = logs?.[0]?.text;
+  const sameLog = logs?.every((row) => row.text === firstLog);
+  const detail = firstLog?.includes('ENOENT ')
+    ? 'The app could not find ' + firstLog.split('ENOENT ')[1] + '.'
+    : '';
+  const pod = esc(context.workloadPod || context.pod || '');
+  const count = logs?.length ?? 0;
+  const top = clusterJob ? 3 : 1;
+  const match = clusterJob || disk;
+  const options = report.options ?? [];
+  const unknown = options.filter((v) => /^(We (do not|don.t) know|It is unclear|Unknown)/i.test(v));
+  const usage = context.usage;
+  const chartItem = main
+    ? `<article><div class="kicker">Prometheus · ${clusterJob ? 'Kubernetes' : 'Node Exporter'}</div>
+    <h2>${esc(clusterJob ? jobFinding : disk && !inodeAlert ? diskFinding : main.title)}</h2>
+    ${clusterJob ? '<p>The graph shows when the pod failed. It does not tell us why.</p>' : ''}
+    ${graphs([main])}</article>`
+    : '';
+  const logItem =
+    proof &&
+    (logs?.length || clusterJob || ((context.sources?.victoriaLogs?.errors ?? 0) > 0 && !disk))
+      ? `<article><div class="kicker">VictoriaLogs · ${pod || esc(proof.scope)}</div>
+    <h2>${esc(sameLog && count > 1 ? logTitle : count ? 'Matching errors in the logs' : 'Log search')}</h2>
+    ${detail ? '<p>' + esc(detail) + '</p>' : ''}${logWindow(proof)}</article>`
+      : '';
+  const extra = charts.slice(top);
+  const textEvidence =
+    (inodeAlert || !match || !proof || (!count && !series.length)) && notes
+      ? '<article><h2>What we observed</h2><ul>' + notes + '</ul></article>'
+      : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(context.name)} · ${title}</title><style>${css}</style></head><body><main>
 <nav><a href="${esc(grafanaOrigin)}/a/grafana-oncall-app/alert-groups/${esc(id)}">← Grafana OnCall</a><a href="./index.html">All investigations for this day →</a></nav>
-<header><div class="sub"><span class="tag">${esc(context.severity??'Incident')}</span><b>${esc(context.name)}</b>
+<header><div class="sub"><span class="tag">${esc(context.severity ?? 'Incident')}</span><b>${esc(context.name)}</b>
 <span>${esc(scope)}</span></div>
 <h1>${title}</h1><p>${esc(report.cause)}</p>
 <dl class="meta"><div><dt>Node</dt><dd>${reportNode}<small>${exampleAddress}</small></dd></div>
 <div><dt>Started</dt><dd>${stamp(context.started)}</dd></div><div><dt>Checked at</dt><dd>${stamp(context.checked)}</dd></div>
 <div><dt>State at check</dt><dd>${esc(context.status)}<small>${esc(context.namespace)}</small></dd></div></dl>
 <small>Example node name and IP · All times in UTC</small></header>
-<section><div class="what"><div><h2>What we know</h2><p>${esc(evidence[0]??report.cause)}</p></div>
-<div><h2>${unknown.length?'What we don’t know':'Next check'}</h2><p>${esc(unknown[0]??report.action)}</p></div></div></section>
+<section><div class="what"><div><h2>What we know</h2><p>${esc(evidence[0] ?? report.cause)}</p></div>
+<div><h2>${unknown.length ? 'What we don’t know' : 'Next check'}</h2><p>${esc(unknown[0] ?? report.action)}</p></div></div></section>
 <div class="row"><h2>Evidence</h2><small>${esc(labels)}</small></div>
 ${logItem}${chartItem}
-${clusterJob?graphs(charts.slice(1,top)):''}
-${files(filesSeen,'Largest files on this disk')}
-${files(context.directories,'Directory sizes · nested totals overlap')}
+${clusterJob ? graphs(charts.slice(1, top)) : ''}
+${files(filesSeen, 'Largest files on this disk')}
+${files(context.directories, 'Directory sizes · nested totals overlap')}
 ${textEvidence}
-${extra.length?'<article><details><summary>More node metrics ('+extra.length+')</summary>'+graphs(extra)+'</details></article>':''}
+${extra.length ? '<article><details><summary>More node metrics (' + extra.length + ')</summary>' + graphs(extra) + '</details></article>' : ''}
 <section class="steps"><h2>Recommended action for the operator</h2><p>${esc(report.action)}</p>
 <h3>How to check the fix</h3><p>${esc(report.verification)}</p></section>
-<footer>${authorityNotice}<span>Run ${esc(tag)}</span><span>${esc(usage?'Model requests: '+usage.requests:'')}</span><span>${esc(checks.length?'MCP checks: '+checks.length:'')}</span></footer>
+<footer>${authorityNotice}<span>Run ${esc(tag)}</span><span>${esc(usage ? 'Model requests: ' + usage.requests : '')}</span><span>${esc(checks.length ? 'MCP checks: ' + checks.length : '')}</span></footer>
 </main></body></html>`;
 }

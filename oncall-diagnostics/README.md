@@ -2,7 +2,7 @@
 
 Open a Grafana OnCall alert group and choose **Actions → Investigate root cause via MCP**. The worker posts a start note, checks the affected host and posts a link to an HTML report. The report shows what failed, which measurements explain it and how to check whether a proposed fix worked.
 
-[Run an investigation](#run-an-investigation) · [Configure the worker](#configure-the-worker) · [Deploy on Kubernetes](#deploy-on-kubernetes) · [Test a diagnosis](docs/replay.md)
+[Install and verify](docs/install.md) · [Run an investigation](#run-an-investigation) · [Configure the worker](#configure-the-worker) · [Deploy on Kubernetes](#deploy-on-kubernetes) · [Test a diagnosis](docs/replay.md)
 
 ![Investigation flow from Grafana OnCall to read-only host checks, OpenAI analysis, the HTML archive and two resolution notes](docs/flow.svg)
 
@@ -12,20 +12,27 @@ Open a Grafana OnCall alert group and choose **Actions → Investigate root caus
 
 1. In Grafana, open **OnCall → Alert groups**. Select the group and check the affected resource.
 2. Under **Actions**, choose **Investigate root cause via MCP**. This is the manual outgoing webhook configured [below](#connect-grafana-oncall).
-3. Check **Timeline → Resolution notes only**. Match the run ID in the start note to the one in the report note. Open the link while signed in to Grafana.
+3. Open **Timeline → Resolution notes only**. Match the start note and final note by their run ID. A completed run adds one final note with two links. **Incident history** opens the same page after each run. **Investigation report** opens the HTML findings for that specific run.
 4. Choose **English** or **Русский**. Compare the finding with the measurements. If the report says the cause is unconfirmed, look for the missing check before acting.
 
 For example, a `NodeFilesystemSpaceFillingUp` alert might report 13.7% free space on `/mnt/data`. For a mount on the allowlist, the worker checks free space, follows the largest measured directories, and lists the largest files it can measure. A file that occupies most of the mount explains where space went. Its size alone cannot identify the writer or prove the file is safe to remove.
 
 An inode alert means the filesystem is running low on entries for new files. It can still have plenty of free bytes. For a filesystem with up to 10,000 inodes, the worker can count sampled files by directory. It sends directory counts to the model and drops individual file names from this scan. On larger filesystems it skips the scan to limit I/O. Hard links can make the file count differ from the number of used inodes.
 
-### Find earlier runs
+### Find an incident or compare runs
 
-| Link | What opens |
-| --- | --- |
-| Group history (`./index.html`) | Every run for the group’s date folder. A new run updates the conclusion and adds a link. Earlier reports keep their own findings. |
-| **All investigations for the day** | Runs across groups for a UTC date, under `/day/YYYY-MM-DD/index.html`. |
-| **All investigations** | The archive at `/index.html`, grouped by UTC date. The reader checks which groups you can open in Grafana. |
+Each alert group appears once in **All investigations**, including groups with no report. Open its incident page to compare runs or return to Grafana OnCall.
+
+The reader requests `/api/plugins/grafana-oncall-app/resources/alertgroups/` with your Grafana session. It uses your group permissions to decide which reports you can open. The reader needs no extra Grafana service account.
+
+| Page | Example path | What it shows |
+| --- | --- | --- |
+| All investigations | `/index.html` | One entry per accessible incident across all dates. |
+| All investigations for the day | `/day/2026-12-27/index.html` | One entry per group that started or had a run on that UTC date. Reports on this page are limited to that day. |
+| Incident history | `/incident/4/index.html` | All runs for incident #4 across dates and a link to the alert group in Grafana. |
+| Date folder for one group | `/4-27.12.2026/index.html` | The latest conclusion in that folder and links to each run. A new run updates the conclusion and keeps every earlier report. |
+
+For example, if incident #4 has two runs on December 27 and another on December 28, it appears once in the archive and once on each day. Its incident page links to all three reports.
 
 The worker uses the OnCall group ID and event time to identify a run. If the time is missing, it hashes the group ID and event body. To show a short number, place a verified mapping in `/reports/.numbers/`. For example, the file `4` contains `ITEST1234` and the file `ITEST1234` contains `4`. Both entries must agree. The full ID controls access even when the URL uses a number. Existing links use Moscow time in folder and file names. The visible times use UTC.
 
@@ -93,6 +100,8 @@ Create the following Kubernetes Secrets in `oncall` through your secret manager.
 Use an OnCall API account that can read the group and create resolution notes. Restrict the MCP daemon to the intended network, paths and tools. The worker asks for privileged disk usage on approved paths. Grant only the read-only operations required for those paths. Check the report for missing measurements when the daemon denies a request.
 
 ## Deploy on Kubernetes
+
+Follow the [installation guide](docs/install.md) to replace the example IPs, hostnames, IDs and cluster paths, then verify one investigation.
 
 Use Node.js 24 and `kubectl` with Kustomize. The manifests assume an existing `oncall` namespace, Grafana with the OnCall plugin, Traefik with the listed CRDs, and a TLS resolver. Check your cluster context and DNS records before deploying.
 

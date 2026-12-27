@@ -12,6 +12,7 @@ configMapGenerator:
   - src/grafana.mts
   - src/language.mts
   - src/catalog.mts
+  - src/groups.mts
   - src/history.mts
   - src/archive.mts
   - src/timeline.mts
@@ -19,6 +20,7 @@ configMapGenerator:
   namespace: oncall
   files:
   - src/service.mts
+  - src/notes.mts
   - src/grafana.mts
   - src/archive.mts
   - src/timeline.mts
