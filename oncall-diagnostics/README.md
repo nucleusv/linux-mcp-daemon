@@ -1,19 +1,62 @@
 # OnCall Diagnostics
 
-Open a Grafana OnCall alert group and choose **Actions → Investigate root cause via MCP**. The worker posts a start note, checks the affected host and posts a link to an HTML report. The report shows what failed, which measurements explain it and how to check whether a proposed fix worked.
+> [!WARNING]
+> **OnCall Diagnostics is a demo. It is not production-ready.**
+> This example shows how to connect Grafana OnCall to a Node.js webhook, investigate an alert with read-only MCP checks and use OpenAI to draft a report. Use it in an isolated test environment with sample data.
+
+Start an investigation from an alert group in Grafana OnCall. The worker checks the affected host, records the evidence and posts a link to a bilingual HTML report in the same group.
 
 [Install and verify](docs/install.md) · [Run an investigation](#run-an-investigation) · [Configure the worker](#configure-the-worker) · [Deploy on Kubernetes](#deploy-on-kubernetes) · [Test a diagnosis](docs/replay.md)
 
-![Investigation flow from Grafana OnCall to read-only host checks, OpenAI analysis, the HTML archive and two resolution notes](docs/flow.svg)
+![Numbered investigation flow from a Grafana OnCall webhook through the Node.js worker, MCP checks and OpenAI to the report archive. The Node.js reader checks Grafana access before serving HTML.](docs/flow.svg)
+
+The diagram groups repeated checks into one step. The [Grafana](https://github.com/grafana/grafana/blob/main/public/img/grafana_icon.svg) and [OpenAI](https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/openai.svg) marks identify the services used in this demo.
 
 **The operator decides what to change.** The worker reads host and monitoring data. It writes its own archive and resolution notes. It leaves service changes, file cleanup, acknowledgments and resolution to the operator. Use a dedicated MCP credential with read-only grants so the daemon enforces this boundary too.
 
+## How the browser opens a report
+
+The Node.js worker receives the outgoing webhook. A separate Node.js reader serves the HTML archive. The numbered arrows show the usual investigation path (1–7) and the browser requests that follow (8–10).
+
+1. **Open the link (8).** The reader redirects the browser to an access check on the Grafana host. The browser sends its Grafana session cookie only to that host.
+2. **Check group access (9).** The reader forwards only the `grafana_session` cookie to the internal Grafana service. Once Grafana confirms access, the browser submits a single-use ticket to the report host. The ticket expires after 15 seconds.
+3. **Read the report (10).** The reader consumes the ticket and sets its own `__Host-oncall-report` cookie for two minutes. It keeps the access grant in memory and reads the HTML from the shared volume. A new session requires another access check.
+
 ## Run an investigation
 
-1. In Grafana, open **OnCall → Alert groups**. Select the group and check the affected resource.
-2. Under **Actions**, choose **Investigate root cause via MCP**. This is the manual outgoing webhook configured [below](#connect-grafana-oncall).
-3. Open **Timeline → Resolution notes only**. Match the start note and final note by their run ID. A completed run adds one final note with two links. **Incident history** opens the same page after each run. **Investigation report** opens the HTML findings for that specific run.
-4. Choose **English** or **Русский**. Compare the finding with the measurements. If the report says the cause is unconfirmed, look for the missing check before acting.
+### 1. Open the alert group
+
+In Grafana, go to **OnCall → Alert groups**. Open the group and check that the alert names the resource you want to investigate.
+
+![Grafana OnCall navigation with Alert groups selected](docs/screenshots/alert-groups.jpg)
+
+### 2. Open the webhook menu
+
+On the alert group page, select **Actions → Trigger webhook**.
+
+![Grafana OnCall Actions menu with Trigger webhook expanded](docs/screenshots/actions-webhook.jpg)
+
+### 3. Start the investigation
+
+Choose **Investigate root cause via MCP** and click **Trigger webhook**. The [example configuration](#connect-grafana-oncall) uses this name for the outgoing webhook. If the list is empty, check the webhook’s integration filter and team access.
+
+![Grafana OnCall dialog with Investigate root cause via MCP selected and the Trigger webhook button enabled](docs/screenshots/investigate.jpg)
+
+### 4. Follow the run in Timeline
+
+Select **Resolution notes only**. The worker posts **Investigation started** when it accepts the request. Keep the run ID to match the result if someone investigates the same incident again.
+
+![Timeline filtered to resolution notes, showing the investigation start message](docs/screenshots/resolution-notes.jpg)
+
+### 5. Open the report
+
+Find **Investigation report** with the same run ID. The final note links to the [incident history](#find-an-incident-or-compare-runs) and the HTML report for this run. Older notes may show only the report link.
+
+![Investigation report note in Grafana OnCall](docs/screenshots/report-note.jpg)
+
+_Screenshots show a test alert. The crops omit run IDs and private report URLs._
+
+Choose **English** or **Русский**. Check the proposed cause against the measurements and logs before making changes. If the report cannot confirm the cause, start with the next check it recommends.
 
 For example, a `NodeFilesystemSpaceFillingUp` alert might report 13.7% free space on `/mnt/data`. For a mount on the allowlist, the worker checks free space, follows the largest measured directories, and lists the largest files it can measure. A file that occupies most of the mount explains where space went. Its size alone cannot identify the writer or prove the file is safe to remove.
 
