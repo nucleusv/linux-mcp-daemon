@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.404
+Why do only larger batches fail? I check the available tools.
+
+00:00:05.030 --> 00:00:07.867
+I can use the network tools to test the service.
+
+00:00:08.680 --> 00:00:11.091
+Which resources can I read directly?
+
+00:00:11.730 --> 00:00:14.781
+The templates include file paths and service names.
+
+00:00:15.580 --> 00:00:20.828
+I use the web client to request a batch that opens forty temporary handles.
+
+00:00:21.430 --> 00:00:26.187
+The original worker opens all forty files and returns two hundred.
+
+00:00:26.980 --> 00:00:31.460
+I test a single file after the operator starts the replacement worker.
+
+00:00:32.130 --> 00:00:34.583
+The new worker can still open one file.
+
+00:00:35.380 --> 00:00:39.071
+I repeat the batch request against the replacement worker.
+
+00:00:39.730 --> 00:00:44.381
+The response is five oh three. The worker reports too many open files.
+
+00:00:45.180 --> 00:00:49.361
+I use the service resource to check whether the error stopped the worker.
+
+00:00:50.030 --> 00:00:55.555
+The service is still running. A single failing request did not bring the process down.
+
+00:00:56.380 --> 00:01:01.500
+I read the worker’s soft limit and the number of files requested by this batch.
+
+00:01:02.130 --> 00:01:07.954
+The batch needs forty handles. The entire process can have only twenty four open at once.
+
+00:01:08.780 --> 00:01:14.305
+The operator restores the original limit. I repeat the request for forty files.
+
+00:01:14.930 --> 00:01:18.919
+The worker opens all forty handles and returns two hundred.
+
+00:01:19.680 --> 00:01:23.883
+I read the operator’s replacement worker output for the same batch.
+
+00:01:24.530 --> 00:01:29.842
+The limit is back to ninety six. The worker confirms all forty opens succeeded.

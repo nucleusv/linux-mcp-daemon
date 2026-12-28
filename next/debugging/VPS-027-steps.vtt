@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.276
+Why did the order list disappear? I check which tools are available.
+
+00:00:04.930 --> 00:00:08.535
+I can inspect the service and read the application log.
+
+00:00:09.380 --> 00:00:11.535
+Which database checks can I run?
+
+00:00:12.130 --> 00:00:17.079
+This lab allows read only queries through the Postgres client, without sudo.
+
+00:00:17.880 --> 00:00:19.352
+Is Postgres running?
+
+00:00:20.030 --> 00:00:22.505
+Yes. I will check the application errors.
+
+00:00:23.280 --> 00:00:25.093
+What happened to the two reads?
+
+00:00:25.730 --> 00:00:30.615
+Postgres denied access to checkout. It could not find the archive table.
+
+00:00:31.380 --> 00:00:35.284
+I check which tables the application role can read or write.
+
+00:00:35.930 --> 00:00:42.437
+The filter blocks the query. Insert here is a permission name. This query only reads metadata.
+
+00:00:43.280 --> 00:00:45.413
+I retry for checkout alone.
+
+00:00:46.030 --> 00:00:49.827
+The same filter blocks it. I only need to check read access.
+
+00:00:50.680 --> 00:00:53.219
+Can the application role read checkout?
+
+00:00:53.830 --> 00:00:59.654
+The last value is false. The table exists, but the application role cannot read it.
+
+00:01:00.480 --> 00:01:02.464
+Could the schema be the problem?
+
+00:01:03.130 --> 00:01:07.397
+The reader can use the schema. It has no direct grant on the table.
+
+00:01:08.180 --> 00:01:10.697
+Does the reader inherit the owner’s rights?
+
+00:01:11.330 --> 00:01:14.061
+No. The reader is also a regular user.
+
+00:01:14.880 --> 00:01:18.208
+I check for column grants and global write access.
+
+00:01:18.830 --> 00:01:22.947
+Neither is present. The missing read permission explains the error.
+
+00:01:23.780 --> 00:01:26.703
+I count rows using the diagnostic account.
+
+00:01:27.330 --> 00:01:35.053
+I see two rows. Confirm the intended table, then ask the owner to grant the application role read access.

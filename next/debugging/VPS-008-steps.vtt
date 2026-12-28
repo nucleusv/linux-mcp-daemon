@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.831
+Why can only one client reach the site? I check the available tools.
+
+00:00:05.430 --> 00:00:09.291
+I can use the file reader to inspect the recorded evidence.
+
+00:00:10.080 --> 00:00:12.491
+Which resources can I read directly?
+
+00:00:13.130 --> 00:00:16.181
+The templates include file paths and service names.
+
+00:00:16.980 --> 00:00:22.868
+I use the file reader to check the latest local and remote probes from the isolated network.
+
+00:00:23.530 --> 00:00:28.031
+The server gets two hundred. The second client times out on the same port.
+
+00:00:28.880 --> 00:00:32.464
+I read the socket snapshot from inside the test network.
+
+00:00:33.130 --> 00:00:38.826
+The secure port listens on both addresses. The server accepts more than local traffic.
+
+00:00:39.680 --> 00:00:43.712
+I read the lab packet filter snapshot for this client and port.
+
+00:00:44.330 --> 00:00:50.687
+A drop rule matches the remote client and the secure port. Its counter is already above zero.
+
+00:00:51.480 --> 00:00:55.661
+I read the client results again to see if the timeout persists.
+
+00:00:56.330 --> 00:01:00.490
+The remote probe still times out. The local request still works.
+
+00:01:01.280 --> 00:01:04.587
+I read the same rule again and compare its counter.
+
+00:01:05.230 --> 00:01:09.838
+The counter increased. The rule is actively dropping matching packets.
+
+00:01:10.680 --> 00:01:15.203
+The operator clears the test rule. I read a fresh pair of probe results.
+
+00:01:15.830 --> 00:01:19.606
+Both clients now reach the same shop and receive two hundred.
+
+00:01:20.380 --> 00:01:23.537
+I read the filter snapshot one final time.
+
+00:01:24.130 --> 00:01:28.717
+The lab rule is gone. That matches the recovery of the second client.

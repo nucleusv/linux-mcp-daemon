@@ -1,0 +1,140 @@
+<!doctype html><html lang="en"><head><meta name="robots" content="noindex"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NodeFilesystemSpaceFillingUp · A 60 GiB export left 8 GiB free on /srv/archive</title><style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#162738;--muted:#52687a;--edge:#d9e2e8;--teal:#066d63;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+body{margin:0;background:#f4f6f8;color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{margin:auto;max-width:984px;padding:0 32px 48px;overflow-wrap:anywhere}
+nav,.row,figcaption,.source,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{padding:22px 0 16px;border-bottom:1px solid var(--edge);font-size:14px;font-weight:600}
+a{color:#006b61;text-decoration:none}a:hover,a:focus{text-decoration:underline}
+header{padding:29px 0 22px}h1,h2,h3,p,figure,dl,dd{margin:0}
+h1{font-size:clamp(27px,4vw,39px);line-height:1.16;letter-spacing:-.032em;max-width:830px;margin:15px 0 12px}
+header p{color:#395268;max-width:760px;font-size:18px}
+h2{font-size:21px;letter-spacing:-.02em;margin-bottom:6px}
+h3{font-size:17px;margin-bottom:5px}section,article{background:white;border:1px solid var(--edge);border-radius:14px;padding:24px 28px;margin-bottom:16px}
+.sub,dt,.source,small,footer,.quiet,.subtitle{color:var(--muted);font-size:13px}
+.sub{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px}
+.tag{display:inline-flex;align-items:center;gap:7px;border-radius:6px;background:#ffeed8;color:#88450c;padding:3px 9px;font-size:13px;font-weight:650}
+.tag:before{content:'';width:7px;height:7px;background:#cf7309;border-radius:50%}
+.meta{display:grid;grid-template-columns:1fr 1.22fr 1.22fr 1fr;gap:16px;margin:22px 0 5px}
+dt{margin-bottom:2px;font-weight:550}dd{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+dd time,dd small{display:block;font-weight:450;font-size:14px}
+code,time,.terminal{font-family:var(--mono);font-size:13px}
+.what{display:grid;grid-template-columns:1fr 1fr;gap:30px;padding-top:3px}
+.what h2{font-size:14px;letter-spacing:0;color:var(--teal)}
+.what p{font-size:16px}.what p+p{margin-top:8px}
+article>p{margin:4px 0 16px;color:#43596a;max-width:78ch}
+.kicker{font-size:11px;letter-spacing:.105em;text-transform:uppercase;color:#526c80;font-weight:750;margin-bottom:8px}
+figure,.log{border:1px solid var(--edge);border-radius:10px;overflow:hidden;margin:15px 0 3px;background:#fbfcfd;padding:17px 19px}
+figure b{font-size:23px;font-variant-numeric:tabular-nums}
+figure code{display:block;color:#586d7c;margin-top:8px;font-size:12px}
+.trend{display:block;width:100%;font:11px var(--mono);fill:#597184}
+.source{border-top:1px solid var(--edge);padding-top:10px}
+.source a,.row a{font-weight:650}
+summary{font-weight:600;cursor:pointer;color:#174456}
+.subtitle{margin:8px 0}
+.terminal{background:#102639;color:#edf6f7;border-radius:7px;overflow:auto;max-height:250px;padding:9px 13px;margin:10px 0}
+.terminal>div{display:grid;grid-template-columns:114px 1fr;gap:12px;padding:7px 0;align-items:baseline}
+.terminal>div+div{border-top:1px solid #ffffff1c}.terminal time{color:#91d6ce}.terminal code{white-space:pre-wrap;overflow-wrap:anywhere}
+.terminal mark{color:#ffd394;background:transparent;font-weight:bold}
+.steps{border-left:4px solid var(--teal)}.steps h3{margin-top:14px;color:var(--teal);font-size:15px}
+ul,ol{padding-left:20px;margin:8px 0}li+li{margin-top:8px}
+footer{padding:9px 0 18px}footer p{margin:2px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}th{text-align:left}td,th{padding:9px 4px;border-bottom:1px solid var(--edge)}
+td:last-child,th:last-child{text-align:right;white-space:nowrap}
+details+details{margin-top:14px}
+@media(max-width:720px){main{padding:0 14px 38px}.meta{grid-template-columns:1fr 1fr}.what{grid-template-columns:1fr;gap:15px}section,article{padding:17px 16px}figure,.log{padding:12px 10px}header p{font-size:16px}.terminal>div{grid-template-columns:1fr;gap:3px}.trend{font-size:17px}figure code{font-size:11px}}
+@media print{body{background:white}main{max-width:none;padding:0}figure,.log,.what{break-inside:avoid}.terminal{max-height:none;color:#122435;background:white}.terminal time,.terminal mark{color:#163d50}}
+</style><style>.languages{display:flex;width:fit-content;gap:3px;margin:15px 0 0 auto;padding:3px;border:1px solid #c6d4dc;background:#fff;border-radius:10px}.languages a{font:600 14px/1.5 system-ui,sans-serif;color:#335061;padding:6px 16px;text-decoration:none;border-radius:7px}.languages a:hover{background:#e4f4f2}.languages [aria-current]{color:white;background:#07685e}.languages a:focus-visible{outline:3px solid #d77c12;outline-offset:2px}@media print{.languages{display:none}}</style><style>.languages a[aria-current]:hover{background:#075b53}</style></head><body><main><div class="languages" role="navigation" aria-label="Report language"><a lang="en" hreflang="en" href="?lang=en" aria-current="page">English</a><a lang="ru" hreflang="ru" href="?lang=ru">Русский</a></div>
+<nav><a target="_parent" href="../../integrations/grafana-oncall/test-reports/">← Test reports</a><span>Example report · Fictional data</span></nav>
+<header><div class="sub"><span class="tag">warning</span><b>NodeFilesystemSpaceFillingUp</b>
+<span>/srv/archive</span></div>
+<h1>A 60 GiB export left 8 GiB free on /srv/archive</h1><p>A new archive filled most of the remaining space on the 100 GiB volume. The next export of the same size will not fit.</p>
+<dl class="meta"><div><dt>Node</dt><dd>testnode-01<small>192.0.2.10</small></dd></div>
+<div><dt>Started</dt><dd>14 Apr 2026<time>09:12:00 MSK</time></dd></div><div><dt>Checked at</dt><dd>14 Apr 2026<time>09:15:00 MSK</time></dd></div>
+<div><dt>State at check</dt><dd>firing<small>ops</small></dd></div></dl>
+<small>Example node name and IP · All times in MSK</small></header>
+<section><div class="what"><div><h2>What we know</h2><p>Prometheus recorded a drop from 68% to 8% free in one minute. The warning threshold is 15%.</p></div>
+ <div><h2>What we don’t know</h2><p>We do not know whether the destination has received a complete copy of orders-0414.tar.</p></div></div></section>
+
+<div class="row"><h2>Evidence</h2><small>14 Apr 2026, 09:00:00 MSK – 09:15:00 MSK</small></div>
+<article><div class="kicker">Prometheus · Node Exporter</div>
+    <h2>At the last check, 8% of the disk was free.</h2>
+
+    <figure><figcaption><strong>Free disk space</strong><b>8%</b></figcaption>
+  <div class="disk-timeline" style="font:14px/1.5 system-ui,sans-serif;color:#3f5664">
+  <div style="display:flex;flex-wrap:wrap;gap:6px 20px"><span>Window start · 09:00:00 MSK</span><span style="color:#8d4f08">┄ Warning threshold · 15%</span></div>
+  <svg role="img" aria-label="Free disk space" style="display:block;width:100%;font:13px system-ui,sans-serif;fill:#405e69" viewBox="0 0 760 223">
+    <title>Free disk space · 09:00:00 – 09:15:00 MSK</title>
+
+    <rect x="56" y="164.1" width="680" height="21.900000000000006" fill="#fcf0df"/><path d="M56 164.1H736" stroke="#ab6411" stroke-width="1.5" stroke-dasharray="6 4"/><path d="M56 40H736" stroke="#d4e2ea"/><text x="47" y="44" text-anchor="end">100%</text><path d="M56 76.5H736" stroke="#d4e2ea"/><text x="47" y="80.5" text-anchor="end">75%</text><path d="M56 113H736" stroke="#d4e2ea"/><text x="47" y="117" text-anchor="end">50%</text><path d="M56 149.5H736" stroke="#d4e2ea"/><text x="47" y="153.5" text-anchor="end">25%</text><path d="M56 186H736" stroke="#d4e2ea"/><text x="47" y="190" text-anchor="end">0%</text><text x="56" y="207" text-anchor="start">09:00:00</text><text x="226" y="207" text-anchor="middle">09:03:45</text><text x="396" y="207" text-anchor="middle">09:07:30</text><text x="566" y="207" text-anchor="middle">09:11:15</text><text x="736" y="207" text-anchor="end">09:15:00</text>
+    <path d="M554.7 37V186" stroke="#106860" stroke-dasharray="4 4" stroke-width="1.5"/><text font-weight="700" fill="#106860" x="554.7" y="13" text-anchor="end">Free space fell · 09:11:00</text><path d="M600 37V186" stroke="#a53e20" stroke-dasharray="4 4" stroke-width="1.5"/><text font-weight="700" fill="#a53e20" x="600" y="30" text-anchor="end">Alert fired · 09:12:00</text>
+    <path d="M56 86.72H101.3V86.72H146.7V86.72H192V86.72H237.3V86.72H282.7V86.72H328V86.72H373.3V86.72H418.7V86.72H464V86.72H509.3V86.72H554.7V174.32H600V174.32H645.3V174.32H690.7V174.32H736V174.32" stroke="#007568" stroke-width="3" fill="none"/>
+    <g fill="#007568"><circle cx="56" cy="86.72" r="4"/><circle cx="736" cy="174.32" r="4"/></g>
+  </svg>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:12px;padding:14px;background:#f2f7f8;border-radius:9px">
+  <div><b>09:10:00 – 09:11:00 MSK</b><br><span>Free space · 68% → 8%</span></div><div><b>09:12:00 MSK</b><br><span>Alert entered the firing state</span></div><div><b>09:15:00 MSK</b><br><span>Last measurement · 8%</span></div></div>
+  <p style="font-size:13px;margin:11px 0">The drop occurred between these samples. The exact write time is unknown. The alert marker shows when the alert fired.</p></div>
+  <div class="source"><span>Prometheus · 16 samples · MSK</span></div>
+  <code>100 * node_filesystem_avail_bytes{mountpoint=&quot;/srv/archive&quot;} / node_filesystem_size_bytes{mountpoint=&quot;/srv/archive&quot;}</code></figure></article>
+
+<article><div class="kicker">MCPD · Disk usage</div><h2>Largest files on this disk</h2>
+  <table><thead><tr><th>Path</th><th>Space used</th></tr></thead><tbody><tr><td><code>/srv/archive/exports/pending/orders-0414.tar</code></td><td>61,440 MiB</td></tr><tr><td><code>/srv/archive/snapshots/weekly.tar</code></td><td>23,552 MiB</td></tr><tr><td><code>/srv/archive/exports/sent/orders-0413.tar</code></td><td>9,216 MiB</td></tr></tbody></table></article>
+<article><div class="kicker">MCPD · Disk usage</div><h2>Directory sizes · nested totals overlap</h2>
+  <table><thead><tr><th>Path</th><th>Space used</th></tr></thead><tbody><tr><td><code>/srv/archive</code></td><td>94,208 MiB</td></tr><tr><td><code>/srv/archive/exports</code></td><td>70,656 MiB</td></tr><tr><td><code>/srv/archive/exports/pending</code></td><td>61,440 MiB</td></tr><tr><td><code>/srv/archive/snapshots</code></td><td>23,552 MiB</td></tr></tbody></table></article>
+<article><h2>What we observed</h2><ul><li>MCPd reported 60 GiB for /srv/archive/exports/pending/orders-0414.tar. Its size matches the drop in free space.</li><li>The parent directory totals include the same archive. Count the file only once.</li></ul></article>
+
+<section class="steps"><h2>What to do next</h2><ol><li>Check the export job for an open writer and confirm the transfer finished.</li><li>Compare the destination size and checksum with the completed archive. If they match and retention allows it, remove the local copy.</li><li>If the transfer is incomplete, pause the next export and arrange additional storage.</li></ol>
+<h3>How to verify recovery</h3><p>Run df -h /srv/archive. Removing just the 60 GiB archive should bring free space back to about 68 GiB. Confirm the next two Prometheus samples exceed 15%.</p></section>
+<footer><p><strong>Read-only investigation.</strong> OnCall Diagnostics has no permission to change the monitored systems or resolve alerts. Only an authorized operator may apply the recommendations.</p><span>Run archive-01</span><span></span><span>MCP checks: 4</span></footer>
+</main><template id="ru"><main><div class="languages" role="navigation" aria-label="Язык отчёта"><a lang="en" hreflang="en" href="?lang=en">English</a><a lang="ru" hreflang="ru" href="?lang=ru" aria-current="page">Русский</a></div>
+<nav><a target="_parent" href="../../integrations/grafana-oncall/test-reports/">← Все примеры отчётов</a><span>Учебный пример · Вымышленные данные</span></nav>
+<header><div class="sub"><span class="tag">Предупреждение</span><b>NodeFilesystemSpaceFillingUp</b>
+<span>/srv/archive</span></div>
+<h1>После выгрузки объёмом 60 ГиБ на /srv/archive осталось 8 ГиБ</h1><p>Новый архив занял почти всё свободное место на разделе объёмом 100 ГиБ. Следующий архив такого же размера уже не поместится.</p>
+<dl class="meta"><div><dt>Узел</dt><dd>testnode-01<small>192.0.2.10</small></dd></div>
+<div><dt>Начало</dt><dd>14 апреля 2026 г.<time>09:12:00 МСК</time></dd></div><div><dt>Время проверки</dt><dd>14 апреля 2026 г.<time>09:15:00 МСК</time></dd></div>
+<div><dt>Состояние при проверке</dt><dd>Активен<small>ops</small></dd></div></dl>
+<small>Имя и IP узла условные · Время указано в МСК</small></header>
+<section><div class="what"><div><h2>Что удалось установить</h2><p>За минуту доля свободного места по данным Prometheus упала с 68 до 8 %. Порог предупреждения составляет 15 %.</p></div>
+ <div><h2>Что пока неизвестно</h2><p>Неизвестно, полностью ли передан файл orders-0414.tar на целевое хранилище.</p></div></div></section>
+
+<div class="row"><h2>Данные проверки</h2><small>14 апреля 2026 г., 09:00:00 МСК – 09:15:00 МСК</small></div>
+<article><div class="kicker">Prometheus · Node Exporter</div>
+    <h2>Свободное место при проверке — 8 %</h2>
+
+    <figure><figcaption><strong>Свободное место на диске</strong><b>8%</b></figcaption>
+  <div class="disk-timeline" style="font:14px/1.5 system-ui,sans-serif;color:#3f5664">
+  <div style="display:flex;flex-wrap:wrap;gap:6px 20px"><span>Начало интервала · 09:00:00 МСК</span><span style="color:#8d4f08">┄ Порог предупреждения · 15%</span></div>
+  <svg role="img" aria-label="Свободное место на диске" style="display:block;width:100%;font:13px system-ui,sans-serif;fill:#405e69" viewBox="0 0 760 223">
+    <title>Свободное место · 09:00:00 – 09:15:00 МСК</title>
+
+    <rect x="56" y="164.1" width="680" height="21.900000000000006" fill="#fcf0df"/><path d="M56 164.1H736" stroke="#ab6411" stroke-width="1.5" stroke-dasharray="6 4"/><path d="M56 40H736" stroke="#d4e2ea"/><text x="47" y="44" text-anchor="end">100%</text><path d="M56 76.5H736" stroke="#d4e2ea"/><text x="47" y="80.5" text-anchor="end">75%</text><path d="M56 113H736" stroke="#d4e2ea"/><text x="47" y="117" text-anchor="end">50%</text><path d="M56 149.5H736" stroke="#d4e2ea"/><text x="47" y="153.5" text-anchor="end">25%</text><path d="M56 186H736" stroke="#d4e2ea"/><text x="47" y="190" text-anchor="end">0%</text><text x="56" y="207" text-anchor="start">09:00:00</text><text x="226" y="207" text-anchor="middle">09:03:45</text><text x="396" y="207" text-anchor="middle">09:07:30</text><text x="566" y="207" text-anchor="middle">09:11:15</text><text x="736" y="207" text-anchor="end">09:15:00</text>
+    <path d="M554.7 37V186" stroke="#106860" stroke-dasharray="4 4" stroke-width="1.5"/><text font-weight="700" fill="#106860" x="554.7" y="13" text-anchor="end">Падение · 09:11:00</text><path d="M600 37V186" stroke="#a53e20" stroke-dasharray="4 4" stroke-width="1.5"/><text font-weight="700" fill="#a53e20" x="600" y="30" text-anchor="end">Алерт · 09:12:00</text>
+    <path d="M56 86.72H101.3V86.72H146.7V86.72H192V86.72H237.3V86.72H282.7V86.72H328V86.72H373.3V86.72H418.7V86.72H464V86.72H509.3V86.72H554.7V174.32H600V174.32H645.3V174.32H690.7V174.32H736V174.32" stroke="#007568" stroke-width="3" fill="none"/>
+    <g fill="#007568"><circle cx="56" cy="86.72" r="4"/><circle cx="736" cy="174.32" r="4"/></g>
+  </svg>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:12px;padding:14px;background:#f2f7f8;border-radius:9px">
+  <div><b>09:10:00 – 09:11:00 МСК</b><br><span>Свободное место · 68% → 8%</span></div><div><b>09:12:00 МСК</b><br><span>Алерт перешёл в состояние Firing</span></div><div><b>09:15:00 МСК</b><br><span>Последний замер · 8%</span></div></div>
+  <p style="font-size:13px;margin:11px 0">Падение произошло между этими замерами. Метка алерта показывает время срабатывания.</p></div>
+  <div class="source"><span>Prometheus · Число измерений: 16 · МСК</span></div>
+  <code>100 * node_filesystem_avail_bytes{mountpoint=&quot;/srv/archive&quot;} / node_filesystem_size_bytes{mountpoint=&quot;/srv/archive&quot;}</code></figure></article>
+
+<article><div class="kicker">MCPD · Использование диска</div><h2>Самые большие файлы на диске</h2>
+  <table><thead><tr><th>Путь</th><th>Занято</th></tr></thead><tbody><tr><td><code>/srv/archive/exports/pending/orders-0414.tar</code></td><td>61,440 MiB</td></tr><tr><td><code>/srv/archive/snapshots/weekly.tar</code></td><td>23,552 MiB</td></tr><tr><td><code>/srv/archive/exports/sent/orders-0413.tar</code></td><td>9,216 MiB</td></tr></tbody></table></article>
+<article><div class="kicker">MCPD · Использование диска</div><h2>Размеры каталогов с учётом вложенных папок</h2>
+  <table><thead><tr><th>Путь</th><th>Занято</th></tr></thead><tbody><tr><td><code>/srv/archive</code></td><td>94,208 MiB</td></tr><tr><td><code>/srv/archive/exports</code></td><td>70,656 MiB</td></tr><tr><td><code>/srv/archive/exports/pending</code></td><td>61,440 MiB</td></tr><tr><td><code>/srv/archive/snapshots</code></td><td>23,552 MiB</td></tr></tbody></table></article>
+<article><h2>Результаты проверок</h2><ul><li>По данным MCPd, файл /srv/archive/exports/pending/orders-0414.tar занимает 60 ГиБ. Ровно столько места потерял раздел.</li><li>Объёмы родительских каталогов уже включают этот архив. Учитывайте его размер один раз.</li></ul></article>
+
+<section class="steps"><h2>Что сделать дежурному</h2><ol><li>По журналу задания проверьте, завершилась ли передача. Убедитесь, что процесс закончил запись в архив.</li><li>Сравните размер и контрольную сумму обеих копий. Если они совпадают и правила хранения разрешают удаление, удалите локальную копию.</li><li>Если передача ещё идёт, приостановите следующий запуск и выделите дополнительное место.</li></ol>
+<h3>Как проверить результат</h3><p>Проверьте раздел командой df -h /srv/archive. После удаления архива должно освободиться ещё 60 ГиБ. Ожидаемый итог — около 68 ГиБ свободного места. Проверьте, что в двух следующих замерах Prometheus свободно больше 15 %.</p></section>
+<footer><p><strong>Диагностика в режиме чтения.</strong> OnCall Diagnostics может только читать данные. Изменять системы и закрывать оповещения вправе только уполномоченный специалист.</p><span>Запуск archive-01</span><span></span><span>Проверок MCP: 4</span></footer>
+</main></template><script>
+if (new URLSearchParams(location.search).get('lang') === 'ru') {
+  document.documentElement.lang = 'ru';
+  document.title = "NodeFilesystemSpaceFillingUp · После выгрузки объёмом 60 ГиБ на /srv/archive осталось 8 ГиБ";
+  document.querySelector('main').replaceWith(document.getElementById('ru').content.cloneNode(true));
+}
+document.getElementById('ru').remove();
+</script></body></html>
