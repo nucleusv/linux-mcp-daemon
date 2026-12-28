@@ -1,0 +1,42 @@
+.cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.cases a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding-bottom: 1rem;
+  overflow: hidden;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 0.65rem;
+  color: var(--ifm-font-color-base);
+}
+
+.cases a:hover,
+.cases a:focus-visible {
+  text-decoration: none;
+  border-color: var(--ifm-color-primary);
+  color: var(--ifm-link-color);
+}
+
+.cases img {
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.5rem;
+}
+
+.cases strong,
+.cases small {
+  padding-inline: 1rem;
+  line-height: 1.35;
+}
+
+.cases small {
+  color: var(--ifm-color-emphasis-700);
+  font-variant-numeric: tabular-nums;
+}

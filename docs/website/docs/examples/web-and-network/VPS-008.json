@@ -1,0 +1,197 @@
+{
+  "id": "VPS-008",
+  "task": "The shop opens on the server. A second client times out. Compare the two paths inside the isolated lab network.",
+  "investigation": "MCPd read snapshots from two probes inside a private network. The server listened on both addresses. A rule dropped traffic from 10.70.0.2 to TCP port 14443. Its packet counter increased while the remote probe timed out.",
+  "resolution": "The operator cleared the temporary rule inside the test network. Both probes received 200 and the filter snapshot confirmed the rule was gone.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Compare the two clients",
+      "finding": "The server gets two hundred. The second client times out on the same port."
+    },
+    {
+      "n": 4,
+      "observation": "Check the listening addresses",
+      "finding": "The secure port listens on both addresses. The server accepts more than local traffic."
+    },
+    {
+      "n": 5,
+      "observation": "Look for a matching rule",
+      "finding": "A drop rule matches the remote client and the secure port. Its counter is already above zero."
+    },
+    {
+      "n": 6,
+      "observation": "Check another probe sample",
+      "finding": "The remote probe still times out. The local request still works."
+    },
+    {
+      "n": 7,
+      "observation": "Compare packet counts",
+      "finding": "The counter increased. The rule is actively dropping matching packets."
+    },
+    {
+      "n": 8,
+      "observation": "Retest both paths",
+      "finding": "Both clients now reach the same shop and receive two hundred."
+    },
+    {
+      "n": 9,
+      "observation": "Check the final rule set",
+      "finding": "The lab rule is gone. That matches the recovery of the second client."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Why can only one client reach the site? I check the available tools.",
+      "reply": "I can use the file reader to inspect the recorded evidence.",
+      "params": {},
+      "time": "2026-12-28T11:27:13.702Z",
+      "result": "65 tools · excerpt\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.2,
+      "end": 9.9
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:27:13.926Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.9,
+      "answer": 12.9,
+      "end": 16.8
+    },
+    {
+      "n": 3,
+      "title": "Compare the two clients",
+      "name": "files/read",
+      "request": "I use the file reader to check the latest local and remote probes from the isolated network.",
+      "reply": "The server gets two hundred. The second client times out on the same port.",
+      "params": {
+        "path": "/run/qa070-ten/net/public/clients.json"
+      },
+      "time": "2026-12-28T11:27:14.149Z",
+      "result": "utc: 2026-12-28T11:27:12.996+00:00\nlocal: [200, 'shop ready']\nremote: ['TimeoutError', 'timed out']\nclient_ip: 10.70.0.2\nserver_ip: 10.70.0.1\nport: 14443",
+      "status": "Returned",
+      "start": 16.8,
+      "answer": 23.3,
+      "end": 28.7
+    },
+    {
+      "n": 4,
+      "title": "Check the listening addresses",
+      "name": "files/read",
+      "request": "I read the socket snapshot from inside the test network.",
+      "reply": "The secure port listens on both addresses. The server accepts more than local traffic.",
+      "params": {
+        "path": "/run/qa070-ten/net/public/sockets.json"
+      },
+      "time": "2026-12-28T11:27:14.379Z",
+      "result": "Socket excerpt\nState Recv-Q Send-Q Local Address:Port\nLISTEN 0 511 127.0.0.1:14443 0.0.0.0:*\nLISTEN 0 511 10.70.0.1:14443 0.0.0.0:*\nLISTEN 0 5 0.0.0.0:18808 0.0.0.0:*",
+      "status": "Returned",
+      "start": 28.7,
+      "answer": 32.9,
+      "end": 39.5
+    },
+    {
+      "n": 5,
+      "title": "Look for a matching rule",
+      "name": "files/read",
+      "request": "I read the lab packet filter snapshot for this client and port.",
+      "reply": "A drop rule matches the remote client and the secure port. Its counter is already above zero.",
+      "params": {
+        "path": "/run/qa070-ten/net/public/rules.json"
+      },
+      "time": "2026-12-28T11:27:14.609Z",
+      "result": "2026-12-28T11:27:13.810+00:00\ntable inet qa070 { # handle 2\n\tchain input { # handle 1\n\t\ttype filter hook input priority filter; policy accept;\n\t\tip saddr 10.70.0.2 tcp dport 14443 counter packets 4 bytes 240 drop # handle 2\n\t}\n}",
+      "status": "Returned",
+      "start": 39.5,
+      "answer": 44.1,
+      "end": 51.3
+    },
+    {
+      "n": 6,
+      "title": "Check another probe sample",
+      "name": "files/read",
+      "request": "I read the client results again to see if the timeout persists.",
+      "reply": "The remote probe still times out. The local request still works.",
+      "params": {
+        "path": "/run/qa070-ten/net/public/clients.json"
+      },
+      "time": "2026-12-28T11:27:14.837Z",
+      "result": "utc: 2026-12-28T11:27:12.996+00:00\nlocal: [200, 'shop ready']\nremote: ['TimeoutError', 'timed out']\nclient_ip: 10.70.0.2\nserver_ip: 10.70.0.1\nport: 14443",
+      "status": "Returned",
+      "start": 51.3,
+      "answer": 56.1,
+      "end": 61.1
+    },
+    {
+      "n": 7,
+      "title": "Compare packet counts",
+      "name": "files/read",
+      "request": "I read the same rule again and compare its counter.",
+      "reply": "The counter increased. The rule is actively dropping matching packets.",
+      "params": {
+        "path": "/run/qa070-ten/net/public/rules.json"
+      },
+      "time": "2026-12-28T11:27:15.068Z",
+      "result": "2026-12-28T11:27:14.860+00:00\ntable inet qa070 { # handle 2\n\tchain input { # handle 1\n\t\ttype filter hook input priority filter; policy accept;\n\t\tip saddr 10.70.0.2 tcp dport 14443 counter packets 5 bytes 300 drop # handle 2\n\t}\n}",
+      "status": "Returned",
+      "start": 61.1,
+      "answer": 65.0,
+      "end": 70.5
+    },
+    {
+      "n": 8,
+      "title": "Retest both paths",
+      "name": "files/read",
+      "request": "The operator clears the test rule. I read a fresh pair of probe results.",
+      "reply": "Both clients now reach the same shop and receive two hundred.",
+      "params": {
+        "path": "/run/qa070-ten/net/public/clients.json"
+      },
+      "time": "2026-12-28T11:27:19.418Z",
+      "result": "utc: 2026-12-28T11:27:18.457+00:00\nlocal: [200, 'shop ready']\nremote: [200, 'shop ready']\nclient_ip: 10.70.0.2\nserver_ip: 10.70.0.1\nport: 14443",
+      "status": "Returned",
+      "start": 70.5,
+      "answer": 75.6,
+      "end": 80.2
+    },
+    {
+      "n": 9,
+      "title": "Check the final rule set",
+      "name": "files/read",
+      "request": "I read the filter snapshot one final time.",
+      "reply": "The lab rule is gone. That matches the recovery of the second client.",
+      "params": {
+        "path": "/run/qa070-ten/net/public/rules.json"
+      },
+      "time": "2026-12-28T11:27:19.646Z",
+      "result": "2026-12-28T11:27:18.581+00:00\nNo lab rule",
+      "status": "Returned",
+      "start": 80.2,
+      "answer": 83.9,
+      "end": 89.3
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

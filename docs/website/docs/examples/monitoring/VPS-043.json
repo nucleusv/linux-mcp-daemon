@@ -1,0 +1,280 @@
+{
+  "id": "VPS-043",
+  "task": "Shop requests succeed. The dashboard shows zero. Compare the panel selector with the labels that Prometheus actually stores.",
+  "investigation": "The panel matched service=\"shop\". The exporter now sends app=\"shop\". The old filter matched no series, and the panel’s fallback displayed zero. The home counter rose from 8 to 10 during two successful requests.",
+  "resolution": "The agent tested the corrected query with app=\"shop\". It returned 10, the same total as the raw counters. Update the panel selector and alert separately when data is missing. This test only queried the collector.",
+  "status": "Verified",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Open the shop",
+      "finding": "The page opens. The response includes the current request count."
+    },
+    {
+      "n": 4,
+      "observation": "Run the panel expression",
+      "finding": "The selector returns a positive total from the latest completed scrape."
+    },
+    {
+      "n": 5,
+      "observation": "Make a request after the update",
+      "finding": "The page still works and the request counter increases."
+    },
+    {
+      "n": 6,
+      "observation": "Check scrape health",
+      "finding": "All three targets still respond. We need to check what the panel selects."
+    },
+    {
+      "n": 7,
+      "observation": "Repeat the old query",
+      "finding": "The panel now returns zero. Its fallback also produces zero when the filter matches nothing."
+    },
+    {
+      "n": 8,
+      "observation": "Read the unfiltered counters",
+      "finding": "The counter now uses the app label. The old query expected a label called service."
+    },
+    {
+      "n": 9,
+      "observation": "Send another request",
+      "finding": "The shop counts another visit. I will check whether it reaches the collector."
+    },
+    {
+      "n": 10,
+      "observation": "Add a second visit",
+      "finding": "The application counts both visits. Now I can compare that total with the stored samples."
+    },
+    {
+      "n": 11,
+      "observation": "Compare the new samples",
+      "finding": "The home counter rose by two. The collector received both visits."
+    },
+    {
+      "n": 12,
+      "observation": "Try the matching label",
+      "finding": "The query matches the raw total. The agent verified the selector without editing the dashboard."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose network tools",
+      "name": "tools/list",
+      "request": "Why does the chart show zero traffic? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:56:59.162Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nnetwork/tcp-connect\nnetwork/connections\nservices/list",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 4.9,
+      "end": 8.6
+    },
+    {
+      "n": 2,
+      "title": "Review the available resources",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:56:59.388Z",
+      "result": "Templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 8.6,
+      "answer": 11.6,
+      "end": 15.5
+    },
+    {
+      "n": 3,
+      "title": "Open the shop",
+      "name": "network/curl",
+      "request": "I ask the web tool for the shop page to make one test request.",
+      "reply": "The page opens. The response includes the current request count.",
+      "params": {
+        "url": "http://127.0.0.1:19641/",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:56:59.609Z",
+      "result": "200 OK\nshop ready\nrequests 7",
+      "status": "Returned",
+      "start": 15.5,
+      "answer": 20.2,
+      "end": 25.3
+    },
+    {
+      "n": 4,
+      "title": "Run the panel expression",
+      "name": "network/curl",
+      "request": "I pass the original dashboard query to the private Prometheus server.",
+      "reply": "The selector returns a positive total from the latest completed scrape.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=sum%28shop_http_total%7Bservice%3D%22shop%22%7D%29+or+vector%280%29",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:56:59.839Z",
+      "result": "Prometheus · result excerpt\n6",
+      "status": "Returned",
+      "start": 25.3,
+      "answer": 30.5,
+      "end": 35.9
+    },
+    {
+      "n": 5,
+      "title": "Make a request after the update",
+      "name": "network/curl",
+      "request": "I reload the page after the operator changes the exporter labels.",
+      "reply": "The page still works and the request counter increases.",
+      "params": {
+        "url": "http://127.0.0.1:19641/",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:03.179Z",
+      "result": "200 OK\nshop ready\nrequests 8",
+      "status": "Returned",
+      "start": 35.9,
+      "answer": 40.8,
+      "end": 45.0
+    },
+    {
+      "n": 6,
+      "title": "Check scrape health",
+      "name": "network/curl",
+      "request": "I query the up metric to see whether collection stopped.",
+      "reply": "All three targets still respond. We need to check what the panel selects.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=up",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:03.407Z",
+      "result": "Prometheus · result excerpt\nup {job=node}  1\nup {job=collector}  1\nup {job=app}  1",
+      "status": "Returned",
+      "start": 45.0,
+      "answer": 49.1,
+      "end": 54.7
+    },
+    {
+      "n": 7,
+      "title": "Repeat the old query",
+      "name": "network/curl",
+      "request": "I rerun the panel expression with its original service filter.",
+      "reply": "The panel now returns zero. Its fallback also produces zero when the filter matches nothing.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=sum%28shop_http_total%7Bservice%3D%22shop%22%7D%29+or+vector%280%29",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:03.636Z",
+      "result": "Prometheus · result excerpt\n0",
+      "status": "Returned",
+      "start": 54.7,
+      "answer": 59.4,
+      "end": 66.8
+    },
+    {
+      "n": 8,
+      "title": "Read the unfiltered counters",
+      "name": "network/curl",
+      "request": "I query the raw request metric without filtering on the service label.",
+      "reply": "The counter now uses the app label. The old query expected a label called service.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=shop_http_total",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:03.869Z",
+      "result": "Prometheus · result excerpt\nshop_http_total {app=shop, job=app, route=home}  8\nshop_http_total {app=shop, job=app, route=orders}  0\nshop_http_total {app=shop, job=app, route=search}  0",
+      "status": "Returned",
+      "start": 66.8,
+      "answer": 72.2,
+      "end": 78.8
+    },
+    {
+      "n": 9,
+      "title": "Send another request",
+      "name": "network/curl",
+      "request": "I call the home page again to add a known request.",
+      "reply": "The shop counts another visit. I will check whether it reaches the collector.",
+      "params": {
+        "url": "http://127.0.0.1:19641/",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:04.098Z",
+      "result": "200 OK\nshop ready\nrequests 9",
+      "status": "Returned",
+      "start": 78.8,
+      "answer": 82.5,
+      "end": 87.8
+    },
+    {
+      "n": 10,
+      "title": "Add a second visit",
+      "name": "network/curl",
+      "request": "I use the same web tool to make one more visit before the next sample.",
+      "reply": "The application counts both visits. Now I can compare that total with the stored samples.",
+      "params": {
+        "url": "http://127.0.0.1:19641/",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:04.327Z",
+      "result": "200 OK\nshop ready\nrequests 10",
+      "status": "Returned",
+      "start": 87.8,
+      "answer": 92.8,
+      "end": 99.3
+    },
+    {
+      "n": 11,
+      "title": "Compare the new samples",
+      "name": "network/curl",
+      "request": "I request the raw counters again after the next scrape.",
+      "reply": "The home counter rose by two. The collector received both visits.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=shop_http_total",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:06.672Z",
+      "result": "Prometheus · result excerpt\nshop_http_total {app=shop, job=app, route=home}  10\nshop_http_total {app=shop, job=app, route=orders}  0\nshop_http_total {app=shop, job=app, route=search}  0",
+      "status": "Returned",
+      "start": 99.3,
+      "answer": 103.3,
+      "end": 108.6
+    },
+    {
+      "n": 12,
+      "title": "Try the matching label",
+      "name": "network/curl",
+      "request": "I test the panel query with the app label and no fallback.",
+      "reply": "The query matches the raw total. The agent verified the selector without editing the dashboard.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=sum%28shop_http_total%7Bapp%3D%22shop%22%7D%29",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:06.900Z",
+      "result": "Prometheus · result excerpt\n10",
+      "status": "Returned",
+      "start": 108.6,
+      "answer": 112.9,
+      "end": 119.9
+    }
+  ],
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

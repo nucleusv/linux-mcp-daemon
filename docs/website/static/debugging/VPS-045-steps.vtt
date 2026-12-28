@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:05.001
+Where is the error for yesterday’s failed order? I check the available tools.
+
+00:00:05.630 --> 00:00:09.491
+I can use the file reader to inspect the recorded evidence.
+
+00:00:10.280 --> 00:00:12.691
+Which resources can I read directly?
+
+00:00:13.330 --> 00:00:16.381
+The templates include file paths and service names.
+
+00:00:17.180 --> 00:00:21.383
+I ask the file reader to find our request in the current shop log.
+
+00:00:22.030 --> 00:00:26.787
+It scanned one line and found no match. The request may be in an earlier file.
+
+00:00:27.580 --> 00:00:30.545
+I list the directory to check for older segments.
+
+00:00:31.230 --> 00:00:34.686
+There is a compressed copy alongside the active log.
+
+00:00:35.480 --> 00:00:39.811
+I search that archive directly for the same request identifier.
+
+00:00:40.430 --> 00:00:44.846
+The archived line shows a five oh two. The upstream was unavailable.
+
+00:00:45.680 --> 00:00:49.840
+I search the archive again using only the time from the ticket.
+
+00:00:50.430 --> 00:00:56.190
+The same line appears at twenty three seventeen and twenty two seconds, universal time.
+
+00:00:56.980 --> 00:01:00.692
+I read the current file to compare its date with the failure.
+
+00:01:01.330 --> 00:01:07.431
+This file starts on the next day. Rotation explains why the original search missed the request.

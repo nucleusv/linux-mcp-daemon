@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.980
+Why does a healthy service stop after startup? I check the available tools.
+
+00:00:05.630 --> 00:00:08.467
+I can use the network tools to test the service.
+
+00:00:09.280 --> 00:00:11.691
+Which resources can I read directly?
+
+00:00:12.330 --> 00:00:15.381
+The templates include file paths and service names.
+
+00:00:16.180 --> 00:00:20.937
+I use the web tool to capture a normal reply before the lab change.
+
+00:00:21.530 --> 00:00:24.623
+The page returns two hundred with the word ready.
+
+00:00:25.480 --> 00:00:29.000
+I ask for the status of the service that owns the page.
+
+00:00:29.630 --> 00:00:33.982
+The unit is active and running. I can compare this with the next start.
+
+00:00:34.780 --> 00:00:39.260
+The operator switches the startup profile. I request the same page.
+
+00:00:39.930 --> 00:00:44.453
+The connection is refused. The server cannot return a web response.
+
+00:00:45.280 --> 00:00:48.608
+I use the service list to check the units for this test.
+
+00:00:49.230 --> 00:00:51.406
+The shop worker is listed as failed.
+
+00:00:52.180 --> 00:00:57.769
+I read the individual service resource to distinguish a missing unit from a failed start.
+
+00:00:58.430 --> 00:01:02.761
+The unit loaded, but the process failed. I need the startup evidence.
+
+00:01:03.580 --> 00:01:07.569
+I ask the file reader which settings file the new profile selects.
+
+00:01:08.230 --> 00:01:13.926
+The profile asks for missing dot I N I. I will check that name against the directory.
+
+00:01:14.780 --> 00:01:18.407
+I use the directory tool to check the available names.
+
+00:01:19.030 --> 00:01:24.449
+The shop settings file is present. The file selected by the new profile is missing.
+
+00:01:25.280 --> 00:01:29.483
+I read the last messages written by the lab worker at startup.
+
+00:01:30.130 --> 00:01:35.527
+The worker reports the same missing file. That explains why the new process exited.
+
+00:01:36.380 --> 00:01:41.991
+The operator restores the shop profile and starts the unit. I read the service status.
+
+00:01:42.630 --> 00:01:44.870
+The worker is active and running again.
+
+00:01:45.680 --> 00:01:48.603
+I request the same page using the web tool.
+
+00:01:49.230 --> 00:01:53.177
+The page returns two hundred and the original ready message.

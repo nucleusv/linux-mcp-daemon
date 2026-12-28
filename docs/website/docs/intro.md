@@ -4,7 +4,9 @@ slug: /introduction
 sidebar_position: 1
 ---
 
-<p align="center"><img src={require('@site/static/img/mcpd-badge.png').default} alt="mcpd: a penguin in sunglasses" width="240" /></p>
+import ProjectBadge from '@site/src/components/ProjectBadge';
+
+<p align="center"><ProjectBadge size={240} alt="mcpd: a penguin in sunglasses" /></p>
 
 # Introduction
 
@@ -15,6 +17,12 @@ sidebar_position: 1
 A network client sends a bearer token to identify its MCP account. Most tools run in a new Linux process under that account's permissions. If a tool needs root, grant it to the account in `mcp-sudo.yaml`. The configuration can limit a grant to a directory, a set of containers, or specific kernel parameters.
 
 The usual setup is a daemon over HTTPS. A client can also start [`mcpd stdio`](configuration/stdio-mode) on Linux, including through SSH. For the connection options and required settings, see [AI Agent Configuration](ai-agent-configuration).
+
+## Incident investigation
+
+The [Grafana OnCall integration](integrations/grafana-oncall/index.md) helps on-call engineers investigate alerts. When an engineer starts an investigation, the worker automatically collects metrics, logs and host data. The model uses that evidence to suggest possible causes and choose follow-up checks. The [investigation reports](integrations/grafana-oncall/test-reports/index.mdx) show what each check found, which cause the evidence supports and what the engineer can do next.
+
+The [50 debugging examples with videos](examples/debugging-cases.mdx) show how an AI agent works with MCPd. Each example shows the requests the agent sends, the responses it receives and how it reaches its conclusion. See [why a filesystem still reports its old size](examples/storage/VPS-025.mdx) or [which transaction is blocking an order update](examples/database/VPS-028.mdx). The checks an agent chooses and the conclusions it draws depend on both the agent and the model it uses.
 
 ## Where to go next
 

@@ -1,0 +1,255 @@
+{
+  "id": "VPS-042",
+  "task": "Every chart is missing about a minute. Use direct requests during the gap and sample timestamps after collection resumes to check whether the shop also went offline.",
+  "investigation": "All three jobs had a gap of about 62 seconds between samples. Four direct checks spaced about 15 seconds apart each received HTTP 200. The checks show the shop worked at those four moments. They cannot establish continuous availability.",
+  "resolution": "The operator paused and resumed only the disposable Prometheus process. All three scrapes recovered. For a similar incident, compare collector logs and independent probes before attributing a shared gap to a shop outage.",
+  "status": "Verified",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Read the starting values",
+      "finding": "All three targets have recent successful samples."
+    },
+    {
+      "n": 4,
+      "observation": "Confirm the collector is active",
+      "finding": "The private collector is running. The operator will pause this process for one minute."
+    },
+    {
+      "n": 5,
+      "observation": "Probe during the pause",
+      "finding": "The shop returns two hundred. This request needed no monitoring server."
+    },
+    {
+      "n": 6,
+      "observation": "Check after fifteen seconds",
+      "finding": "The request counter advances and the page still answers."
+    },
+    {
+      "n": 7,
+      "observation": "Check halfway through",
+      "finding": "This check also succeeds. A short failure between these samples could still go unnoticed."
+    },
+    {
+      "n": 8,
+      "observation": "Sample the last quarter",
+      "finding": "All four requests succeeded at distinct times. Now we can compare the stored samples."
+    },
+    {
+      "n": 9,
+      "observation": "Check after collection resumes",
+      "finding": "All three jobs report one again. Their current state cannot describe the missing interval."
+    },
+    {
+      "n": 10,
+      "observation": "Count samples inside the gap",
+      "finding": "The query uses zero when there are no matches. No target contributed a sample in that window."
+    },
+    {
+      "n": 11,
+      "observation": "Compare sample timestamps",
+      "finding": "Each job shows a gap of about sixty two seconds. The shared pause explains the missing chart data."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose network tools",
+      "name": "tools/list",
+      "request": "Why do all three charts have the same gap? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:55:51.995Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nnetwork/tcp-connect\nnetwork/connections\nservices/list",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.3,
+      "end": 9.0
+    },
+    {
+      "n": 2,
+      "title": "Review the available resources",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:55:52.219Z",
+      "result": "Templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.0,
+      "answer": 12.0,
+      "end": 15.9
+    },
+    {
+      "n": 3,
+      "title": "Read the starting values",
+      "name": "network/curl",
+      "request": "I query the three targets before the exercise begins.",
+      "reply": "All three targets have recent successful samples.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=up",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:55:52.441Z",
+      "result": "Prometheus · result excerpt\nup {job=node}  1\nup {job=collector}  1\nup {job=app}  1",
+      "status": "Returned",
+      "start": 15.9,
+      "answer": 20.2,
+      "end": 24.5
+    },
+    {
+      "n": 4,
+      "title": "Confirm the collector is active",
+      "name": "resources/read",
+      "request": "I read the state of the disposable collector through the service resource.",
+      "reply": "The private collector is running. The operator will pause this process for one minute.",
+      "params": {
+        "uri": "service://qa070-films-monitor.service/status"
+      },
+      "time": "2026-12-28T11:55:52.670Z",
+      "result": "Unit status · excerpt\nname: qa070-films-monitor.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 24.5,
+      "answer": 29.5,
+      "end": 35.5
+    },
+    {
+      "n": 5,
+      "title": "Probe during the pause",
+      "name": "network/curl",
+      "request": "With the collector paused, I call the shop itself using the web tool.",
+      "reply": "The shop returns two hundred. This request needed no monitoring server.",
+      "params": {
+        "url": "http://127.0.0.1:19641/",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:55:53.011Z",
+      "result": "200 OK\nshop ready\nrequests 3",
+      "status": "Returned",
+      "start": 35.5,
+      "answer": 40.3,
+      "end": 45.7
+    },
+    {
+      "n": 6,
+      "title": "Check after fifteen seconds",
+      "name": "network/curl",
+      "request": "I request the page again about fifteen seconds into the pause.",
+      "reply": "The request counter advances and the page still answers.",
+      "params": {
+        "url": "http://127.0.0.1:19641/",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:56:08.346Z",
+      "result": "200 OK\nshop ready\nrequests 4",
+      "status": "Returned",
+      "start": 45.7,
+      "answer": 50.2,
+      "end": 54.7
+    },
+    {
+      "n": 7,
+      "title": "Check halfway through",
+      "name": "network/curl",
+      "request": "I make a third direct request about halfway through the test.",
+      "reply": "This check also succeeds. A short failure between these samples could still go unnoticed.",
+      "params": {
+        "url": "http://127.0.0.1:19641/",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:56:23.688Z",
+      "result": "200 OK\nshop ready\nrequests 5",
+      "status": "Returned",
+      "start": 54.7,
+      "answer": 59.0,
+      "end": 65.6
+    },
+    {
+      "n": 8,
+      "title": "Sample the last quarter",
+      "name": "network/curl",
+      "request": "I call the same page about forty five seconds into the pause.",
+      "reply": "All four requests succeeded at distinct times. Now we can compare the stored samples.",
+      "params": {
+        "url": "http://127.0.0.1:19641/",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:56:39.020Z",
+      "result": "200 OK\nshop ready\nrequests 6",
+      "status": "Returned",
+      "start": 65.6,
+      "answer": 70.2,
+      "end": 76.6
+    },
+    {
+      "n": 9,
+      "title": "Check after collection resumes",
+      "name": "network/curl",
+      "request": "The operator resumes the collector. I query the current target states.",
+      "reply": "All three jobs report one again. Their current state cannot describe the missing interval.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=up",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:56:58.370Z",
+      "result": "Prometheus · result excerpt\nup {job=node}  1\nup {job=collector}  1\nup {job=app}  1",
+      "status": "Returned",
+      "start": 76.6,
+      "answer": 81.6,
+      "end": 88.2
+    },
+    {
+      "n": 10,
+      "title": "Count samples inside the gap",
+      "name": "network/curl",
+      "request": "I ask Prometheus how many samples it stored in the middle of the pause.",
+      "reply": "The query uses zero when there are no matches. No target contributed a sample in that window.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=count_over_time%28up%5B48s%5D+offset+7s%29+or+vector%280%29",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:56:58.599Z",
+      "result": "Prometheus · result excerpt\n0",
+      "status": "Returned",
+      "start": 88.2,
+      "answer": 93.4,
+      "end": 100.6
+    },
+    {
+      "n": 11,
+      "title": "Compare sample timestamps",
+      "name": "network/curl",
+      "request": "I use Prometheus to measure the largest jump between adjacent sample timestamps for each job.",
+      "reply": "Each job shows a gap of about sixty two seconds. The shared pause explains the missing chart data.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=max_over_time%28%28timestamp%28up%29-timestamp%28up+offset+1s%29%29%5B75s%3A1s%5D%29",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:56:58.831Z",
+      "result": "Prometheus · result excerpt\n{job=node}  62.264999866485596\n{job=collector}  62\n{job=app}  62",
+      "status": "Returned",
+      "start": 100.6,
+      "answer": 107.6,
+      "end": 115.0
+    }
+  ],
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}\n      resources:\n        \"service://\": [\"\"]",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply. The service status resource needs its own permission. The example permits all service names.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

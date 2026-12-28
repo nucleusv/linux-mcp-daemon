@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.745
+Why does the shop reject a new upload? I check the available tools.
+
+00:00:05.430 --> 00:00:09.291
+I can use the file reader to inspect the recorded evidence.
+
+00:00:10.080 --> 00:00:12.491
+Which resources can I read directly?
+
+00:00:13.130 --> 00:00:16.181
+The templates include file paths and service names.
+
+00:00:16.980 --> 00:00:22.569
+I use the file reader to check the operator’s first upload probe on the private volume.
+
+00:00:23.230 --> 00:00:26.302
+The probe created a two mebibyte file successfully.
+
+00:00:27.080 --> 00:00:31.880
+After the operator adds the test backlog, I read an existing receipt.
+
+00:00:32.530 --> 00:00:36.285
+The old receipt still opens. Reading existing data works.
+
+00:00:37.080 --> 00:00:40.792
+I read the result of the same size write on that volume.
+
+00:00:41.430 --> 00:00:46.550
+The writer reports error twenty eight. The device has no space for this request.
+
+00:00:47.380 --> 00:00:50.985
+I ask the free space tool about the upload path itself.
+
+00:00:51.630 --> 00:00:55.363
+Less than one mebibyte remains. This upload needs two.
+
+00:00:56.180 --> 00:01:00.852
+I ask the disk usage tool how much space this directory accounts for.
+
+00:01:01.530 --> 00:01:05.989
+The directory accounts for nearly all the used space on this small volume.
+
+00:01:06.780 --> 00:01:11.815
+I list the directory with file sizes to identify the largest entry.
+
+00:01:12.430 --> 00:01:17.081
+The queue file takes eleven mebibytes. The receipt is only a few bytes.
+
+00:01:17.880 --> 00:01:23.021
+The operator removes the disposable queue file. I ask for free space again.
+
+00:01:23.630 --> 00:01:26.489
+Almost the entire test volume is available.
+
+00:01:27.280 --> 00:01:32.507
+I read the result of the operator’s repeat upload with the same payload size.
+
+00:01:33.130 --> 00:01:36.693
+The full two mebibytes arrived. The upload now fits.

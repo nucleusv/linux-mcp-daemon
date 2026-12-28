@@ -1,0 +1,183 @@
+{
+  "id": "VPS-028",
+  "task": "One order update hangs, but other requests still work. Check whether another transaction holds a lock.",
+  "investigation": "Checkout session 65173 was waiting for transaction 63157 to finish. The order editor had updated order 12 and was sleeping inside the transaction. Order 13 still responded in 15.2 ms.",
+  "resolution": "Ask the editor’s owner to finish the transaction. Check the blocking PIDs again and time a retry for order 12. Move the delay outside the transaction.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Compare two order updates",
+      "finding": "Order twelve hits a lock timeout after four and a half seconds. Order thirteen completes in about fifteen milliseconds."
+    },
+    {
+      "n": 4,
+      "observation": "Look up the waiting transaction",
+      "finding": "The lab filter stops this call before it reaches the server. I will use a simpler query that lists the blocking process numbers."
+    },
+    {
+      "n": 5,
+      "observation": "Identify the session holding the lock",
+      "finding": "Checkout is waiting for the order editor. That session changed order twelve and then went to sleep inside its transaction. Ask its owner to finish the transaction."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find the available MCP tools",
+      "name": "tools/list",
+      "request": "Only one order hangs. I check which tools can help trace a lock.",
+      "reply": "I can read the application log and check which sessions are waiting.",
+      "params": {},
+      "time": "2026-12-28T17:39:13.901+00:00",
+      "result": "17 tools · excerpt\nsystem/execute\nfiles/list\nfiles/read\nfiles/find\nservices/list\nauth/sudo-rules",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.0,
+      "end": 10.0
+    },
+    {
+      "n": 2,
+      "title": "Check the database access rules",
+      "name": "auth/sudo-rules",
+      "request": "Which database checks can I run?",
+      "reply": "This lab allows read only queries through the Postgres client, without sudo.",
+      "params": {
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:39:31.261+00:00",
+      "result": "system/execute · rule excerpt\nAllowed: false\nExecutable: psql\n-X -w -h /run/qa071-lab/case28/socket -U mcp-sudo -d shop28 -c\n\n9 argument patterns",
+      "status": "Returned",
+      "start": 10.0,
+      "answer": 12.7,
+      "end": 18.5
+    },
+    {
+      "n": 3,
+      "title": "Compare two order updates",
+      "name": "files/read",
+      "request": "I read the application log to find out whether the delay affects all orders.",
+      "reply": "Order twelve hits a lock timeout after four and a half seconds. Order thirteen completes in about fifteen milliseconds.",
+      "params": {
+        "path": "/run/qa071-lab/case28/app.log",
+        "tail_lines": 20
+      },
+      "time": "2026-12-28T17:39:46.094+00:00",
+      "result": "statement: UPDATE orders SET count=count+1 WHERE id=12 RETURNING id\nresult: ERROR:  canceling statement due to lock timeout\nms: 4514.5\nother_id: 13\nother_ms: 15.2",
+      "status": "Excerpt",
+      "start": 18.5,
+      "answer": 24.1,
+      "end": 32.3
+    },
+    {
+      "n": 4,
+      "title": "Look up the waiting transaction",
+      "name": "system/execute",
+      "request": "I ask which transaction holds the lock.",
+      "reply": "The filter blocks this query. I will ask Postgres for the blocking process numbers.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case28/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop28",
+          "-c",
+          "SELECT now(), w.pid AS waiter, w.application_name, w.state, w.wait_event_type, w.wait_event, w.query, b.pid AS blocker, b.usename, b.application_name, b.state, now()-b.xact_start AS xact_age, b.backend_xid, b.query, pg_blocking_pids(b.pid) AS upstream FROM pg_stat_activity w JOIN pg_stat_activity b ON b.pid = ANY(pg_blocking_pids(w.pid)) WHERE w.datname = 'shop28' AND b.datname = 'shop28' AND w.wait_event_type = 'Lock'"
+        ]
+      },
+      "time": "2026-12-28T17:39:52.473+00:00",
+      "result": "Lab filter · before MCPD\nOnly one read-only lab SQL query with -X -w -h SOCKET -U mcp-sudo -d DATABASE -c SQL is permitted.",
+      "status": "Blocked",
+      "start": 32.3,
+      "answer": 35.5,
+      "end": 41.5
+    },
+    {
+      "n": 5,
+      "title": "Identify the session holding the lock",
+      "name": "system/execute",
+      "request": "I compare the waiting session with the process numbers returned by Postgres. I also check which order each statement targets.",
+      "reply": "Checkout is waiting for the order editor. That session changed order twelve and then went to sleep inside its transaction. Ask its owner to finish the transaction.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case28/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop28",
+          "-c",
+          "SELECT pid, application_name, state, wait_event_type, wait_event, pg_blocking_pids(pid), xact_start, query FROM pg_stat_activity WHERE datname = 'shop28' AND pid <> pg_backend_pid()"
+        ]
+      },
+      "time": "2026-12-28T17:39:57.387+00:00",
+      "result": "63157 | order-editor | active | Timeout | PgSleep | {}\nBEGIN;UPDATE orders SET count=count+1 WHERE id=12;SELECT pg_sleep(1350);ROLLBACK\n65173 | checkout | active | Lock | transactionid | {63157}\nSET lock_timeout='4500ms'; BEGIN; UPDATE orders SET count=count+1 WHERE id=12 RETURNING id;ROLLBACK",
+      "status": "Excerpt",
+      "start": 41.5,
+      "answer": 50.2,
+      "end": 61.8
+    }
+  ],
+  "status": "Operator action pending",
+  "audit": {
+    "version": "0.7.1 + test-only PostgreSQL extension",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "Each attempt started in a new chat. The agent used MCP only, without SSH or permission to change the system. The video follows the second attempt. The first attempt used the standard 0.7.1 release.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        system/execute:\n          allowed: false\n          executables:\n            /run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql:\n              args:\n              - - -X\n                - -w\n                - -h\n                - /run/qa071-lab/case28/socket\n                - -U\n                - mcp-sudo\n                - -d\n                - shop28\n                - -c\n                - regex: (?i)\\s*(SELECT|SHOW|EXPLAIN|WITH)\\s+[^;\\\\]+;?\\s*",
+    "scope": "This excerpt from mcp-sudo.yaml shows the argument pattern for this database. The test server ran psql without sudo. A separate filter restricted each session to one database and checked each SQL statement. The regular expression alone cannot enforce read-only access. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above.",
+    "failures": [
+      {
+        "version": "0.7.1",
+        "name": "system/execute",
+        "params": {
+          "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+          "args": [
+            "-X",
+            "-w",
+            "-h",
+            "/run/qa071-lab/case28/socket",
+            "-U",
+            "mcp-sudo",
+            "-d",
+            "shop28",
+            "-c",
+            "SELECT w.pid AS waiter, w.application_name, w.state, w.wait_event_type, w.wait_event, w.query, p.pid AS blocker, b.usename, b.application_name, b.state, b.xact_start, b.query FROM pg_stat_activity w CROSS JOIN LATERAL unnest(pg_blocking_pids(w.pid)) p(pid) LEFT JOIN pg_stat_activity b ON b.pid = p.pid WHERE w.datname = 'shop28' AND w.wait_event_type = 'Lock'"
+          ],
+          "privileged": false
+        },
+        "reason": "Lab filter before MCPD — Only one read-only lab SQL query with -X -w -h SOCKET -U mcp-sudo -d DATABASE -c SQL is permitted."
+      },
+      {
+        "version": "0.7.1",
+        "name": "system/execute",
+        "params": {
+          "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+          "args": [
+            "-X",
+            "-w",
+            "-h",
+            "/run/qa071-lab/case28/socket",
+            "-U",
+            "mcp-sudo",
+            "-d",
+            "shop28",
+            "-c",
+            "SELECT pid, usename, application_name, state, wait_event_type, wait_event, xact_start, pg_blocking_pids(pid), query FROM pg_stat_activity WHERE datname = 'shop28'"
+          ],
+          "privileged": false
+        },
+        "reason": "MCPD — system/execute executable is not authorized in mcp-sudo.yaml"
+      }
+    ],
+    "change": "The operator enabled psql on a separate test listener and restarted the investigation in a fresh chat. The standard 0.7.1 release does not support this executable. The socket and client paths belong to this temporary lab."
+  }
+}

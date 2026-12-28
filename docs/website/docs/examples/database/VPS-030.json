@@ -1,0 +1,260 @@
+{
+  "id": "VPS-030",
+  "task": "New database connections sometimes fail. Find out why a later retry works.",
+  "investigation": "Twelve sessions are allowed. Three slots are reserved. Nine clients were sleeping for over 15 minutes, leaving no ordinary slot. The diagnostic role has access to reserved connections.",
+  "resolution": "Check why client-00 through client-08 keep sessions open. Return idle connections to the pool and cap the pool below the ordinary connection limit. Verify with a normal application login. No successful retry appears in the sampled log.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Read the connection errors",
+      "finding": "Postgres reserves the remaining slots for special roles. All twelve entries in this sample show a connection failure."
+    },
+    {
+      "n": 4,
+      "observation": "Check the database service",
+      "finding": "The service is running. I still need to check what happens when the application connects."
+    },
+    {
+      "n": 5,
+      "observation": "Count the available connection slots",
+      "finding": "Twelve slots minus three reserved slots leaves nine ordinary slots. Nine client sessions are sleeping. I will check why my own connection worked."
+    },
+    {
+      "n": 6,
+      "observation": "Check which roles can use reserved slots",
+      "finding": "The lab filter stops this call before it reaches the server. The search text names a sleep function. I will separate the role check from the wait counts."
+    },
+    {
+      "n": 7,
+      "observation": "Check the diagnostic role",
+      "finding": "My diagnostic account can use a reserved connection. A successful check with this role does not prove an ordinary client can connect."
+    },
+    {
+      "n": 8,
+      "observation": "Measure how long clients have waited",
+      "finding": "Nine sessions have been sleeping for over fifteen minutes. Check why they keep their connections. A retry can work once one of them disconnects."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find the available MCP tools",
+      "name": "tools/list",
+      "request": "New connections fail intermittently. I check the available tools.",
+      "reply": "I can read the connection errors and inspect the service.",
+      "params": {},
+      "time": "2026-12-28T17:40:41.728+00:00",
+      "result": "17 tools · excerpt\nsystem/execute\nfiles/list\nfiles/read\nfiles/find\nservices/list\nauth/sudo-rules",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 4.8,
+      "end": 9.1
+    },
+    {
+      "n": 2,
+      "title": "Check the database access rules",
+      "name": "auth/sudo-rules",
+      "request": "Which database checks can I run?",
+      "reply": "This lab allows read only queries through the Postgres client, without sudo.",
+      "params": {
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:40:56.440+00:00",
+      "result": "system/execute · rule excerpt\nAllowed: false\nExecutable: psql\n-X -w -h /run/qa071-lab/case30/socket -U mcp-sudo -d shop30 -c\n\n9 argument patterns",
+      "status": "Returned",
+      "start": 9.1,
+      "answer": 11.8,
+      "end": 17.6
+    },
+    {
+      "n": 3,
+      "title": "Read the connection errors",
+      "name": "files/read",
+      "request": "I look for a database error code that explains why the health checks fail.",
+      "reply": "Postgres reserves the remaining slots for special roles. All twelve entries in this sample show a connection failure.",
+      "params": {
+        "path": "/run/qa071-lab/case30/app.log",
+        "tail_lines": 12
+      },
+      "time": "2026-12-28T17:41:08.863+00:00",
+      "result": "2026-12-28T17:26:26Z · health\n  remaining connection slots are reserved for roles with privi\n\n2026-12-28T17:26:26Z · health\n  remaining connection slots are reserved for roles with privi",
+      "status": "Excerpt",
+      "start": 17.6,
+      "answer": 22.9,
+      "end": 31.1
+    },
+    {
+      "n": 4,
+      "title": "Check the database service",
+      "name": "services/list",
+      "request": "I check the service for this database before I try a query.",
+      "reply": "The service is running. I still need to check what happens when the application connects.",
+      "params": {
+        "pattern": "qa071-shop30.service",
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:41:11.036+00:00",
+      "result": "name: qa071-shop30.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 31.1,
+      "answer": 35.7,
+      "end": 41.7
+    },
+    {
+      "n": 5,
+      "title": "Count the available connection slots",
+      "name": "system/execute",
+      "request": "I check the maximum, both reserved limits, and the sessions that use the remaining slots.",
+      "reply": "Twelve slots minus three reserved slots leaves nine ordinary slots. Nine client sessions are sleeping. I will check why my own connection worked.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case30/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop30",
+          "-c",
+          "SELECT current_setting('max_connections'), current_setting('reserved_connections'), current_setting('superuser_reserved_connections'), usename, application_name, state, wait_event, count(*), max(now()-backend_start) FROM pg_stat_activity WHERE backend_type='client backend' AND datname=current_database() GROUP BY usename, application_name, state, wait_event"
+        ]
+      },
+      "time": "2026-12-28T17:41:16.618+00:00",
+      "result": "12              | 2               | 1               | lab_owner | client-00        | active | PgSleep    |     1 | 00:14:51.577529\n12              | 2               | 1               | lab_owner | client-08        | active | PgSleep    |     1 | 00:14:51.567489",
+      "status": "Excerpt",
+      "start": 41.7,
+      "answer": 48.2,
+      "end": 59.2
+    },
+    {
+      "n": 6,
+      "title": "Check which roles can use reserved slots",
+      "name": "system/execute",
+      "request": "I check which roles can use reserved slots.",
+      "reply": "The filter rejects the combined query. I will check the roles separately.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case30/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop30",
+          "-c",
+          "SELECT usename, rolsuper, pg_has_role(usesysid,'pg_use_reserved_connections','USAGE') AS reserve_access, wait_event, count(*), min(now()-query_start) AS shortest_query_age, count(*) FILTER (WHERE query ILIKE '%pg_sleep(%' AND pid<>pg_backend_pid()) AS sleeps FROM pg_stat_activity JOIN pg_roles ON usesysid=pg_roles.oid WHERE datname=current_database() AND backend_type='client backend' GROUP BY usename, rolsuper, usesysid, wait_event"
+        ]
+      },
+      "time": "2026-12-28T17:41:22.421+00:00",
+      "result": "Lab filter · before MCPD\nOnly one read-only lab SQL query with -X -w -h SOCKET -U mcp-sudo -d DATABASE -c SQL is permitted.",
+      "status": "Blocked",
+      "start": 59.2,
+      "answer": 62.6,
+      "end": 68.1
+    },
+    {
+      "n": 7,
+      "title": "Check the diagnostic role",
+      "name": "system/execute",
+      "request": "I check which accounts have access to reserved database connections.",
+      "reply": "My diagnostic account can use a reserved connection. A successful check with this role does not prove an ordinary client can connect.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case30/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop30",
+          "-c",
+          "SELECT rolname, rolsuper, pg_has_role(oid,'pg_use_reserved_connections','USAGE') AS reserve_access FROM pg_roles WHERE rolname IN ('mcp-sudo','lab_owner')"
+        ]
+      },
+      "time": "2026-12-28T17:41:25.377+00:00",
+      "result": "rolname | rolsuper | reserve_access\nlab_owner | t | t\nmcp-sudo | f | t",
+      "status": "Excerpt",
+      "start": 68.1,
+      "answer": 72.7,
+      "end": 82.6
+    },
+    {
+      "n": 8,
+      "title": "Measure how long clients have waited",
+      "name": "system/execute",
+      "request": "I group the other client sessions by wait event and check how long their queries have been open.",
+      "reply": "Nine sessions have been sleeping for over fifteen minutes. Check why they keep their connections. A retry can work once one of them disconnects.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case30/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop30",
+          "-c",
+          "SELECT wait_event, count(*), min(now()-query_start), max(now()-query_start) FROM pg_stat_activity WHERE datname=current_database() AND usename='lab_owner' GROUP BY wait_event"
+        ]
+      },
+      "time": "2026-12-28T17:41:30.348+00:00",
+      "result": "wait_event | count | min | max\nPgSleep | 9 | 00:15:05.199413 | 00:15:05.211812",
+      "status": "Excerpt",
+      "start": 82.6,
+      "answer": 88.9,
+      "end": 98.3
+    }
+  ],
+  "status": "Operator action pending",
+  "audit": {
+    "version": "0.7.1 + test-only PostgreSQL extension",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "Each attempt started in a new chat. The agent used MCP only, without SSH or permission to change the system. The video follows the second attempt. The first attempt used the standard 0.7.1 release.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        system/execute:\n          allowed: false\n          executables:\n            /run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql:\n              args:\n              - - -X\n                - -w\n                - -h\n                - /run/qa071-lab/case30/socket\n                - -U\n                - mcp-sudo\n                - -d\n                - shop30\n                - -c\n                - regex: (?i)\\s*(SELECT|SHOW|EXPLAIN|WITH)\\s+[^;\\\\]+;?\\s*",
+    "scope": "This excerpt from mcp-sudo.yaml shows the argument pattern for this database. The test server ran psql without sudo. A separate filter restricted each session to one database and checked each SQL statement. The regular expression alone cannot enforce read-only access. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above.",
+    "failures": [
+      {
+        "version": "0.7.1",
+        "name": "system/execute",
+        "params": {
+          "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+          "args": [
+            "-X",
+            "-w",
+            "-h",
+            "/run/qa071-lab/case30/socket",
+            "-U",
+            "mcp-sudo",
+            "-d",
+            "shop30",
+            "-c",
+            "SELECT now(), current_setting('max_connections'), current_setting('reserved_connections'), current_setting('superuser_reserved_connections'), datname, usename, application_name, state, count(*), min(backend_start), min(state_change) FROM pg_stat_activity WHERE backend_type = 'client backend' GROUP BY datname, usename, application_name, state ORDER BY count(*) DESC"
+          ]
+        },
+        "reason": "MCPD — system/execute executable is not authorized in mcp-sudo.yaml"
+      },
+      {
+        "version": "0.7.1",
+        "name": "files/read",
+        "params": {
+          "path": "/proc/62802/task/62802/children"
+        },
+        "reason": "Lab filter before MCPD — Lab scope: use the case directory /run/qa071-lab only."
+      }
+    ],
+    "change": "The operator enabled psql on a separate test listener and restarted the investigation in a fresh chat. The standard 0.7.1 release does not support this executable. The socket and client paths belong to this temporary lab. The retry in the video is a diagnostic query using a reserved slot. A successful reconnect by an ordinary client is still unverified. The retry in the video is a diagnostic query using a reserved slot. A successful reconnect by an ordinary client is still unverified."
+  }
+}

@@ -21,6 +21,8 @@ Existing literal lists keep their meaning. Upgrade the daemon before loading a p
 
 [OnCall Diagnostics](https://github.com/nucleusv/linux-mcp-daemon/tree/v0.7.1/oncall-diagnostics) includes a webhook receiver, evidence collection, English and Russian reports and Kubernetes manifests. Use the sample configuration in an isolated environment.
 
+See the [Grafana OnCall integration](integrations/grafana-oncall/index.md) for the updated request flow, including the model’s follow-up checks and the reader’s access check. Browse the [50 debugging cases](examples/debugging-cases.mdx) for step-by-step recordings.
+
 ## 0.7.0
 
 ### Run a command with `system/execute`

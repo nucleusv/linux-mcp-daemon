@@ -1,0 +1,349 @@
+{
+  "id": "VPS-044",
+  "task": "A change to the shop exporter coincides with higher collector memory. Find the affected metric and check whether memory falls when the operator reverts the change.",
+  "investigation": "The shop request counter grew from 3 to 2,003 active series. The orders route had 2,001. Grouping by request_id showed 2,000 extra groups. The collector’s in-memory series count rose from 607 to 2,607. Its resident memory rose from 81.5 to 87.1 MiB during the same interval.",
+  "resolution": "The operator removed request_id from the test counters. The active shop query returned 3 series again. Prometheus still held 2,607 series in its head, and resident memory measured 89.5 MiB. The test confirmed the label caused the extra series. Memory recovery remains unverified. Keep request IDs in logs and watch memory over a longer window.",
+  "status": "Series verified",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Count the shop series",
+      "finding": "The test starts with three active series. I will use this as the baseline."
+    },
+    {
+      "n": 4,
+      "observation": "Read the head size",
+      "finding": "The collector holds six hundred and seven series across all its jobs."
+    },
+    {
+      "n": 5,
+      "observation": "Measure resident memory",
+      "finding": "This sample measures resident memory in bytes. It includes more than the storage block."
+    },
+    {
+      "n": 6,
+      "observation": "Check that scrapes still work",
+      "finding": "Every target responds. We can compare the series counts under this new setting."
+    },
+    {
+      "n": 7,
+      "observation": "Repeat the shop count",
+      "finding": "The counter now has two thousand and three series. That is two thousand more than before."
+    },
+    {
+      "n": 8,
+      "observation": "Break the count down by route",
+      "finding": "Orders accounts for almost every series. Home and search still have one each."
+    },
+    {
+      "n": 9,
+      "observation": "Check the extra label",
+      "finding": "There are two thousand extra groups. The original routes without this label share a single group."
+    },
+    {
+      "n": 10,
+      "observation": "Compare the head size",
+      "finding": "The head grew by exactly two thousand series. That matches the increase in the shop metric."
+    },
+    {
+      "n": 11,
+      "observation": "Compare the memory readings",
+      "finding": "Memory rose over the same period. Two readings alone cannot tell us the cost of each series."
+    },
+    {
+      "n": 12,
+      "observation": "Count after the rollback",
+      "finding": "The shop metric is back to three active series."
+    },
+    {
+      "n": 13,
+      "observation": "Count remaining label groups",
+      "finding": "Only one group remains. It includes the original routes without any request identifier."
+    },
+    {
+      "n": 14,
+      "observation": "Check retained series",
+      "finding": "The head count is still high. Older samples can remain after they disappear from the current query."
+    },
+    {
+      "n": 15,
+      "observation": "Look for memory recovery",
+      "finding": "Memory is still above the baseline. We confirmed the series fix, but memory needs a longer observation window."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose network tools",
+      "name": "tools/list",
+      "request": "Why did one label create two thousand time series? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:57:10.236Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nnetwork/tcp-connect\nnetwork/connections\nservices/list",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 6.0,
+      "end": 9.7
+    },
+    {
+      "n": 2,
+      "title": "Review the available resources",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:57:10.461Z",
+      "result": "Templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.7,
+      "answer": 12.7,
+      "end": 16.6
+    },
+    {
+      "n": 3,
+      "title": "Count the shop series",
+      "name": "network/curl",
+      "request": "I ask Prometheus how many time series represent the shop request counter.",
+      "reply": "The test starts with three active series. I will use this as the baseline.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=count%28shop_http_total%29",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:10.683Z",
+      "result": "Prometheus · result excerpt\n3",
+      "status": "Returned",
+      "start": 16.6,
+      "answer": 22.5,
+      "end": 28.1
+    },
+    {
+      "n": 4,
+      "title": "Read the head size",
+      "name": "network/curl",
+      "request": "I ask for the total number of series in the active storage block.",
+      "reply": "The collector holds six hundred and seven series across all its jobs.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=prometheus_tsdb_head_series",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:10.917Z",
+      "result": "Prometheus · result excerpt\nprometheus_tsdb_head_series {job=collector}  607",
+      "status": "Returned",
+      "start": 28.1,
+      "answer": 33.1,
+      "end": 38.3
+    },
+    {
+      "n": 5,
+      "title": "Measure resident memory",
+      "name": "network/curl",
+      "request": "I read the collector process memory before the exporter change.",
+      "reply": "This sample measures resident memory in bytes. It includes more than the storage block.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=process_resident_memory_bytes%7Bjob%3D%22collector%22%7D",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:11.148Z",
+      "result": "Prometheus · result excerpt\nprocess_resident_memory_bytes {job=collector}  85442560",
+      "status": "Returned",
+      "start": 38.3,
+      "answer": 43.0,
+      "end": 49.4
+    },
+    {
+      "n": 6,
+      "title": "Check that scrapes still work",
+      "name": "network/curl",
+      "request": "The operator adds a test label. I check all three scrape targets.",
+      "reply": "Every target responds. We can compare the series counts under this new setting.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=up",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:17.491Z",
+      "result": "Prometheus · result excerpt\nup {job=node}  1\nup {job=collector}  1\nup {job=app}  1",
+      "status": "Returned",
+      "start": 49.4,
+      "answer": 54.4,
+      "end": 60.2
+    },
+    {
+      "n": 7,
+      "title": "Repeat the shop count",
+      "name": "network/curl",
+      "request": "I count the active request series after the change.",
+      "reply": "The counter now has two thousand and three series. That is two thousand more than before.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=count%28shop_http_total%29",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:17.721Z",
+      "result": "Prometheus · result excerpt\n2003",
+      "status": "Returned",
+      "start": 60.2,
+      "answer": 63.9,
+      "end": 70.1
+    },
+    {
+      "n": 8,
+      "title": "Break the count down by route",
+      "name": "network/curl",
+      "request": "I ask the collector to group these series by route.",
+      "reply": "Orders accounts for almost every series. Home and search still have one each.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=count+by%28route%29%28shop_http_total%29",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:17.963Z",
+      "result": "Prometheus · result excerpt\n{route=home}  1\n{route=orders}  2001\n{route=search}  1",
+      "status": "Returned",
+      "start": 70.1,
+      "answer": 73.7,
+      "end": 79.6
+    },
+    {
+      "n": 9,
+      "title": "Check the extra label",
+      "name": "network/curl",
+      "request": "I count the groups that appear when I group the request metric by request identifier.",
+      "reply": "There are two thousand extra groups. The original routes without this label share a single group.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=count%28count+by%28request_id%29%28shop_http_total%29%29",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:18.203Z",
+      "result": "Prometheus · result excerpt\n2001",
+      "status": "Returned",
+      "start": 79.6,
+      "answer": 85.6,
+      "end": 92.5
+    },
+    {
+      "n": 10,
+      "title": "Compare the head size",
+      "name": "network/curl",
+      "request": "I check the total series count in the storage block again.",
+      "reply": "The head grew by exactly two thousand series. That matches the increase in the shop metric.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=prometheus_tsdb_head_series",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:18.443Z",
+      "result": "Prometheus · result excerpt\nprometheus_tsdb_head_series {job=collector}  2607",
+      "status": "Returned",
+      "start": 92.5,
+      "answer": 96.8,
+      "end": 103.4
+    },
+    {
+      "n": 11,
+      "title": "Compare the memory readings",
+      "name": "network/curl",
+      "request": "I read resident memory after the series count rises.",
+      "reply": "Memory rose over the same period. Two readings alone cannot tell us the cost of each series.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=process_resident_memory_bytes%7Bjob%3D%22collector%22%7D",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:18.676Z",
+      "result": "Prometheus · result excerpt\nprocess_resident_memory_bytes {job=collector}  91340800",
+      "status": "Returned",
+      "start": 103.4,
+      "answer": 107.9,
+      "end": 114.9
+    },
+    {
+      "n": 12,
+      "title": "Count after the rollback",
+      "name": "network/curl",
+      "request": "The operator removes the new label. I repeat the active series query.",
+      "reply": "The shop metric is back to three active series.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=count%28shop_http_total%29",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:22.014Z",
+      "result": "Prometheus · result excerpt\n3",
+      "status": "Returned",
+      "start": 114.9,
+      "answer": 120.1,
+      "end": 123.8
+    },
+    {
+      "n": 13,
+      "title": "Count remaining label groups",
+      "name": "network/curl",
+      "request": "I repeat the grouping check after the new scrape.",
+      "reply": "Only one group remains. It includes the original routes without any request identifier.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=count%28count+by%28request_id%29%28shop_http_total%29%29",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:22.248Z",
+      "result": "Prometheus · result excerpt\n1",
+      "status": "Returned",
+      "start": 123.8,
+      "answer": 127.3,
+      "end": 134.2
+    },
+    {
+      "n": 14,
+      "title": "Check retained series",
+      "name": "network/curl",
+      "request": "I check whether the storage block has already dropped the old series.",
+      "reply": "The head count is still high. Older samples can remain after they disappear from the current query.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=prometheus_tsdb_head_series",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:22.486Z",
+      "result": "Prometheus · result excerpt\nprometheus_tsdb_head_series {job=collector}  2607",
+      "status": "Returned",
+      "start": 134.2,
+      "answer": 138.9,
+      "end": 145.8
+    },
+    {
+      "n": 15,
+      "title": "Look for memory recovery",
+      "name": "network/curl",
+      "request": "I read the resident memory counter one last time.",
+      "reply": "Memory is still above the baseline. We confirmed the series fix, but memory needs a longer observation window.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=process_resident_memory_bytes%7Bjob%3D%22collector%22%7D",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:22.716Z",
+      "result": "Prometheus · result excerpt\nprocess_resident_memory_bytes {job=collector}  93831168",
+      "status": "Returned",
+      "start": 145.8,
+      "answer": 149.8,
+      "end": 158.1
+    }
+  ],
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

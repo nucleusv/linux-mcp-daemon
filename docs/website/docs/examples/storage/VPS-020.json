@@ -1,0 +1,179 @@
+{
+  "id": "VPS-020",
+  "task": "A new job cannot create even a small marker file. Check both the free space and the number of files this volume can hold.",
+  "investigation": "The test volume had 12 MiB free but all 128 inodes were occupied. Each new file needs an inode to store its metadata. The lab counted 126 empty job markers alongside the root and jobs directories.",
+  "resolution": "The operator removed 48 completed test markers. MCPd counted 48 free inodes. The same 64-byte write succeeded. For a real queue, check which jobs have finished before removing any markers.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Read the creation error",
+      "finding": "Even a sixty four byte file fails with no space left on the device."
+    },
+    {
+      "n": 4,
+      "observation": "Count free bytes",
+      "finding": "Twelve mebibytes are available. We need to check another limit."
+    },
+    {
+      "n": 5,
+      "observation": "Count free inodes",
+      "finding": "All one hundred and twenty eight entries are in use. Each new file needs a free inode."
+    },
+    {
+      "n": 6,
+      "observation": "Locate the small files",
+      "finding": "The worker left a hundred and twenty six markers. Empty files still consume inodes."
+    },
+    {
+      "n": 7,
+      "observation": "Verify the freed entries",
+      "finding": "There are now forty eight free entries on the same volume."
+    },
+    {
+      "n": 8,
+      "observation": "Repeat the original write",
+      "finding": "The worker created all sixty four bytes. The inode shortage explains the failure."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Why can’t the job create a tiny file? I check the available tools.",
+      "reply": "I can use the file reader to inspect the recorded evidence.",
+      "params": {},
+      "time": "2026-12-28T11:57:21.053Z",
+      "result": "65 tools · excerpt\nfiles/read\ndisks/free",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.0,
+      "end": 9.7
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:57:21.279Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.7,
+      "answer": 12.7,
+      "end": 16.6
+    },
+    {
+      "n": 3,
+      "title": "Read the creation error",
+      "name": "files/read",
+      "request": "I read the small write probe from the job runner.",
+      "reply": "Even a sixty four byte file fails with no space left on the device.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/write-probe.txt"
+      },
+      "time": "2026-12-28T11:57:21.505Z",
+      "result": "mount: /var/tmp/qa070-report-2jugxkt6/uploads\nwrite: 64 bytes\nresult: errno 28: No space left on device",
+      "status": "Returned",
+      "start": 16.6,
+      "answer": 20.1,
+      "end": 25.5
+    },
+    {
+      "n": 4,
+      "title": "Count free bytes",
+      "name": "disks/free",
+      "request": "I ask the free space tool about the exact mount used by the worker.",
+      "reply": "Twelve mebibytes are available. We need to check another limit.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/uploads",
+        "inodes": false
+      },
+      "time": "2026-12-28T11:57:21.733Z",
+      "result": "Filesystem space on /var/tmp/qa070-report-2jugxkt6/uploads\nTotal:     12582912\nUsed:      0 (0.0%)\nAvailable: 12582912",
+      "status": "Returned",
+      "start": 25.5,
+      "answer": 30.4,
+      "end": 35.0
+    },
+    {
+      "n": 5,
+      "title": "Count free inodes",
+      "name": "disks/free",
+      "request": "I repeat the free space call with inode reporting enabled.",
+      "reply": "All one hundred and twenty eight entries are in use. Each new file needs a free inode.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/uploads",
+        "inodes": true
+      },
+      "time": "2026-12-28T11:57:21.964Z",
+      "result": "Filesystem inodes on /var/tmp/qa070-report-2jugxkt6/uploads\nTotal Inodes: 128\nUsed Inodes:  128 (100.0%)\nFree Inodes:  0",
+      "status": "Returned",
+      "start": 35.0,
+      "answer": 39.4,
+      "end": 45.8
+    },
+    {
+      "n": 6,
+      "title": "Locate the small files",
+      "name": "files/read",
+      "request": "I read the lab count of empty files in the jobs directory.",
+      "reply": "The worker left a hundred and twenty six markers. Empty files still consume inodes.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/job-count.txt"
+      },
+      "time": "2026-12-28T11:57:22.192Z",
+      "result": "path: /var/tmp/qa070-report-2jugxkt6/uploads/jobs\nempty job markers: 126\nfree inodes: 0",
+      "status": "Returned",
+      "start": 45.8,
+      "answer": 50.6,
+      "end": 56.9
+    },
+    {
+      "n": 7,
+      "title": "Verify the freed entries",
+      "name": "disks/free",
+      "request": "The operator clears forty eight completed test markers. I count free inodes again.",
+      "reply": "There are now forty eight free entries on the same volume.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/uploads",
+        "inodes": true
+      },
+      "time": "2026-12-28T11:57:22.421Z",
+      "result": "Filesystem inodes on /var/tmp/qa070-report-2jugxkt6/uploads\nTotal Inodes: 128\nUsed Inodes:  80 (62.5%)\nFree Inodes:  48",
+      "status": "Returned",
+      "start": 56.9,
+      "answer": 62.7,
+      "end": 67.3
+    },
+    {
+      "n": 8,
+      "title": "Repeat the original write",
+      "name": "files/read",
+      "request": "I read the job runner’s second attempt to create the small file.",
+      "reply": "The worker created all sixty four bytes. The inode shortage explains the failure.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/write-probe.txt"
+      },
+      "time": "2026-12-28T11:57:22.651Z",
+      "result": "mount: /var/tmp/qa070-report-2jugxkt6/uploads\nwrite: 64 bytes\nresult: created 64 bytes",
+      "status": "Returned",
+      "start": 67.3,
+      "answer": 72.2,
+      "end": 78.4
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

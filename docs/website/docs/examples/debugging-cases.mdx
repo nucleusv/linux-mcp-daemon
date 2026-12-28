@@ -1,0 +1,110 @@
+---
+title: 50 debugging cases and videos
+slug: /how-it-works/50-debugging-cases-and-videos
+description: Watch an agent use MCPd to diagnose 50 Linux incidents. Each video includes the original task, the MCP calls, the evidence and the outcome.
+sidebar_position: 1
+hide_table_of_contents: true
+---
+
+import Case from '@site/src/components/DebuggingCase';
+import styles from './debugging.module.css';
+
+# 50 debugging cases and videos
+
+Pick a symptom and follow the investigation from the first MCP request to the operator’s next step.
+Choose a step to replay the request or response. Open **Recorded exchange** below the video to inspect the arguments and selected response lines. Each video has English narration and captions.
+
+## How to read a case
+
+The diagnostic client uses read-only checks. A lab operator introduces faults and makes any changes needed to test recovery. **Access and failed attempts** shows the server version, the account, relevant permissions and any unsuccessful checks. A missing result can be useful evidence. For example, an empty socket list can explain a refused connection.
+
+- **VPS-001–024, VPS-026 and VPS-036–050** replay the recorded MCPd 0.7.0 lab exchanges.
+- **VPS-025** uses the standard MCPd 0.7.1 disk tools.
+- **VPS-027–035** use a separate test build of 0.7.1 with PostgreSQL client support. The released binary does not run `psql`. A dedicated lab filter and database permissions limit the queries. The YAML excerpts alone cannot reproduce this setup.
+
+[Web and network](#web-and-network) · [Services and load](#services-and-load) · [Storage](#storage) · [Database](#database) · [Cache and queues](#cache-and-queues) · [Monitoring](#monitoring) · [Logs and operations](#logs-and-operations)
+
+## Web and network
+
+<div className={styles.cases}>
+  <Case id="VPS-001" duration="1:38" calls={10} title="The home page does not open" />
+  <Case id="VPS-002" duration="1:37" calls={10} title="The gateway returns 502" />
+  <Case id="VPS-003" duration="1:25" calls={9} title="A request times out with 504" />
+  <Case id="VPS-004" duration="1:12" calls={8} title="Large uploads fail with 413" />
+  <Case id="VPS-005" duration="1:12" calls={8} title="The browser gets stuck in a redirect loop" />
+  <Case id="VPS-006" duration="1:22" calls={8} title="HTTPS returns a certificate for another name" />
+  <Case id="VPS-007" duration="1:19" calls={8} title="Clients cannot find the site by name" />
+  <Case id="VPS-008" duration="1:29" calls={9} title="Only some clients can reach the site" />
+  <Case id="VPS-009" duration="1:17" calls={8} title="The health endpoint works only on the host" />
+  <Case id="VPS-010" duration="2:04" calls={13} title="One route takes longer to respond" />
+</div>
+
+## Services and load
+
+<div className={styles.cases}>
+  <Case id="VPS-011" duration="1:54" calls={12} title="A service stops right after it starts" />
+  <Case id="VPS-012" duration="1:41" calls={11} title="A service fails to start after a change" />
+  <Case id="VPS-013" duration="1:37" calls={10} title="The report job stops creating files" />
+  <Case id="VPS-014" duration="1:21" calls={8} title="The nightly export fails" />
+  <Case id="VPS-015" duration="1:45" calls={10} title="The app stops under load" />
+  <Case id="VPS-016" duration="1:51" calls={11} title="The API slows down under load" />
+  <Case id="VPS-017" duration="1:30" calls={9} title="Some requests fail while others succeed" />
+  <Case id="VPS-018" duration="1:43" calls={10} title="CPU use spikes every few minutes" />
+</div>
+
+## Storage
+
+<div className={styles.cases}>
+  <Case id="VPS-019" duration="1:37" calls={10} title="File uploads stop working" />
+  <Case id="VPS-020" duration="1:18" calls={8} title="The disk has free space but cannot store new files" />
+  <Case id="VPS-021" duration="1:30" calls={9} title="Deleting a large file frees almost no space" />
+  <Case id="VPS-022" duration="1:30" calls={8} title="A batch write slows down the database" />
+  <Case id="VPS-023" duration="1:20" calls={9} title="The reports folder becomes read-only" />
+  <Case id="VPS-024" duration="2:25" calls={14} title="Where did the uploads go?" />
+  <Case id="VPS-025" duration="1:29" calls={5} title="The application still sees the old volume size" />
+  <Case id="VPS-026" duration="1:32" calls={9} title="Report reads slow down at random" />
+</div>
+
+## Database
+
+<div className={styles.cases}>
+  <Case id="VPS-027" duration="1:36" calls={11} title="Why the order list disappeared" />
+  <Case id="VPS-028" duration="1:02" calls={5} title="One order update waits for a lock" />
+  <Case id="VPS-029" duration="1:23" calls={7} title="Why search slowed down after deployment" />
+  <Case id="VPS-030" duration="1:38" calls={8} title="Why new connections fail" />
+  <Case id="VPS-031" duration="1:19" calls={6} title="Why eight requests run one at a time" />
+  <Case id="VPS-032" duration="1:15" calls={6} title="A reporting query spills to disk" />
+  <Case id="VPS-033" duration="0:54" calls={4} title="Do extra commits explain slower writes?" />
+  <Case id="VPS-034" duration="1:30" calls={7} title="Why vacuum left old row versions behind" />
+  <Case id="VPS-035" duration="2:52" calls={13} title="Why every cart request queries PostgreSQL" />
+</div>
+
+## Cache and queues
+
+<div className={styles.cases}>
+  <Case id="VPS-036" duration="1:11" calls={7} title="The cache loses entries as traffic grows" />
+  <Case id="VPS-037" duration="1:07" calls={7} title="The cache rejects new entries" />
+  <Case id="VPS-038" duration="1:09" calls={7} title="Orders go through but reports never arrive" />
+  <Case id="VPS-039" duration="1:10" calls={7} title="Cache requests slow down in short bursts" />
+</div>
+
+## Monitoring
+
+<div className={styles.cases}>
+  <Case id="VPS-040" duration="1:36" calls={10} title="Only the shop charts stop updating" />
+  <Case id="VPS-041" duration="1:43" calls={11} title="The shop works but host metrics disappear" />
+  <Case id="VPS-042" duration="1:55" calls={11} title="All three charts have the same gap" />
+  <Case id="VPS-043" duration="2:00" calls={12} title="The traffic chart says zero while the shop is busy" />
+  <Case id="VPS-044" duration="2:38" calls={15} title="One new label adds 2,000 time series" />
+</div>
+
+## Logs and operations
+
+<div className={styles.cases}>
+  <Case id="VPS-045" duration="1:08" calls={7} title="Last night’s errors are missing from the log" />
+  <Case id="VPS-046" duration="1:03" calls={6} title="An engineer cannot read one service log" />
+  <Case id="VPS-047" duration="1:16" calls={7} title="A new client cannot connect to MCP" />
+  <Case id="VPS-048" duration="1:32" calls={11} title="Only the site in Docker is down" />
+  <Case id="VPS-049" duration="1:30" calls={9} title="A background job slows down the service" />
+  <Case id="VPS-050" duration="1:25" calls={9} title="An alert fired but all checks now pass" />
+</div>

@@ -1,0 +1,155 @@
+{
+  "id": "VPS-038",
+  "task": "The system accepts orders, but reports never arrive. Track accepted jobs, waiting jobs and completed work.",
+  "investigation": "The producer accepted five more jobs. The queue grew from zero to five. The delivery counter stayed at five and the test had no active worker. The counters describe a local queue without email delivery.",
+  "resolution": "The operator resumed the test worker and submitted five more jobs. It drained the five waiting jobs and the new batch. The queue ended empty with 15 total jobs completed.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Check the private service",
+      "finding": "The unit is running. I still need to test what the client can do."
+    },
+    {
+      "n": 4,
+      "observation": "Compare accepted and delivered jobs",
+      "finding": "All five jobs finish and the queue is empty. The delivery count is cumulative."
+    },
+    {
+      "n": 5,
+      "observation": "Check the next batch",
+      "finding": "The producer accepts five jobs, but the delivery total stays at five. The queue now holds five jobs."
+    },
+    {
+      "n": 6,
+      "observation": "Look for an active consumer",
+      "finding": "There are no workers. The first job from this batch is still waiting."
+    },
+    {
+      "n": 7,
+      "observation": "Verify the backlog drains",
+      "finding": "The worker finishes ten jobs. The delivery total reaches fifteen and the queue is empty."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose a dedicated reader",
+      "name": "tools/list",
+      "request": "Where do the accepted orders stop? I check the available tools.",
+      "reply": "I can use the service resource to check the unit.",
+      "params": {},
+      "time": "2026-12-28T11:51:33.422Z",
+      "result": "65 tools · excerpt\nfiles/read\nfiles/list\nfiles/find\nservices/list",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 4.7,
+      "end": 8.5
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "I can request service status by name.",
+      "params": {},
+      "time": "2026-12-28T11:51:33.647Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 8.5,
+      "answer": 11.5,
+      "end": 14.8
+    },
+    {
+      "n": 3,
+      "title": "Check the private service",
+      "name": "resources/read",
+      "request": "I use the service resource to check the isolated Redis instance.",
+      "reply": "The unit is running. I still need to test what the client can do.",
+      "params": {
+        "uri": "service://qa070-moviecache.service/status"
+      },
+      "time": "2026-12-28T11:51:33.869Z",
+      "result": "Service excerpt\nname: qa070-moviecache.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 14.8,
+      "answer": 19.4,
+      "end": 24.2
+    },
+    {
+      "n": 4,
+      "title": "Compare accepted and delivered jobs",
+      "name": "files/read",
+      "request": "I read the queue report after the first five jobs.",
+      "reply": "All five jobs finish and the queue is empty. The delivery count is cumulative.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/38-before-client.txt"
+      },
+      "time": "2026-12-28T11:51:34.184Z",
+      "result": "accepted: 5\ndelivered: 5\nqueue_before: 0\nqueue_after: 0",
+      "status": "Returned",
+      "start": 24.2,
+      "answer": 28.0,
+      "end": 34.2
+    },
+    {
+      "n": 5,
+      "title": "Check the next batch",
+      "name": "files/read",
+      "request": "I read the producer and delivery counters for the next five orders.",
+      "reply": "The producer accepts five jobs, but the delivery total stays at five. The queue now holds five jobs.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/38-incident-client.txt"
+      },
+      "time": "2026-12-28T11:51:34.487Z",
+      "result": "accepted: 5\ndelivered: 5\nqueue_before: 0\nqueue_after: 5",
+      "status": "Returned",
+      "start": 34.2,
+      "answer": 39.2,
+      "end": 47.5
+    },
+    {
+      "n": 6,
+      "title": "Look for an active consumer",
+      "name": "files/read",
+      "request": "I read the worker count and the oldest queued item.",
+      "reply": "There are no workers. The first job from this batch is still waiting.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/38-incident-detail.txt"
+      },
+      "time": "2026-12-28T11:51:34.714Z",
+      "result": "workers: 0\noldest: incident0",
+      "status": "Returned",
+      "start": 47.5,
+      "answer": 51.4,
+      "end": 56.4
+    },
+    {
+      "n": 7,
+      "title": "Verify the backlog drains",
+      "name": "files/read",
+      "request": "The operator resumes the test worker. I check the next five jobs and the backlog.",
+      "reply": "The worker finishes ten jobs. The delivery total reaches fifteen and the queue is empty.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/38-after-client.txt"
+      },
+      "time": "2026-12-28T11:51:35.033Z",
+      "result": "accepted: 5\ndelivered: 15\nqueue_before: 5\nqueue_after: 0",
+      "status": "Returned",
+      "start": 56.4,
+      "answer": 62.4,
+      "end": 68.9
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}\n      resources:\n        \"service://\": [\"\"]",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply. The service status resource needs its own permission. The example permits all service names.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

@@ -1,0 +1,185 @@
+{
+  "id": "VPS-007",
+  "task": "Two test clients cannot resolve shop.qa.test. Determine whether DNS or the web service is responsible.",
+  "investigation": "Both DNS probes returned code 3 (NXDOMAIN) for the shop and resolved the control name. The server answered by address. Only the control record appeared in the local DNS data file.",
+  "resolution": "The operator restored the missing shop record and reloaded the test resolver. Both clients received the loopback address for the shop. The tests used an isolated DNS zone.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Query from client A",
+      "finding": "The probe ran successfully. Inside the reply, code three means the shop name does not exist. The control name resolves."
+    },
+    {
+      "n": 4,
+      "observation": "Use an independent client",
+      "finding": "The second client sees the same result. Both clients can reach the resolver."
+    },
+    {
+      "n": 5,
+      "observation": "Bypass name resolution",
+      "finding": "The page returns two hundred. The shop can serve requests that reach it."
+    },
+    {
+      "n": 6,
+      "observation": "Inspect the local DNS records",
+      "finding": "The control name is present. The shop entry is missing."
+    },
+    {
+      "n": 7,
+      "observation": "Check the first client again",
+      "finding": "Both names now return a loopback address."
+    },
+    {
+      "n": 8,
+      "observation": "Confirm the second lookup",
+      "finding": "The second client also receives the shop address. Both lookups now succeed."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Why do both clients fail to find the shop? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:27:54.502Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.2,
+      "end": 8.9
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:27:54.727Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 8.9,
+      "answer": 11.9,
+      "end": 15.8
+    },
+    {
+      "n": 3,
+      "title": "Query from client A",
+      "name": "network/curl",
+      "request": "I call the first local probe to compare the shop name with a control name.",
+      "reply": "The probe ran successfully. Inside the reply, code three means the shop name does not exist. The control name resolves.",
+      "params": {
+        "url": "http://127.0.0.1:18087/a",
+        "timeout": 6
+      },
+      "time": "2026-12-28T11:27:54.949Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody excerpt\nclient: 127.0.0.2\nname: shop.qa.test\nrcode: 3\ncount: 0\nclient: 127.0.0.2\nname: control.qa.test\nrcode: 0\ncount: 1\nip: 127.0.0.1",
+      "status": "Returned",
+      "start": 15.8,
+      "answer": 21.2,
+      "end": 30.6
+    },
+    {
+      "n": 4,
+      "title": "Use an independent client",
+      "name": "network/curl",
+      "request": "I ask the second probe to query the same two names.",
+      "reply": "The second client sees the same result. Both clients can reach the resolver.",
+      "params": {
+        "url": "http://127.0.0.1:18087/b",
+        "timeout": 6
+      },
+      "time": "2026-12-28T11:27:55.179Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody excerpt\nclient: 127.0.0.3\nname: shop.qa.test\nrcode: 3\ncount: 0\nclient: 127.0.0.3\nname: control.qa.test\nrcode: 0\ncount: 1\nip: 127.0.0.1",
+      "status": "Returned",
+      "start": 30.6,
+      "answer": 34.6,
+      "end": 40.5
+    },
+    {
+      "n": 5,
+      "title": "Bypass name resolution",
+      "name": "network/curl",
+      "request": "I call the shop by address and keep the original host header.",
+      "reply": "The page returns two hundred. The shop can serve requests that reach it.",
+      "params": {
+        "url": "https://127.0.0.1:19443/",
+        "timeout": 6,
+        "insecure": true,
+        "headers": {
+          "Host": "shop.qa.test"
+        }
+      },
+      "time": "2026-12-28T11:27:55.409Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nQA shop is ready",
+      "status": "Returned",
+      "start": 40.5,
+      "answer": 45.0,
+      "end": 50.4
+    },
+    {
+      "n": 6,
+      "title": "Inspect the local DNS records",
+      "name": "files/read",
+      "request": "I use the file tool to read the test resolver’s host entries.",
+      "reply": "The control name is present. The shop entry is missing.",
+      "params": {
+        "path": "/run/qa070-ten/input/qa-hosts"
+      },
+      "time": "2026-12-28T11:27:55.646Z",
+      "result": "127.0.0.1 control.qa.test",
+      "status": "Returned",
+      "start": 50.4,
+      "answer": 55.3,
+      "end": 59.8
+    },
+    {
+      "n": 7,
+      "title": "Check the first client again",
+      "name": "network/curl",
+      "request": "The operator adds the shop record and reloads the resolver. I repeat the first lookup.",
+      "reply": "Both names now return a loopback address.",
+      "params": {
+        "url": "http://127.0.0.1:18087/a",
+        "timeout": 6
+      },
+      "time": "2026-12-28T11:27:57.060Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody excerpt\nclient: 127.0.0.2\nname: shop.qa.test\nrcode: 0\ncount: 1\nip: 127.0.0.1\nclient: 127.0.0.2\nname: control.qa.test\nrcode: 0\ncount: 1\nip: 127.0.0.1",
+      "status": "Returned",
+      "start": 59.8,
+      "answer": 66.3,
+      "end": 69.9
+    },
+    {
+      "n": 8,
+      "title": "Confirm the second lookup",
+      "name": "network/curl",
+      "request": "I run the same comparison from client B.",
+      "reply": "The second client also receives the shop address. Both lookups now succeed.",
+      "params": {
+        "url": "http://127.0.0.1:18087/b",
+        "timeout": 6
+      },
+      "time": "2026-12-28T11:27:57.290Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody excerpt\nclient: 127.0.0.3\nname: shop.qa.test\nrcode: 0\ncount: 1\nip: 127.0.0.1\nclient: 127.0.0.3\nname: control.qa.test\nrcode: 0\ncount: 1\nip: 127.0.0.1",
+      "status": "Returned",
+      "start": 69.9,
+      "answer": 73.2,
+      "end": 79.1
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

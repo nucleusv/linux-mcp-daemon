@@ -1,0 +1,213 @@
+{
+  "id": "VPS-003",
+  "task": "Orders return 504. Determine whether the upstream is unreachable or takes too long to reply.",
+  "investigation": "NGINX waited two seconds for data. A direct request connected in under a millisecond but waited three seconds for the first byte. The lab handler contains a three-second delay on the orders path.",
+  "resolution": "The operator removed the simulated wait and restored the standard proxy profile. Orders returned 200 in under 10 ms. The direct timing shows why the earlier two-second limit expired.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Time the gateway error",
+      "finding": "The gateway returns five oh four after about two seconds."
+    },
+    {
+      "n": 4,
+      "observation": "Compare the health check",
+      "finding": "The health check takes about seven milliseconds. The wait is specific to orders."
+    },
+    {
+      "n": 5,
+      "observation": "Find the read timeout",
+      "finding": "The proxy waits two seconds between reads from the application."
+    },
+    {
+      "n": 6,
+      "observation": "Check the upstream socket",
+      "finding": "The socket connects in under a millisecond. The delay comes later."
+    },
+    {
+      "n": 7,
+      "observation": "Measure time to first byte",
+      "finding": "The app returns two hundred but waits three seconds before sending data. That exceeds the proxy limit."
+    },
+    {
+      "n": 8,
+      "observation": "Check for an application delay",
+      "finding": "The handler can pause for three seconds. That matches our direct measurement."
+    },
+    {
+      "n": 9,
+      "observation": "Check the original route",
+      "finding": "The order arrives in under ten milliseconds. The gateway now returns two hundred."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Where does the order request time out? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:25:13.305Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nfiles/read\nnetwork/tcp-connect",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 4.7,
+      "end": 8.4
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:25:13.529Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 8.4,
+      "answer": 11.4,
+      "end": 15.3
+    },
+    {
+      "n": 3,
+      "title": "Time the gateway error",
+      "name": "network/curl",
+      "request": "I use the web tool to time the failing orders request.",
+      "reply": "The gateway returns five oh four after about two seconds.",
+      "params": {
+        "url": "https://127.0.0.1:19443/orders",
+        "timeout": 6,
+        "insecure": true,
+        "timings": true
+      },
+      "time": "2026-12-28T11:25:13.751Z",
+      "result": "status: 504 Gateway Time-out\nstatus_code: 504\nconnect_ms: 0.278488\nfirst_byte_ms: 2008.296885\ntotal_ms: 2008.396131\nBody excerpt\n<head><title>504 Gateway Time-out</title></head>",
+      "status": "Returned",
+      "start": 15.3,
+      "answer": 19.5,
+      "end": 24.0
+    },
+    {
+      "n": 4,
+      "title": "Compare the health check",
+      "name": "network/curl",
+      "request": "I time the health check through the same front end.",
+      "reply": "The health check takes about seven milliseconds. The wait is specific to orders.",
+      "params": {
+        "url": "https://127.0.0.1:19443/healthz",
+        "timeout": 6,
+        "insecure": true,
+        "timings": true
+      },
+      "time": "2026-12-28T11:25:15.987Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.288944\nfirst_byte_ms: 7.000322\ntotal_ms: 7.259302\nBody\nready",
+      "status": "Returned",
+      "start": 24.0,
+      "answer": 27.4,
+      "end": 33.3
+    },
+    {
+      "n": 5,
+      "title": "Find the read timeout",
+      "name": "files/read",
+      "request": "I use the file reader to look up the orders route.",
+      "reply": "The proxy waits two seconds between reads from the application.",
+      "params": {
+        "path": "/run/qa070-ten/nginx.conf",
+        "contains": "/orders",
+        "privileged": true
+      },
+      "time": "2026-12-28T11:25:16.225Z",
+      "result": "17  location = /orders { proxy_read_timeout 2s; proxy_pass http://127.0.0.1:18083/orders; }",
+      "status": "Returned",
+      "start": 33.3,
+      "answer": 37.0,
+      "end": 41.5
+    },
+    {
+      "n": 6,
+      "title": "Check the upstream socket",
+      "name": "network/tcp-connect",
+      "request": "I use the T C P probe on the configured application port.",
+      "reply": "The socket connects in under a millisecond. The delay comes later.",
+      "params": {
+        "host": "127.0.0.1",
+        "port": 18083,
+        "timeout": 2
+      },
+      "time": "2026-12-28T11:25:16.456Z",
+      "result": "{\n  \"host\": \"127.0.0.1\",\n  \"port\": 18083,\n  \"success\": true,\n  \"latency_ms\": 0.397,\n  \"status\": \"connected\"\n}",
+      "status": "Returned",
+      "start": 41.5,
+      "answer": 46.3,
+      "end": 51.3
+    },
+    {
+      "n": 7,
+      "title": "Measure time to first byte",
+      "name": "network/curl",
+      "request": "I request orders directly with timing details enabled.",
+      "reply": "The app returns two hundred but waits three seconds before sending data. That exceeds the proxy limit.",
+      "params": {
+        "url": "http://127.0.0.1:18083/orders",
+        "timeout": 6,
+        "timings": true
+      },
+      "time": "2026-12-28T11:25:16.685Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.302326\nfirst_byte_ms: 3002.396364\ntotal_ms: 3002.746637\nBody\norder 101",
+      "status": "Returned",
+      "start": 51.3,
+      "answer": 55.8,
+      "end": 63.1
+    },
+    {
+      "n": 8,
+      "title": "Check for an application delay",
+      "name": "files/read",
+      "request": "I ask the file reader for delay lines in the lab handler.",
+      "reply": "The handler can pause for three seconds. That matches our direct measurement.",
+      "params": {
+        "path": "/run/qa070-ten/app.py",
+        "contains": "delay"
+      },
+      "time": "2026-12-28T11:25:19.917Z",
+      "result": "19  delay=3 if Path('input/state').read_text().strip()=='three' else 0\n20  if delay:time.sleep(delay)",
+      "status": "Returned",
+      "start": 63.1,
+      "answer": 67.3,
+      "end": 72.9
+    },
+    {
+      "n": 9,
+      "title": "Check the original route",
+      "name": "network/curl",
+      "request": "The operator resets the test delay and proxy settings. I time orders again.",
+      "reply": "The order arrives in under ten milliseconds. The gateway now returns two hundred.",
+      "params": {
+        "url": "https://127.0.0.1:19443/orders",
+        "timeout": 6,
+        "insecure": true,
+        "timings": true
+      },
+      "time": "2026-12-28T11:25:21.294Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.42915\nfirst_byte_ms: 6.511569\ntotal_ms: 6.745614\nBody\norder 101",
+      "status": "Returned",
+      "start": 72.9,
+      "answer": 78.7,
+      "end": 84.8
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        files/read:\n          allowed: true\n          paths:\n            - /run/qa070-ten/nginx.conf",
+    "scope": "The request used the privileged file reader. This excerpt shows just the configuration path for the test proxy.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": false
+  }
+}

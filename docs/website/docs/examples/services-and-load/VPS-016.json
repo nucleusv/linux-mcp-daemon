@@ -1,0 +1,249 @@
+{
+  "id": "VPS-016",
+  "task": "An orders request slows down even though the service stays online. Check the worker’s CPU budget and the delay before its first reply.",
+  "investigation": "The same CPU task took 110 ms in the first run. With a budget of 10 ms per 100 ms it took 833 and 864 ms. The throttle counter rose from 11 to 31. Both connections opened quickly, but the application took longer to send the first byte.",
+  "resolution": "The operator restored the test unit’s CPU budget to 60 ms per 100 ms. The same client received the response in 127 ms. These are individual samples.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Measure a normal request",
+      "finding": "The request finishes in about a hundred and ten milliseconds."
+    },
+    {
+      "n": 4,
+      "observation": "Check the running service",
+      "finding": "The service is still active. I will check its own processor allowance."
+    },
+    {
+      "n": 5,
+      "observation": "Read the CPU budget",
+      "finding": "The worker gets ten milliseconds of processor time in each hundred millisecond period."
+    },
+    {
+      "n": 6,
+      "observation": "Record the throttle count",
+      "finding": "The counter starts at eleven. I will compare it after two requests."
+    },
+    {
+      "n": 7,
+      "observation": "Time the first slow response",
+      "finding": "The connection opens quickly. Most of the eight hundred milliseconds pass before the first byte."
+    },
+    {
+      "n": 8,
+      "observation": "Repeat under the same limit",
+      "finding": "The second call also succeeds but takes over eight hundred milliseconds."
+    },
+    {
+      "n": 9,
+      "observation": "Compare the counter",
+      "finding": "The count rises from eleven to thirty one. The worker has exhausted its budget repeatedly."
+    },
+    {
+      "n": 10,
+      "observation": "Check the restored budget",
+      "finding": "The worker can now use sixty milliseconds out of every hundred."
+    },
+    {
+      "n": 11,
+      "observation": "Retest the same request",
+      "finding": "The response takes about a hundred and twenty seven milliseconds. That is close to the first run."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find a native check",
+      "name": "tools/list",
+      "request": "Where does the application spend the extra time? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:55:32.790Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.3,
+      "end": 9.0
+    },
+    {
+      "n": 2,
+      "title": "Review resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:55:33.015Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.0,
+      "answer": 12.0,
+      "end": 15.9
+    },
+    {
+      "n": 3,
+      "title": "Measure a normal request",
+      "name": "network/curl",
+      "request": "I use the web tool to measure how long the orders handler usually takes.",
+      "reply": "The request finishes in about a hundred and ten milliseconds.",
+      "params": {
+        "url": "http://127.0.0.1:19116/orders",
+        "timeout": 4,
+        "timings": true
+      },
+      "time": "2026-12-28T11:55:33.856Z",
+      "result": "200 OK\nCPU task complete\nTiming excerpt\nconnect_ms: 0.296376\nfirst_byte_ms: 109.594893\ntotal_ms: 109.918259",
+      "status": "Returned",
+      "start": 15.9,
+      "answer": 21.1,
+      "end": 25.5
+    },
+    {
+      "n": 4,
+      "title": "Check the running service",
+      "name": "resources/read",
+      "request": "I read the service resource during the slowdown.",
+      "reply": "The service is still active. I will check its own processor allowance.",
+      "params": {
+        "uri": "service://qa070-demoe000d8.service/status"
+      },
+      "time": "2026-12-28T11:55:35.238Z",
+      "result": "Service excerpt\nname: qa070-demoe000d8.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 25.5,
+      "answer": 29.0,
+      "end": 34.1
+    },
+    {
+      "n": 5,
+      "title": "Read the CPU budget",
+      "name": "files/read",
+      "request": "I use the file reader on the control group’s processor limit. Both numbers are in microseconds.",
+      "reply": "The worker gets ten milliseconds of processor time in each hundred millisecond period.",
+      "params": {
+        "path": "/sys/fs/cgroup/system.slice/qa070-demoe000d8.service/cpu.max"
+      },
+      "time": "2026-12-28T11:55:35.473Z",
+      "result": "10000 100000",
+      "status": "Returned",
+      "start": 34.1,
+      "answer": 41.3,
+      "end": 47.6
+    },
+    {
+      "n": 6,
+      "title": "Record the throttle count",
+      "name": "files/read",
+      "request": "I select the throttle counter from the worker’s statistics.",
+      "reply": "The counter starts at eleven. I will compare it after two requests.",
+      "params": {
+        "path": "/sys/fs/cgroup/system.slice/qa070-demoe000d8.service/cpu.stat",
+        "contains": "nr_throttled"
+      },
+      "time": "2026-12-28T11:55:35.705Z",
+      "result": "7  nr_throttled 11",
+      "status": "Returned",
+      "start": 47.6,
+      "answer": 51.6,
+      "end": 56.7
+    },
+    {
+      "n": 7,
+      "title": "Time the first slow response",
+      "name": "network/curl",
+      "request": "I repeat the web request and compare connection time with time to the first byte.",
+      "reply": "The connection opens quickly. Most of the eight hundred milliseconds pass before the first byte.",
+      "params": {
+        "url": "http://127.0.0.1:19116/orders",
+        "timeout": 4,
+        "timings": true
+      },
+      "time": "2026-12-28T11:55:35.938Z",
+      "result": "200 OK\nCPU task complete\nTiming excerpt\nconnect_ms: 0.248119\nfirst_byte_ms: 832.759781\ntotal_ms: 832.927544",
+      "status": "Returned",
+      "start": 56.7,
+      "answer": 62.6,
+      "end": 69.1
+    },
+    {
+      "n": 8,
+      "title": "Repeat under the same limit",
+      "name": "network/curl",
+      "request": "I repeat the same task to check whether the delay persists.",
+      "reply": "The second call also succeeds but takes over eight hundred milliseconds.",
+      "params": {
+        "url": "http://127.0.0.1:19116/orders",
+        "timeout": 4,
+        "timings": true
+      },
+      "time": "2026-12-28T11:55:36.999Z",
+      "result": "200 OK\nCPU task complete\nTiming excerpt\nconnect_ms: 0.367847\nfirst_byte_ms: 863.624179\ntotal_ms: 863.962899",
+      "status": "Returned",
+      "start": 69.1,
+      "answer": 73.2,
+      "end": 78.7
+    },
+    {
+      "n": 9,
+      "title": "Compare the counter",
+      "name": "files/read",
+      "request": "I read the same throttle counter after both requests.",
+      "reply": "The count rises from eleven to thirty one. The worker has exhausted its budget repeatedly.",
+      "params": {
+        "path": "/sys/fs/cgroup/system.slice/qa070-demoe000d8.service/cpu.stat",
+        "contains": "nr_throttled"
+      },
+      "time": "2026-12-28T11:55:38.095Z",
+      "result": "7  nr_throttled 31",
+      "status": "Returned",
+      "start": 78.7,
+      "answer": 83.0,
+      "end": 90.1
+    },
+    {
+      "n": 10,
+      "title": "Check the restored budget",
+      "name": "files/read",
+      "request": "The operator restores the original quota. I read the new control group setting.",
+      "reply": "The worker can now use sixty milliseconds out of every hundred.",
+      "params": {
+        "path": "/sys/fs/cgroup/system.slice/qa070-demoe000d8.service/cpu.max"
+      },
+      "time": "2026-12-28T11:55:39.361Z",
+      "result": "60000 100000",
+      "status": "Returned",
+      "start": 90.1,
+      "answer": 95.8,
+      "end": 100.5
+    },
+    {
+      "n": 11,
+      "title": "Retest the same request",
+      "name": "network/curl",
+      "request": "I use the web tool to time the orders handler again.",
+      "reply": "The response takes about a hundred and twenty seven milliseconds. That is close to the first run.",
+      "params": {
+        "url": "http://127.0.0.1:19116/orders",
+        "timeout": 4,
+        "timings": true
+      },
+      "time": "2026-12-28T11:55:39.589Z",
+      "result": "200 OK\nCPU task complete\nTiming excerpt\nconnect_ms: 0.313372\nfirst_byte_ms: 127.085259\ntotal_ms: 127.263887",
+      "status": "Returned",
+      "start": 100.5,
+      "answer": 104.4,
+      "end": 111.2
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}\n      resources:\n        \"service://\": [\"\"]",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply. The service status resource needs its own permission. The example permits all service names.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

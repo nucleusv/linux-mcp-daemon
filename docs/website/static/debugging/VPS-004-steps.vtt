@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.319
+Why do larger uploads fail? I check the available tools.
+
+00:00:04.930 --> 00:00:07.767
+I can use the network tools to test the service.
+
+00:00:08.580 --> 00:00:10.991
+Which resources can I read directly?
+
+00:00:11.630 --> 00:00:14.681
+The templates include file paths and service names.
+
+00:00:15.480 --> 00:00:19.619
+I post one kilobyte of dummy data to the lab byte counter.
+
+00:00:20.230 --> 00:00:23.558
+The handler received all one thousand twenty four bytes.
+
+00:00:24.380 --> 00:00:28.199
+I repeat the upload with a hundred and ninety two kibibytes.
+
+00:00:28.830 --> 00:00:32.883
+The gateway rejects the larger request with status four thirteen.
+
+00:00:33.680 --> 00:00:37.989
+I use the file reader to check the request size limit for uploads.
+
+00:00:38.630 --> 00:00:44.539
+The body limit is a hundred and twenty eight kibibytes. The buffer size is a separate setting.
+
+00:00:45.380 --> 00:00:48.921
+I post exactly the number of bytes allowed by the rule.
+
+00:00:49.530 --> 00:00:52.794
+The handler confirms the full body arrived at the limit.
+
+00:00:53.580 --> 00:00:57.036
+I send the same payload with just one extra byte.
+
+00:00:57.630 --> 00:01:01.790
+That one byte triggers four thirteen. We have located the boundary.
+
+00:01:02.580 --> 00:01:07.401
+The operator restores the larger limit. I repeat the upload that failed.
+
+00:01:08.030 --> 00:01:11.550
+The handler counts all the bytes and returns two hundred.

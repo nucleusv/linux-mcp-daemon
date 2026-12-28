@@ -1,0 +1,79 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.639
+The same cart keeps triggering queries. I check the available tools.
+
+00:00:05.230 --> 00:00:09.219
+I can compare cache keys in the log and check database activity.
+
+00:00:09.980 --> 00:00:12.135
+Which database checks can I run?
+
+00:00:12.730 --> 00:00:17.679
+This lab allows read only queries through the Postgres client, without sudo.
+
+00:00:18.480 --> 00:00:25.157
+I read the request log and compare how the application identifies the same cart across releases.
+
+00:00:25.830 --> 00:00:34.961
+The previous release reused one key. The current release adds a different suffix to every request. I will check what the database recorded.
+
+00:00:35.780 --> 00:00:41.369
+I look for a database trace that could confirm the query count in the application log.
+
+00:00:42.030 --> 00:00:50.329
+The directory contains the application log and the database directories. I will check whether Postgres collects statement counts.
+
+00:00:51.180 --> 00:00:55.553
+I list the application tables so I can check the correct relation.
+
+00:00:56.230 --> 00:01:01.819
+The database has carts and orders. I will look for statement counters for the cart table.
+
+00:01:02.580 --> 00:01:07.743
+I read the last seven requests to see whether the key eventually stabilizes.
+
+00:01:08.430 --> 00:01:15.299
+The last requests still use different keys for the same cart. Every one reports a cache miss and one query.
+
+00:01:16.080 --> 00:01:18.960
+Can statement statistics confirm the query count?
+
+00:01:19.630 --> 00:01:23.470
+That view is missing. I will check what the database logs.
+
+00:01:24.280 --> 00:01:29.080
+I check whether the database records each statement or logs its duration.
+
+00:01:29.730 --> 00:01:35.511
+Statement logging is off. The logs cannot provide an independent count of each query.
+
+00:01:36.280 --> 00:01:41.549
+I check how many times Postgres scanned the cart table and how many rows it read.
+
+00:01:42.230 --> 00:01:52.939
+The counters show twenty five scans and twelve hundred and fifty rows read. That matches the application totals, but other clients can also affect these counters.
+
+00:01:53.780 --> 00:01:59.049
+I check which columns identify the cart and its total before I read the row.
+
+00:01:59.730 --> 00:02:06.663
+The table contains the cart identifier and total. I can compare both values with the application log.
+
+00:02:07.480 --> 00:02:12.749
+I look for active queries from other sessions to see whether a request is still waiting.
+
+00:02:13.430 --> 00:02:20.299
+No other matching session appears in this snapshot. I will use the completed request logs to compare keys.
+
+00:02:21.080 --> 00:02:26.413
+I read the entire current batch and compare each request number with its cache key.
+
+00:02:27.030 --> 00:02:34.283
+All twenty four requests use a different key for the same cart. Each request number appears at the end of its key.
+
+00:02:35.080 --> 00:02:40.264
+I read the total for cart twelve and compare it with the value in both releases.
+
+00:02:40.930 --> 00:02:51.746
+The total is seventeen in both places. Check the request suffix in the key builder, preserve the user scope, and verify that repeated requests share a result.

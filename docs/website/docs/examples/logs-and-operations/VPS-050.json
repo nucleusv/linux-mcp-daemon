@@ -1,0 +1,203 @@
+{
+  "id": "VPS-050",
+  "task": "An alert reported checkout failures. Checkout works now. Reconstruct the failure window and verify the next six requests.",
+  "investigation": "The lab sent six checkout requests. Requests 2, 3 and 5 returned HTTP 503. The error counter increased from zero to three. The later successful probe came after that window.",
+  "resolution": "The next six requests all returned 200. The total reached 12 and the failure count stayed at three. The logs show a brief test failure. They do not identify a dependency that caused it.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Check checkout now",
+      "finding": "The shop responds now. One success cannot tell us what the earlier requests saw."
+    },
+    {
+      "n": 4,
+      "observation": "Read the starting counters",
+      "finding": "Both counters start at zero."
+    },
+    {
+      "n": 5,
+      "observation": "Compare the end counters",
+      "finding": "Three of the first six requests failed. That is half the sample."
+    },
+    {
+      "n": 6,
+      "observation": "Find failed requests",
+      "finding": "Requests two, three and five failed. The timestamps place them together."
+    },
+    {
+      "n": 7,
+      "observation": "Read the complete window",
+      "finding": "Three successes surround the three failures. The last request in the window worked."
+    },
+    {
+      "n": 8,
+      "observation": "Check for new errors",
+      "finding": "The request count doubles. The error count stays at three."
+    },
+    {
+      "n": 9,
+      "observation": "Verify individual responses",
+      "finding": "All six requests returned two hundred. The earlier alert was consistent with the recorded failures."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "What happened before the checkout alert cleared? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:55:37.549Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.4,
+      "end": 9.1
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:55:37.777Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.1,
+      "answer": 12.1,
+      "end": 16.0
+    },
+    {
+      "n": 3,
+      "title": "Check checkout now",
+      "name": "network/curl",
+      "request": "I use the web tool to test the current checkout route.",
+      "reply": "The shop responds now. One success cannot tell us what the earlier requests saw.",
+      "params": {
+        "url": "http://127.0.0.1:19850/checkout",
+        "timeout": 3
+      },
+      "time": "2026-12-28T11:55:37.999Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nCheckout ready",
+      "status": "Returned",
+      "start": 16.0,
+      "answer": 19.8,
+      "end": 26.0
+    },
+    {
+      "n": 4,
+      "title": "Read the starting counters",
+      "name": "files/read",
+      "request": "I use the file reader to get the counters before the test window.",
+      "reply": "Both counters start at zero.",
+      "params": {
+        "path": "/var/tmp/qa070-report-ry0nfq6c/start.txt"
+      },
+      "time": "2026-12-28T11:55:38.231Z",
+      "result": "checkout_requests_total 0\ncheckout_failures_total 0",
+      "status": "Returned",
+      "start": 26.0,
+      "answer": 30.6,
+      "end": 33.3
+    },
+    {
+      "n": 5,
+      "title": "Compare the end counters",
+      "name": "files/read",
+      "request": "I read the same counters at the end of the alert window.",
+      "reply": "Three of the first six requests failed. That is half the sample.",
+      "params": {
+        "path": "/var/tmp/qa070-report-ry0nfq6c/end.txt"
+      },
+      "time": "2026-12-28T11:55:38.459Z",
+      "result": "checkout_requests_total 6\ncheckout_failures_total 3",
+      "status": "Returned",
+      "start": 33.3,
+      "answer": 37.5,
+      "end": 42.4
+    },
+    {
+      "n": 6,
+      "title": "Find failed requests",
+      "name": "files/read",
+      "request": "I filter the checkout log for status five oh three.",
+      "reply": "Requests two, three and five failed. The timestamps place them together.",
+      "params": {
+        "path": "/var/tmp/qa070-report-ry0nfq6c/checkout.log",
+        "contains": "503"
+      },
+      "time": "2026-12-28T11:55:38.693Z",
+      "result": "Matched lines: 3\n2  11:55:37.193 2 503\n3  11:55:37.264 3 503\n5  11:55:37.416 5 503",
+      "status": "Returned",
+      "start": 42.4,
+      "answer": 46.2,
+      "end": 51.6
+    },
+    {
+      "n": 7,
+      "title": "Read the complete window",
+      "name": "files/read",
+      "request": "I read all six entries to check the order and the successful responses.",
+      "reply": "Three successes surround the three failures. The last request in the window worked.",
+      "params": {
+        "path": "/var/tmp/qa070-report-ry0nfq6c/checkout.log",
+        "start_line": 1,
+        "end_line": 6
+      },
+      "time": "2026-12-28T11:55:38.921Z",
+      "result": "11:55:37.117 1 200\n11:55:37.193 2 503\n11:55:37.264 3 503\n11:55:37.338 4 200\n11:55:37.416 5 503\n11:55:37.488 6 200",
+      "status": "Returned",
+      "start": 51.6,
+      "answer": 57.2,
+      "end": 63.2
+    },
+    {
+      "n": 8,
+      "title": "Check for new errors",
+      "name": "files/read",
+      "request": "I compare the counters after six more requests, including our live check.",
+      "reply": "The request count doubles. The error count stays at three.",
+      "params": {
+        "path": "/var/tmp/qa070-report-ry0nfq6c/next-window.txt"
+      },
+      "time": "2026-12-28T11:55:39.523Z",
+      "result": "checkout_requests_total 12\ncheckout_failures_total 3",
+      "status": "Returned",
+      "start": 63.2,
+      "answer": 68.6,
+      "end": 73.1
+    },
+    {
+      "n": 9,
+      "title": "Verify individual responses",
+      "name": "files/read",
+      "request": "I read the second group of six lines from the same log.",
+      "reply": "All six requests returned two hundred. The earlier alert was consistent with the recorded failures.",
+      "params": {
+        "path": "/var/tmp/qa070-report-ry0nfq6c/checkout.log",
+        "start_line": 7,
+        "end_line": 12
+      },
+      "time": "2026-12-28T11:55:39.749Z",
+      "result": "11:55:38.009 7 200\n11:55:39.166 8 200\n11:55:39.239 9 200\n11:55:39.312 10 200\n11:55:39.390 11 200\n11:55:39.462 12 200",
+      "status": "Returned",
+      "start": 73.1,
+      "answer": 77.3,
+      "end": 84.7
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

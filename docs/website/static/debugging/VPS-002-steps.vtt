@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:05.684
+Why does the orders page return a bad gateway error? I check the available tools.
+
+00:00:06.330 --> 00:00:09.167
+I can use the network tools to test the service.
+
+00:00:09.980 --> 00:00:12.391
+Which resources can I read directly?
+
+00:00:13.030 --> 00:00:16.081
+The templates include file paths and service names.
+
+00:00:16.880 --> 00:00:20.827
+I call the web tool to reproduce the error on the orders page.
+
+00:00:21.430 --> 00:00:26.763
+The gateway responds with five oh two. It is reachable but cannot serve this request.
+
+00:00:27.580 --> 00:00:30.225
+I time a health check through the same gateway.
+
+00:00:30.830 --> 00:00:36.505
+Health returns two hundred in about ten milliseconds. The gateway can serve other routes.
+
+00:00:37.280 --> 00:00:42.229
+I use the file reader to find the orders rule in the proxy configuration.
+
+00:00:42.830 --> 00:00:46.393
+The proxy sends orders to port eighteen thousand eighty two.
+
+00:00:47.180 --> 00:00:51.468
+I ask the T C P tool to connect to that exact destination.
+
+00:00:52.130 --> 00:00:57.079
+The connection is refused. A longer read timeout would not fix this failure.
+
+00:00:57.880 --> 00:01:03.000
+I use the connections tool to check the application port from the lab inventory.
+
+00:01:03.630 --> 00:01:07.214
+Port eighteen thousand eighty three has a local listener.
+
+00:01:07.980 --> 00:01:11.009
+I call the orders route on that listener directly.
+
+00:01:11.630 --> 00:01:16.131
+The app returns order one oh one. The proxy points to the wrong port.
+
+00:01:16.980 --> 00:01:22.121
+The operator restores the route. I read the same configuration line again.
+
+00:01:22.730 --> 00:01:27.253
+The orders route now points to the listener that answered our direct request.
+
+00:01:28.080 --> 00:01:31.323
+I request orders through the original gateway again.
+
+00:01:31.930 --> 00:01:36.261
+The gateway returns two hundred and the same order as the application.

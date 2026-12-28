@@ -1,0 +1,198 @@
+{
+  "id": "VPS-023",
+  "task": "An old report opens, but saving a new one fails. Check the application error and mount flags on the same path.",
+  "investigation": "The test writer created a file before the incident. Later it returned errno 30. The old report still opened. The mount probe showed ro, which prevents writes even when the volume has free space.",
+  "resolution": "The operator restored write access on this disposable mount after the test. The mount showed rw and the identical 64-byte write succeeded. For an unexpected read-only mount, check filesystem errors before deciding whether to remount it.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Check a known write",
+      "finding": "The lab writer created a file of sixty four bytes."
+    },
+    {
+      "n": 4,
+      "observation": "Open a previous report",
+      "finding": "The report is still readable. That proves only that reads work."
+    },
+    {
+      "n": 5,
+      "observation": "Read the failed write",
+      "finding": "Error thirty means the file system is read only."
+    },
+    {
+      "n": 6,
+      "observation": "Check available capacity",
+      "finding": "There is plenty of room for sixty four bytes."
+    },
+    {
+      "n": 7,
+      "observation": "Inspect the mount flags",
+      "finding": "The letters R O confirm that this mount rejects writes."
+    },
+    {
+      "n": 8,
+      "observation": "Verify the new flags",
+      "finding": "The flag now reads R W. The same path allows writes."
+    },
+    {
+      "n": 9,
+      "observation": "Retest the writer",
+      "finding": "The writer created the same file successfully. The change reached the application."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Why can’t the service save a new report? I check the available tools.",
+      "reply": "I can use the file reader to inspect the recorded evidence.",
+      "params": {},
+      "time": "2026-12-28T11:57:24.987Z",
+      "result": "65 tools · excerpt\nfiles/read\ndisks/free",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.0,
+      "end": 9.7
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:57:25.211Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.7,
+      "answer": 12.7,
+      "end": 16.6
+    },
+    {
+      "n": 3,
+      "title": "Check a known write",
+      "name": "files/read",
+      "request": "I read the result of a small test write before the fault.",
+      "reply": "The lab writer created a file of sixty four bytes.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/write-probe.txt"
+      },
+      "time": "2026-12-28T11:57:25.433Z",
+      "result": "mount: /var/tmp/qa070-report-2jugxkt6/uploads\nwrite: 64 bytes\nresult: created 64 bytes",
+      "status": "Returned",
+      "start": 16.6,
+      "answer": 20.9,
+      "end": 24.9
+    },
+    {
+      "n": 4,
+      "title": "Open a previous report",
+      "name": "files/read",
+      "request": "I read the existing report after the operator changes the test mount.",
+      "reply": "The report is still readable. That proves only that reads work.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/uploads/previous.txt"
+      },
+      "time": "2026-12-28T11:57:25.665Z",
+      "result": "report 73",
+      "status": "Returned",
+      "start": 24.9,
+      "answer": 30.2,
+      "end": 35.0
+    },
+    {
+      "n": 5,
+      "title": "Read the failed write",
+      "name": "files/read",
+      "request": "I inspect the latest result from the same writer.",
+      "reply": "Error thirty means the file system is read only.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/write-probe.txt"
+      },
+      "time": "2026-12-28T11:57:25.894Z",
+      "result": "mount: /var/tmp/qa070-report-2jugxkt6/uploads\nwrite: 64 bytes\nresult: errno 30: Read-only file system",
+      "status": "Returned",
+      "start": 35.0,
+      "answer": 38.5,
+      "end": 42.8
+    },
+    {
+      "n": 6,
+      "title": "Check available capacity",
+      "name": "disks/free",
+      "request": "I ask the disk tool how much space the report path has left.",
+      "reply": "There is plenty of room for sixty four bytes.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/uploads",
+        "inodes": false
+      },
+      "time": "2026-12-28T11:57:26.121Z",
+      "result": "Filesystem space on /var/tmp/qa070-report-2jugxkt6/uploads\nTotal:     12582912\nUsed:      4096 (0.0%)\nAvailable: 12578816",
+      "status": "Returned",
+      "start": 42.8,
+      "answer": 47.3,
+      "end": 50.7
+    },
+    {
+      "n": 7,
+      "title": "Inspect the mount flags",
+      "name": "files/read",
+      "request": "I read a scoped mount probe that includes the access flags.",
+      "reply": "The letters R O confirm that this mount rejects writes.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/mount-flags.txt"
+      },
+      "time": "2026-12-28T11:57:26.354Z",
+      "result": "/var/tmp/qa070-report-2jugxkt6/uploads tmpfs ro,nosuid,nodev,noexec,relatime,size=12288k,nr_inodes=128,mode=755,inode64",
+      "status": "Returned",
+      "start": 50.7,
+      "answer": 55.3,
+      "end": 59.6
+    },
+    {
+      "n": 8,
+      "title": "Verify the new flags",
+      "name": "files/read",
+      "request": "The operator restores the previous lab settings. I check the mount again.",
+      "reply": "The flag now reads R W. The same path allows writes.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/mount-flags.txt"
+      },
+      "time": "2026-12-28T11:57:26.589Z",
+      "result": "/var/tmp/qa070-report-2jugxkt6/uploads tmpfs rw,nosuid,nodev,noexec,relatime,size=12288k,nr_inodes=128,mode=755,inode64",
+      "status": "Returned",
+      "start": 59.6,
+      "answer": 64.8,
+      "end": 70.0
+    },
+    {
+      "n": 9,
+      "title": "Retest the writer",
+      "name": "files/read",
+      "request": "I ask the file reader for the final write result.",
+      "reply": "The writer created the same file successfully. The change reached the application.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/write-probe.txt"
+      },
+      "time": "2026-12-28T11:57:26.818Z",
+      "result": "mount: /var/tmp/qa070-report-2jugxkt6/uploads\nwrite: 64 bytes\nresult: created 64 bytes",
+      "status": "Returned",
+      "start": 70.0,
+      "answer": 73.7,
+      "end": 79.6
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

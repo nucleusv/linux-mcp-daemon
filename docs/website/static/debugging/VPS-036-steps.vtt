@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:05.129
+Why does the cache lose recently written entries? I check the available tools.
+
+00:00:05.730 --> 00:00:08.695
+I can use the service resource to check the unit.
+
+00:00:09.480 --> 00:00:11.891
+Which resources can I read directly?
+
+00:00:12.530 --> 00:00:14.941
+I can request service status by name.
+
+00:00:15.780 --> 00:00:19.833
+I use the service resource to check the isolated Redis instance.
+
+00:00:20.430 --> 00:00:24.419
+The unit is running. I still need to test what the client can do.
+
+00:00:25.180 --> 00:00:28.679
+I read the client report for a small set of products.
+
+00:00:29.330 --> 00:00:33.127
+All twenty two writes work. Every product can be read back.
+
+00:00:33.980 --> 00:00:37.735
+I read the client report after the product set grows.
+
+00:00:38.330 --> 00:00:44.133
+The client completes a hundred and eighty writes. It can still find only ninety one products.
+
+00:00:44.980 --> 00:00:51.103
+I use the file reader to compare memory use, eviction policy and the number of evictions.
+
+00:00:51.730 --> 00:00:58.535
+Redis removed eighty nine keys. That matches the missing products and explains why new writes still worked.
+
+00:00:59.380 --> 00:01:04.607
+The operator resets the private cache. I check a smaller batch on the same server.
+
+00:01:05.230 --> 00:01:10.606
+All twenty two products remain available. This confirms that the smaller set fits.

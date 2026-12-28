@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:05.620
+Why does the container site fail while the host still works? I check the available tools.
+
+00:00:06.230 --> 00:00:09.067
+I can use the network tools to test the service.
+
+00:00:09.880 --> 00:00:12.291
+Which resources can I read directly?
+
+00:00:12.930 --> 00:00:15.981
+The templates include file paths and service names.
+
+00:00:16.780 --> 00:00:20.620
+I use the web tool to check the host before the test interruption.
+
+00:00:21.230 --> 00:00:23.001
+The host serves the catalog.
+
+00:00:23.780 --> 00:00:27.428
+I test the published container port as a second baseline.
+
+00:00:28.030 --> 00:00:31.657
+It serves the same content. Both paths work at the start.
+
+00:00:32.480 --> 00:00:36.683
+The operator stops the test container. I repeat the host request.
+
+00:00:37.330 --> 00:00:39.229
+The host page still opens.
+
+00:00:40.080 --> 00:00:42.811
+I call the published port with the same web tool.
+
+00:00:43.430 --> 00:00:47.547
+The connection is refused. We have no web response on this port.
+
+00:00:48.380 --> 00:00:51.281
+I check the container port for a listening socket.
+
+00:00:51.930 --> 00:00:55.919
+Only the header came back. The host shows no matching listener.
+
+00:00:56.680 --> 00:00:59.240
+I look for a listener on the working port.
+
+00:00:59.830 --> 00:01:04.118
+The host still has a local listener. The two paths differ at the socket.
+
+00:01:04.880 --> 00:01:08.357
+I ask the container tool for the named test container.
+
+00:01:09.030 --> 00:01:14.235
+Access is denied. I cannot infer the exit reason from the socket alone.
+
+00:01:15.080 --> 00:01:19.368
+The operator recreates the test container. I check the host first.
+
+00:01:20.030 --> 00:01:22.611
+The host continues to serve the same page.
+
+00:01:23.380 --> 00:01:26.089
+I request the published container address again.
+
+00:01:26.730 --> 00:01:31.167
+The container page now returns two hundred. Both paths work again.

@@ -1,0 +1,309 @@
+{
+  "id": "VPS-010",
+  "task": "Orders still load, but users say they take longer than the health check. Measure where the time goes.",
+  "investigation": "Three orders requests through NGINX took 657–658 ms. Direct requests took about 653 ms. The same app answered its health check in 2 ms. Most of the wait came before the first byte on the orders route. These measurements do not identify a specific database query.",
+  "resolution": "The lab operator disabled the simulated wait in the orders handler. The gateway returned the order in 8 ms and the application in 2 ms. These are individual requests from a controlled test.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Establish a baseline",
+      "finding": "The service is ready in about eight milliseconds."
+    },
+    {
+      "n": 4,
+      "observation": "Measure the orders page",
+      "finding": "The page succeeds but takes about six hundred and fifty eight milliseconds."
+    },
+    {
+      "n": 5,
+      "observation": "Repeat the measurement",
+      "finding": "The second request takes almost as long. Most of the wait precedes the first byte."
+    },
+    {
+      "n": 6,
+      "observation": "Locate the upstream",
+      "finding": "The rule points to the local application. Its four second timeout allows this request to finish."
+    },
+    {
+      "n": 7,
+      "observation": "Bypass the gateway",
+      "finding": "The application takes about six hundred and fifty three milliseconds on its own."
+    },
+    {
+      "n": 8,
+      "observation": "Repeat without the proxy",
+      "finding": "The wait repeats even with the gateway out of the path."
+    },
+    {
+      "n": 9,
+      "observation": "Compare the app health check",
+      "finding": "Health responds in about two milliseconds. The delay depends on the handler."
+    },
+    {
+      "n": 10,
+      "observation": "Check the public route again",
+      "finding": "The order still takes over six hundred milliseconds. We can compare this with the next request."
+    },
+    {
+      "n": 11,
+      "observation": "Measure the restored route",
+      "finding": "The same order now arrives in about eight milliseconds."
+    },
+    {
+      "n": 12,
+      "observation": "Verify the application time",
+      "finding": "The direct request takes about two milliseconds. The extra wait is gone."
+    },
+    {
+      "n": 13,
+      "observation": "Compare with the baseline",
+      "finding": "Health still responds quickly. The order now takes about as long as the health check."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Which part of the orders request takes longer? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:25:56.602Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.3,
+      "end": 9.0
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:25:56.827Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.0,
+      "answer": 12.0,
+      "end": 15.9
+    },
+    {
+      "n": 3,
+      "title": "Establish a baseline",
+      "name": "network/curl",
+      "request": "I use the web tool to time the health check through the gateway.",
+      "reply": "The service is ready in about eight milliseconds.",
+      "params": {
+        "url": "https://127.0.0.1:19443/healthz",
+        "timeout": 6,
+        "insecure": true,
+        "timings": true
+      },
+      "time": "2026-12-28T11:25:57.049Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.410435\nfirst_byte_ms: 7.990088\ntotal_ms: 8.444492\nBody\nready",
+      "status": "Returned",
+      "start": 15.9,
+      "answer": 20.0,
+      "end": 23.7
+    },
+    {
+      "n": 4,
+      "title": "Measure the orders page",
+      "name": "network/curl",
+      "request": "I make a timed request for orders on the same host.",
+      "reply": "The page succeeds but takes about six hundred and fifty eight milliseconds.",
+      "params": {
+        "url": "https://127.0.0.1:19443/orders",
+        "timeout": 6,
+        "insecure": true,
+        "timings": true
+      },
+      "time": "2026-12-28T11:25:57.286Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.270498\nfirst_byte_ms: 657.843998\ntotal_ms: 658.061124\nBody\norder 101",
+      "status": "Returned",
+      "start": 23.7,
+      "answer": 27.6,
+      "end": 33.1
+    },
+    {
+      "n": 5,
+      "title": "Repeat the measurement",
+      "name": "network/curl",
+      "request": "I repeat the orders request to check whether the first call was unusual.",
+      "reply": "The second request takes almost as long. Most of the wait precedes the first byte.",
+      "params": {
+        "url": "https://127.0.0.1:19443/orders",
+        "timeout": 6,
+        "insecure": true,
+        "timings": true
+      },
+      "time": "2026-12-28T11:25:58.171Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.258091\nfirst_byte_ms: 656.289716\ntotal_ms: 656.589783\nBody\norder 101",
+      "status": "Returned",
+      "start": 33.1,
+      "answer": 38.2,
+      "end": 44.3
+    },
+    {
+      "n": 6,
+      "title": "Locate the upstream",
+      "name": "files/read",
+      "request": "I ask the file reader where the proxy sends orders.",
+      "reply": "The rule points to the local application. Its four second timeout allows this request to finish.",
+      "params": {
+        "path": "/run/qa070-ten/nginx.conf",
+        "contains": "/orders",
+        "privileged": true
+      },
+      "time": "2026-12-28T11:25:59.056Z",
+      "result": "17  location = /orders { proxy_read_timeout 4s; proxy_pass http://127.0.0.1:18083/orders; }",
+      "status": "Returned",
+      "start": 44.3,
+      "answer": 48.3,
+      "end": 55.4
+    },
+    {
+      "n": 7,
+      "title": "Bypass the gateway",
+      "name": "network/curl",
+      "request": "I time the same orders request directly at the application.",
+      "reply": "The application takes about six hundred and fifty three milliseconds on its own.",
+      "params": {
+        "url": "http://127.0.0.1:18083/orders",
+        "timeout": 6,
+        "timings": true
+      },
+      "time": "2026-12-28T11:25:59.285Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.303742\nfirst_byte_ms: 653.058394\ntotal_ms: 653.488643\nBody\norder 101",
+      "status": "Returned",
+      "start": 55.4,
+      "answer": 60.0,
+      "end": 65.5
+    },
+    {
+      "n": 8,
+      "title": "Repeat without the proxy",
+      "name": "network/curl",
+      "request": "I run the direct request again to confirm the delay.",
+      "reply": "The wait repeats even with the gateway out of the path.",
+      "params": {
+        "url": "http://127.0.0.1:18083/orders",
+        "timeout": 6,
+        "timings": true
+      },
+      "time": "2026-12-28T11:26:00.166Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.303506\nfirst_byte_ms: 652.865865\ntotal_ms: 653.067245\nBody\norder 101",
+      "status": "Returned",
+      "start": 65.5,
+      "answer": 69.6,
+      "end": 73.5
+    },
+    {
+      "n": 9,
+      "title": "Compare the app health check",
+      "name": "network/curl",
+      "request": "I use the same application port to time its health endpoint.",
+      "reply": "Health responds in about two milliseconds. The delay depends on the handler.",
+      "params": {
+        "url": "http://127.0.0.1:18083/healthz",
+        "timeout": 6,
+        "timings": true
+      },
+      "time": "2026-12-28T11:26:01.047Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.315458\nfirst_byte_ms: 1.770989\ntotal_ms: 2.035592\nBody\nready",
+      "status": "Returned",
+      "start": 73.5,
+      "answer": 78.3,
+      "end": 84.0
+    },
+    {
+      "n": 10,
+      "title": "Check the public route again",
+      "name": "network/curl",
+      "request": "I time the gateway once more before the operator changes the fixture.",
+      "reply": "The order still takes over six hundred milliseconds. We can compare this with the next request.",
+      "params": {
+        "url": "https://127.0.0.1:19443/orders",
+        "timeout": 6,
+        "insecure": true,
+        "timings": true
+      },
+      "time": "2026-12-28T11:26:01.276Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.350939\nfirst_byte_ms: 657.049158\ntotal_ms: 657.204182\nBody\norder 101",
+      "status": "Returned",
+      "start": 84.0,
+      "answer": 89.1,
+      "end": 95.7
+    },
+    {
+      "n": 11,
+      "title": "Measure the restored route",
+      "name": "network/curl",
+      "request": "The operator removes the simulated wait. I repeat the gateway test.",
+      "reply": "The same order now arrives in about eight milliseconds.",
+      "params": {
+        "url": "https://127.0.0.1:19443/orders",
+        "timeout": 6,
+        "insecure": true,
+        "timings": true
+      },
+      "time": "2026-12-28T11:26:03.342Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.211819\nfirst_byte_ms: 7.660136\ntotal_ms: 7.869642\nBody\norder 101",
+      "status": "Returned",
+      "start": 95.7,
+      "answer": 101.0,
+      "end": 105.4
+    },
+    {
+      "n": 12,
+      "title": "Verify the application time",
+      "name": "network/curl",
+      "request": "I time the application directly after the change.",
+      "reply": "The direct request takes about two milliseconds. The extra wait is gone.",
+      "params": {
+        "url": "http://127.0.0.1:18083/orders",
+        "timeout": 6,
+        "timings": true
+      },
+      "time": "2026-12-28T11:26:03.576Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.250762\nfirst_byte_ms: 1.779499\ntotal_ms: 1.965739\nBody\norder 101",
+      "status": "Returned",
+      "start": 105.4,
+      "answer": 109.2,
+      "end": 114.7
+    },
+    {
+      "n": 13,
+      "title": "Compare with the baseline",
+      "name": "network/curl",
+      "request": "I finish by timing the original health check again.",
+      "reply": "Health still responds quickly. The order now takes about as long as the health check.",
+      "params": {
+        "url": "https://127.0.0.1:19443/healthz",
+        "timeout": 6,
+        "insecure": true,
+        "timings": true
+      },
+      "time": "2026-12-28T11:26:03.807Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.321945\nfirst_byte_ms: 6.153088\ntotal_ms: 6.354497\nBody\nready",
+      "status": "Returned",
+      "start": 114.7,
+      "answer": 118.4,
+      "end": 124.3
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        files/read:\n          allowed: true\n          paths:\n            - /run/qa070-ten/nginx.conf",
+    "scope": "The request used the privileged file reader. This excerpt shows just the configuration path for the test proxy.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": false
+  }
+}

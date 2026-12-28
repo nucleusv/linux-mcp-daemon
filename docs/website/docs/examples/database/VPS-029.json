@@ -1,0 +1,231 @@
+{
+  "id": "VPS-029",
+  "task": "Search slowed down after a change. Compare the same lookup before and after the deployment.",
+  "investigation": "The same lookup took 37.8 ms before deployment and 72.1 ms after it. Only previous.lookup has a B-tree index on code. The current plan scans the entire table.",
+  "resolution": "Compare the deployment migrations with the previous index definition. Have the owner restore the missing index if intended, then check the plan and repeat the timed lookup.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Compare the same search key",
+      "finding": "Both queries found the same row. The new lookup took seventy two milliseconds, almost twice as long as the previous one."
+    },
+    {
+      "n": 4,
+      "observation": "Inspect the current plan",
+      "finding": "Postgres plans a sequential scan. It checks the code as a filter while scanning the table."
+    },
+    {
+      "n": 5,
+      "observation": "Inspect the previous plan",
+      "finding": "The previous plan uses an index. I will check whether that index exists in both schemas."
+    },
+    {
+      "n": 6,
+      "observation": "Find the index definition",
+      "finding": "Only the previous table has a B tree index on the code column."
+    },
+    {
+      "n": 7,
+      "observation": "Compare table sizes",
+      "finding": "Both tables have an estimated sixty five thousand rows. Check the migration for the missing index, then repeat the lookup after restoring it."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find the available MCP tools",
+      "name": "tools/list",
+      "request": "Search got slower after deployment. I check the available tools.",
+      "reply": "I can compare the application log with the database query plans.",
+      "params": {},
+      "time": "2026-12-28T17:40:37.466+00:00",
+      "result": "17 tools · excerpt\nsystem/execute\nfiles/list\nfiles/read\nfiles/find\nservices/list\nauth/sudo-rules",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 4.9,
+      "end": 10.3
+    },
+    {
+      "n": 2,
+      "title": "Check the database access rules",
+      "name": "auth/sudo-rules",
+      "request": "Which database checks can I run?",
+      "reply": "This lab allows read only queries through the Postgres client, without sudo.",
+      "params": {
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:40:50.508+00:00",
+      "result": "system/execute · rule excerpt\nAllowed: false\nExecutable: psql\n-X -w -h /run/qa071-lab/case29/socket -U mcp-sudo -d shop29 -c\n\n9 argument patterns",
+      "status": "Returned",
+      "start": 10.3,
+      "answer": 13.0,
+      "end": 18.8
+    },
+    {
+      "n": 3,
+      "title": "Compare the same search key",
+      "name": "files/read",
+      "request": "I read both application timings and compare the search value and returned row.",
+      "reply": "Both queries found the same row. The new lookup took seventy two milliseconds, almost twice as long as the previous one.",
+      "params": {
+        "path": "/run/qa071-lab/case29/app.log",
+        "tail_lines": 30
+      },
+      "time": "2026-12-28T17:40:56.316+00:00",
+      "result": "SELECT i FROM previous.lookup WHERE code=md5('5325')\n37.8 ms · row 5325\n\nSELECT i FROM public.lookup WHERE code=md5('5325')\n72.1 ms · row 5325",
+      "status": "Excerpt",
+      "start": 18.8,
+      "answer": 24.7,
+      "end": 33.4
+    },
+    {
+      "n": 4,
+      "title": "Inspect the current plan",
+      "name": "system/execute",
+      "request": "I ask the query planner how it would find this code in the current table.",
+      "reply": "Postgres plans a sequential scan. It checks the code as a filter while scanning the table.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case29/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop29",
+          "-c",
+          "EXPLAIN SELECT i FROM public.lookup WHERE code=md5('5325')"
+        ],
+        "privileged": false
+      },
+      "time": "2026-12-28T17:41:01.420+00:00",
+      "result": "Seq Scan on lookup  (cost=0.00..1356.50 rows=1 width=4)\nFilter: (code = 'beb04c41b45927cf7e9f8fd4bb519e86'::text)",
+      "status": "Excerpt",
+      "start": 33.4,
+      "answer": 38.4,
+      "end": 44.9
+    },
+    {
+      "n": 5,
+      "title": "Inspect the previous plan",
+      "name": "system/execute",
+      "request": "I run the same plan check against the previous table, with the same search value.",
+      "reply": "The previous plan uses an index. I will check whether that index exists in both schemas.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case29/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop29",
+          "-c",
+          "EXPLAIN SELECT i FROM previous.lookup WHERE code=md5('5325')"
+        ],
+        "privileged": false
+      },
+      "time": "2026-12-28T17:41:05.855+00:00",
+      "result": "Index Scan using lookup_ix on lookup  (cost=0.41..8.43 rows=1 width=4)\nIndex Cond: (code = 'beb04c41b45927cf7e9f8fd4bb519e86'::text)",
+      "status": "Excerpt",
+      "start": 44.9,
+      "answer": 50.8,
+      "end": 57.7
+    },
+    {
+      "n": 6,
+      "title": "Find the index definition",
+      "name": "system/execute",
+      "request": "I compare the index definitions for the two lookup tables.",
+      "reply": "Only the previous table has a B tree index on the code column.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case29/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop29",
+          "-c",
+          "SELECT schemaname, indexname, indexdef FROM pg_indexes WHERE schemaname IN ('public','previous') AND tablename='lookup' ORDER BY schemaname, indexname"
+        ],
+        "privileged": false
+      },
+      "time": "2026-12-28T17:41:06.238+00:00",
+      "result": "schemaname | indexname | indexdef\nprevious | lookup_ix | CREATE INDEX lookup_ix ON previous.lookup USING btree (code)",
+      "status": "Excerpt",
+      "start": 57.7,
+      "answer": 62.0,
+      "end": 67.1
+    },
+    {
+      "n": 7,
+      "title": "Compare table sizes",
+      "name": "system/execute",
+      "request": "I check whether a change in the number of rows could explain the different plans.",
+      "reply": "Both tables have an estimated sixty five thousand rows. Check the migration for the missing index, then repeat the lookup after restoring it.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case29/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop29",
+          "-c",
+          "SELECT n.nspname, c.reltuples, c.relpages FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relname='lookup' AND n.nspname IN ('previous','public')"
+        ],
+        "privileged": false
+      },
+      "time": "2026-12-28T17:41:10.087+00:00",
+      "result": "nspname | reltuples | relpages\npublic | 65000 | 544\nprevious | 65000 | 544",
+      "status": "Excerpt",
+      "start": 67.1,
+      "answer": 72.4,
+      "end": 82.7
+    }
+  ],
+  "status": "Operator action pending",
+  "audit": {
+    "version": "0.7.1 + test-only PostgreSQL extension",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "Each attempt started in a new chat. The agent used MCP only, without SSH or permission to change the system. The video follows the second attempt. The first attempt used the standard 0.7.1 release.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        system/execute:\n          allowed: false\n          executables:\n            /run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql:\n              args:\n              - - -X\n                - -w\n                - -h\n                - /run/qa071-lab/case29/socket\n                - -U\n                - mcp-sudo\n                - -d\n                - shop29\n                - -c\n                - regex: (?i)\\s*(SELECT|SHOW|EXPLAIN|WITH)\\s+[^;\\\\]+;?\\s*",
+    "scope": "This excerpt from mcp-sudo.yaml shows the argument pattern for this database. The test server ran psql without sudo. A separate filter restricted each session to one database and checked each SQL statement. The regular expression alone cannot enforce read-only access. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above.",
+    "failures": [
+      {
+        "version": "0.7.1",
+        "name": "system/execute",
+        "params": {
+          "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+          "args": [
+            "-X",
+            "-w",
+            "-h",
+            "/run/qa071-lab/case29/socket",
+            "-U",
+            "mcp-sudo",
+            "-d",
+            "shop29",
+            "-c",
+            "EXPLAIN SELECT i FROM public.lookup WHERE code=md5('5325')"
+          ],
+          "privileged": false
+        },
+        "reason": "MCPD — system/execute executable is not authorized in mcp-sudo.yaml"
+      }
+    ],
+    "change": "The operator enabled psql on a separate test listener and restarted the investigation in a fresh chat. The standard 0.7.1 release does not support this executable. The socket and client paths belong to this temporary lab."
+  }
+}

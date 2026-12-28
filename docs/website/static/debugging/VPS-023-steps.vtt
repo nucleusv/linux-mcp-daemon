@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.553
+Why can’t the service save a new report? I check the available tools.
+
+00:00:05.230 --> 00:00:09.091
+I can use the file reader to inspect the recorded evidence.
+
+00:00:09.880 --> 00:00:12.291
+Which resources can I read directly?
+
+00:00:12.930 --> 00:00:15.981
+The templates include file paths and service names.
+
+00:00:16.780 --> 00:00:20.492
+I read the result of a small test write before the fault.
+
+00:00:21.130 --> 00:00:24.287
+The lab writer created a file of sixty four bytes.
+
+00:00:25.080 --> 00:00:29.795
+I read the existing report after the operator changes the test mount.
+
+00:00:30.430 --> 00:00:34.419
+The report is still readable. That proves only that reads work.
+
+00:00:35.180 --> 00:00:38.103
+I inspect the latest result from the same writer.
+
+00:00:38.730 --> 00:00:42.186
+Error thirty means the file system is read only.
+
+00:00:42.980 --> 00:00:46.884
+I ask the disk tool how much space the report path has left.
+
+00:00:47.530 --> 00:00:50.111
+There is plenty of room for sixty four bytes.
+
+00:00:50.880 --> 00:00:54.912
+I read a scoped mount probe that includes the access flags.
+
+00:00:55.530 --> 00:00:58.943
+The letters R O confirm that this mount rejects writes.
+
+00:00:59.780 --> 00:01:04.409
+The operator restores the previous lab settings. I check the mount again.
+
+00:01:05.030 --> 00:01:09.361
+The flag now reads R W. The same path allows writes.
+
+00:01:10.180 --> 00:01:13.316
+I ask the file reader for the final write result.
+
+00:01:13.930 --> 00:01:19.007
+The writer created the same file successfully. The change reached the application.

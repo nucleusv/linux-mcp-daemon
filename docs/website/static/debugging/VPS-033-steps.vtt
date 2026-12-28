@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.575
+Could extra commits explain the delay? I check the available tools.
+
+00:00:05.230 --> 00:00:09.454
+I can compare the application timings with database counters.
+
+00:00:10.280 --> 00:00:12.435
+Which database checks can I run?
+
+00:00:13.030 --> 00:00:17.979
+This lab allows read only queries through the Postgres client, without sudo.
+
+00:00:18.780 --> 00:00:24.753
+I compare the application transaction samples for two batches with the same number of sales.
+
+00:00:25.430 --> 00:00:33.323
+The new batch commits every sale separately. It still finishes faster in this sample. I will check the row counts in Postgres.
+
+00:00:34.180 --> 00:00:40.623
+I compare each batch count with the table and database counters. The counters include other sessions.
+
+00:00:41.230 --> 00:00:53.625
+Both batches contain forty five rows. Extra commits are real, but this run did not reproduce the slowdown. Measure commit latency under the same load before changing the code.

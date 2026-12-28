@@ -1,0 +1,222 @@
+{
+  "id": "VPS-013",
+  "task": "Scheduled reports have stopped. Find out whether the worker can still run and whether anything starts it automatically.",
+  "investigation": "A test timer originally ran every two seconds. The timer disappeared from the list. Two checks separated by more than four seconds showed the same last report. A separate manual invocation generated a fresh timestamp.",
+  "resolution": "The lab operator recreated the temporary timer. The timer list showed it active and the worker recorded two new report timestamps. The file in this exercise records when the report worker ran.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Look up the report schedule",
+      "finding": "The test timer runs every two seconds. Its last and next run times are visible."
+    },
+    {
+      "n": 4,
+      "observation": "Find the latest reports",
+      "finding": "The two timestamps are about two seconds apart. They match the schedule."
+    },
+    {
+      "n": 5,
+      "observation": "Check the timer after the gap",
+      "finding": "No timer matches the name. The agent received a valid empty result."
+    },
+    {
+      "n": 6,
+      "observation": "Note the last timestamp",
+      "finding": "The file still has only the two entries from the first check."
+    },
+    {
+      "n": 7,
+      "observation": "Wait through two intervals",
+      "finding": "Neither timestamp has changed. The periodic job has stopped."
+    },
+    {
+      "n": 8,
+      "observation": "Compare a manual run",
+      "finding": "The worker records a later time. It can still generate a report without the timer."
+    },
+    {
+      "n": 9,
+      "observation": "Confirm the new schedule",
+      "finding": "The timer is active again with the original two second interval."
+    },
+    {
+      "n": 10,
+      "observation": "Look for fresh reports",
+      "finding": "Two new timestamps appear. Scheduled reports have resumed."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find a native check",
+      "name": "tools/list",
+      "request": "Why did the scheduled reports stop? I check the available tools.",
+      "reply": "I can use the timer list to check when the job runs.",
+      "params": {},
+      "time": "2026-12-28T11:55:27.709Z",
+      "result": "65 tools · excerpt\ntimers/list\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 4.9,
+      "end": 9.0
+    },
+    {
+      "n": 2,
+      "title": "Review resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:55:27.936Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.0,
+      "answer": 12.0,
+      "end": 15.9
+    },
+    {
+      "n": 3,
+      "title": "Look up the report schedule",
+      "name": "timers/list",
+      "request": "I use the timer list to find the report job and its interval.",
+      "reply": "The test timer runs every two seconds. Its last and next run times are visible.",
+      "params": {
+        "pattern": "qa070-demob4f714*"
+      },
+      "time": "2026-12-28T11:55:31.778Z",
+      "result": "[active] qa070-demob4f714.timer\n  Next: 2026-12-28T11:55:33Z | Last: 2026-12-28T11:55:31Z | Runs: qa070-demob4f714.service\n  Schedule: OnUnitActiveSec=2s; OnActiveSec=1s\n  Desc: QA local worker",
+      "status": "Returned",
+      "start": 15.9,
+      "answer": 20.6,
+      "end": 26.7
+    },
+    {
+      "n": 4,
+      "title": "Find the latest reports",
+      "name": "files/read",
+      "request": "I read the last two report timestamps from the worker output.",
+      "reply": "The two timestamps are about two seconds apart. They match the schedule.",
+      "params": {
+        "path": "/run/qa070-demob4f714/event.log",
+        "tail_lines": 2
+      },
+      "time": "2026-12-28T11:55:32.026Z",
+      "result": "1  report.txt generated at 2026-12-28T11:55:29.315+00:00\n2  report.txt generated at 2026-12-28T11:55:31.296+00:00",
+      "status": "Returned",
+      "start": 26.7,
+      "answer": 31.0,
+      "end": 36.4
+    },
+    {
+      "n": 5,
+      "title": "Check the timer after the gap",
+      "name": "timers/list",
+      "request": "I ask the timer tool for the same name after reports stop.",
+      "reply": "No timer matches the name. The agent received a valid empty result.",
+      "params": {
+        "pattern": "qa070-demob4f714*"
+      },
+      "time": "2026-12-28T11:55:33.366Z",
+      "result": "No timers found matching the criteria.",
+      "status": "No match",
+      "start": 36.4,
+      "answer": 40.9,
+      "end": 46.5
+    },
+    {
+      "n": 6,
+      "title": "Note the last timestamp",
+      "name": "files/read",
+      "request": "I read the worker output to mark the last completed report.",
+      "reply": "The file still has only the two entries from the first check.",
+      "params": {
+        "path": "/run/qa070-demob4f714/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:55:33.610Z",
+      "result": "1  report.txt generated at 2026-12-28T11:55:29.315+00:00\n2  report.txt generated at 2026-12-28T11:55:31.296+00:00",
+      "status": "Returned",
+      "start": 46.5,
+      "answer": 50.9,
+      "end": 55.6
+    },
+    {
+      "n": 7,
+      "title": "Wait through two intervals",
+      "name": "files/read",
+      "request": "I wait through two scheduled runs and read the same file again.",
+      "reply": "Neither timestamp has changed. The periodic job has stopped.",
+      "params": {
+        "path": "/run/qa070-demob4f714/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:55:38.246Z",
+      "result": "1  report.txt generated at 2026-12-28T11:55:29.315+00:00\n2  report.txt generated at 2026-12-28T11:55:31.296+00:00",
+      "status": "Returned",
+      "start": 55.6,
+      "answer": 60.3,
+      "end": 65.4
+    },
+    {
+      "n": 8,
+      "title": "Compare a manual run",
+      "name": "files/read",
+      "request": "The operator runs the same report worker separately. I read its output file.",
+      "reply": "The worker records a later time. It can still generate a report without the timer.",
+      "params": {
+        "path": "/run/qa070-demob4f714/standby.log"
+      },
+      "time": "2026-12-28T11:55:39.076Z",
+      "result": "report.txt generated at 2026-12-28T11:55:38.555+00:00",
+      "status": "Returned",
+      "start": 65.4,
+      "answer": 71.2,
+      "end": 77.3
+    },
+    {
+      "n": 9,
+      "title": "Confirm the new schedule",
+      "name": "timers/list",
+      "request": "The operator recreates the lab timer. I check its interval and state.",
+      "reply": "The timer is active again with the original two second interval.",
+      "params": {
+        "pattern": "qa070-demob4f714*"
+      },
+      "time": "2026-12-28T11:55:43.333Z",
+      "result": "[active] qa070-demob4f714.timer\n  Next: 2026-12-28T11:55:44Z | Last: 2026-12-28T11:55:42Z | Runs: qa070-demob4f714.service\n  Schedule: OnUnitActiveSec=2s; OnActiveSec=1s\n  Desc: QA local worker",
+      "status": "Returned",
+      "start": 77.3,
+      "answer": 82.5,
+      "end": 87.4
+    },
+    {
+      "n": 10,
+      "title": "Look for fresh reports",
+      "name": "files/read",
+      "request": "I read the scheduled output again after the next two runs.",
+      "reply": "Two new timestamps appear. Scheduled reports have resumed.",
+      "params": {
+        "path": "/run/qa070-demob4f714/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:55:43.571Z",
+      "result": "1  report.txt generated at 2026-12-28T11:55:29.315+00:00\n2  report.txt generated at 2026-12-28T11:55:31.296+00:00\n3  report.txt generated at 2026-12-28T11:55:40.830+00:00\n4  report.txt generated at 2026-12-28T11:55:42.842+00:00",
+      "status": "Returned",
+      "start": 87.4,
+      "answer": 91.9,
+      "end": 96.8
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

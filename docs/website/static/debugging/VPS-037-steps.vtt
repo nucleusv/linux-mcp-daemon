@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.639
+Why does the cache reject new entries? I check the available tools.
+
+00:00:05.230 --> 00:00:08.195
+I can use the service resource to check the unit.
+
+00:00:08.980 --> 00:00:11.391
+Which resources can I read directly?
+
+00:00:12.030 --> 00:00:14.441
+I can request service status by name.
+
+00:00:15.280 --> 00:00:19.333
+I use the service resource to check the isolated Redis instance.
+
+00:00:19.930 --> 00:00:23.919
+The unit is running. I still need to test what the client can do.
+
+00:00:24.680 --> 00:00:28.947
+I read the write result and check whether the home page is still cached.
+
+00:00:29.630 --> 00:00:33.875
+The small batch succeeds. The client can also read the home page.
+
+00:00:34.680 --> 00:00:37.560
+I check the client report from the larger batch.
+
+00:00:38.230 --> 00:00:43.969
+Redis rejects a new entry after ninety one writes. The home page remains available.
+
+00:00:44.780 --> 00:00:48.983
+I use the file reader to check the memory ceiling and eviction count.
+
+00:00:49.630 --> 00:00:56.094
+The cache is close to its limit. The policy keeps existing keys, so Redis rejects new data.
+
+00:00:56.880 --> 00:01:01.360
+The operator resets the test cache. I read the smaller batch results.
+
+00:01:02.030 --> 00:01:06.659
+All twenty two writes succeed. The home page also remains readable.

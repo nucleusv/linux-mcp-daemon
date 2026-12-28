@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.532
+Why is the report writing to disk? I check the available tools.
+
+00:00:05.130 --> 00:00:08.415
+I can compare the log with a live execution plan.
+
+00:00:09.180 --> 00:00:11.335
+Which database checks can I run?
+
+00:00:11.930 --> 00:00:16.879
+This lab allows read only queries through the Postgres client, without sudo.
+
+00:00:17.680 --> 00:00:22.693
+I check whether the application ran the same report with the same amount of data.
+
+00:00:23.330 --> 00:00:31.031
+Both runs returned fifty thousand rows. The memory setting fell from sixteen megabytes to sixty four kilobytes.
+
+00:00:31.880 --> 00:00:35.869
+I check the service for this database before I try a query.
+
+00:00:36.530 --> 00:00:41.693
+The service is running. I still need to check what happens when the application connects.
+
+00:00:42.480 --> 00:00:46.960
+I check the actual memory settings and ask where each value came from.
+
+00:00:47.630 --> 00:00:55.033
+The session has just sixty four kilobytes of work memory. Postgres identifies a user setting as the source.
+
+00:00:55.880 --> 00:01:02.173
+I run the read only report with execution statistics and check the plan for temporary writes.
+
+00:01:02.830 --> 00:01:13.966
+The external sort wrote about three megabytes. The hash operation also used disk. Test the earlier memory setting on the reporting job and compare temporary writes.

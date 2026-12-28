@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:05.556
+Why does the new client reject the server certificate? I check the available tools.
+
+00:00:06.230 --> 00:00:10.091
+I can use the file reader to inspect the recorded evidence.
+
+00:00:10.880 --> 00:00:13.291
+Which resources can I read directly?
+
+00:00:13.930 --> 00:00:16.981
+The templates include file paths and service names.
+
+00:00:17.780 --> 00:00:21.791
+I read the test client’s handshake result for the requested name.
+
+00:00:22.430 --> 00:00:27.934
+The verifier rejects orders dot invalid because the certificate does not cover it.
+
+00:00:28.780 --> 00:00:32.001
+I use the connections tool to check the daemon port.
+
+00:00:32.630 --> 00:00:37.707
+The socket is listening. The client got far enough to check the server identity.
+
+00:00:38.480 --> 00:00:42.875
+I use the certificate tool to check the server by its local address.
+
+00:00:43.530 --> 00:00:49.610
+This probe uses the numeric address. The named client needs its own verification test.
+
+00:00:50.380 --> 00:00:56.417
+I read the second client probe. It uses the same trust store and verifies the local address.
+
+00:00:57.030 --> 00:01:04.027
+Verification succeeds with T L S one point three. The server did not need a new trust policy.
+
+00:01:04.880 --> 00:01:08.549
+I request the daemon’s service resource to check its current state.
+
+00:01:09.230 --> 00:01:15.566
+The unit is active and running. The successful client handshake confirms the corrected identity.

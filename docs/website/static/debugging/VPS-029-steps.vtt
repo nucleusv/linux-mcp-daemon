@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.532
+Search got slower after deployment. I check the available tools.
+
+00:00:05.130 --> 00:00:09.674
+I can compare the application log with the database query plans.
+
+00:00:10.480 --> 00:00:12.635
+Which database checks can I run?
+
+00:00:13.230 --> 00:00:18.179
+This lab allows read only queries through the Postgres client, without sudo.
+
+00:00:18.980 --> 00:00:24.335
+I read both application timings and compare the search value and returned row.
+
+00:00:24.930 --> 00:00:32.759
+Both queries found the same row. The new lookup took seventy two milliseconds, almost twice as long as the previous one.
+
+00:00:33.580 --> 00:00:37.953
+I ask the query planner how it would find this code in the current table.
+
+00:00:38.630 --> 00:00:44.283
+Postgres plans a sequential scan. It checks the code as a filter while scanning the table.
+
+00:00:45.080 --> 00:00:50.349
+I run the same plan check against the previous table, with the same search value.
+
+00:00:51.030 --> 00:00:57.067
+The previous plan uses an index. I will check whether that index exists in both schemas.
+
+00:00:57.880 --> 00:01:01.635
+I compare the index definitions for the two lookup tables.
+
+00:01:02.230 --> 00:01:06.497
+Only the previous table has a B tree index on the code column.
+
+00:01:07.280 --> 00:01:12.037
+I check whether a change in the number of rows could explain the different plans.
+
+00:01:12.630 --> 00:01:22.081
+Both tables have an estimated sixty five thousand rows. Check the migration for the missing index, then repeat the lookup after restoring it.
