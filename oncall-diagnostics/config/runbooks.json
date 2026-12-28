@@ -1,0 +1,92 @@
+{
+  "inode-pressure": {
+    "alerts": [
+      "NodeFilesystemFilesFillingUp",
+      "NodeFilesystemAlmostOutOfFiles"
+    ],
+    "instructions": [
+      "Compare free and total inodes on the affected mount with available bytes. Use inodeFacts.target and inodeFacts.gap if supplied. The 40% reserve is an operator target, independent of the alert rule. Low inode counts alone do not prove a failed write.",
+      "Name the directory with the most measured paths and its count. Compare this sample with the used inode count. Multiple hard links can share an inode. A short scan cannot identify an application, a file lifecycle or a writer.",
+      "Ask the operator to compare two free inode readings a minute apart and check counts by directory. If the count keeps falling, match new paths to process logs in the same minute. Ask the service owner to reduce file creation or provide more inodes when the writer is known. Otherwise preserve the data and pass the measurements to the storage team. Confirm the target count in two readings and check the alert state. If the forecast still fires, check the trend and the rule window."
+    ]
+  },
+  "filesystem-space": {
+    "alerts": [
+      "NodeFilesystemSpaceFillingUp",
+      "NodeFilesystemAlmostOutOfSpace"
+    ],
+    "instructions": [
+      "Use the actual alert mount, state, timestamp and severity. Contrast the exporter observation with the live MCP filesystem sample. State when they differ. Distinguish an observed low reserve from a forecast, and current utilization from a historical write rate.",
+      "Name the deepest measured directory, its allocated bytes and its share of occupied space. Name the largest measured files with sizes, including ties. These are allocated blocks, not file contents. Never sum a parent and its children. Distinguish a full mount from the rest of the node. Do not claim age, file ownership, writer identity, disposability or growth unless measured.",
+      "Use the supplied recovery calculation. State the bytes needed for the requested headroom, how many measured candidates cover the gap and the expected percentage after release. Reclaimable bytes are an upper bound. An open descriptor, hard link or concurrent write can prevent the projected gain.",
+      "Compare the size and modification time of each measured candidate twice, a minute apart. Check whether a process still has it open for writing. Identify the process and match it to the mount and timestamps before recommending application-specific checks. Filenames alone cannot establish purpose or ownership.",
+      "Estimate the smallest number of measured files that could cover the gap. Give an example and its expected gain. For active files, ask the service owner to slow writes or use a verified separate volume. If the data must stay, quantify extra capacity. Do not recommend deleting unverified files. A rename on the same mount releases no blocks. If the expected space does not return, check open descriptors and hard links. Verify the projected reserve twice."
+    ]
+  },
+  "cpu-quota": {
+    "alerts": [
+      "CPUThrottlingHigh"
+    ],
+    "instructions": [
+      "Identify the pod and container and contrast sustained CPU usage with the configured limit, throttled periods and application latency. A high ratio alone does not prove host saturation. Compare a replica under a higher CPU limit in a canary, or lower burst concurrency. Use latency and throttled periods over the same five-minute window as exit criteria."
+    ]
+  },
+  "restart-loop": {
+    "alerts": [
+      "KubePodCrashLooping",
+      "KubeContainerWaiting"
+    ],
+    "instructions": [
+      "Separate failure to start from repeated exits. Identify the container and last termination reason, exit code and restart delta. If these are missing, specify the exact pod events and previous container logs an operator should inspect. Choose rollback only for a demonstrated regression. Distinguish OOM from a probe failure. Verify availability and zero new restarts through two probe windows."
+    ]
+  },
+  "memory": {
+    "alerts": [
+      "NodeMemoryHighUtilization",
+      "NodeMemoryMajorPagesFaults",
+      "NodeMemoryMajorPageFaults"
+    ],
+    "instructions": [
+      "Measure available memory, swap activity and the largest resident consumers. Compare the times with the incident and distinguish reclaimable cache from sustained pressure. Name which measurement would justify reducing concurrency, scaling or rolling back. Check for new OOM kills and recovery of available memory."
+    ]
+  },
+  "process-exit": {
+    "alerts": [
+      "KubeJobFailed"
+    ],
+    "instructions": [
+      "Check the last exit code, previous and current termination reasons, restarts and log counters for the same pod. Compare a reported allocation to the cgroup limit. Distinguish an exit after a missing config file from allocation failure. Exit 137 alone is not proof of OOM. Ask for the cgroup oom_kill counter when needed."
+    ]
+  },
+  "availability": {
+    "alerts": [
+      "KubePodNotReady",
+      "KubeDeploymentRolloutStuck",
+      "KubeDeploymentReplicasMismatch",
+      "KubeStatefulSetReplicasMismatch",
+      "KubeDaemonSetRolloutStuck",
+      "KubePdbNotEnoughHealthyPods"
+    ],
+    "instructions": [
+      "Compare desired, created, scheduled and ready counts. If no pod exists, check ReplicaSet FailedCreate events, service account, quota and admission errors. For a running but unready pod inspect its readiness probe and endpoint. Use restart and exit evidence to prioritize an application failure. A PDB describes eviction constraints. It does not make pods unhealthy."
+    ]
+  },
+  "namespace-quota": {
+    "alerts": [
+      "KubeQuotaAlmostFull",
+      "KubeQuotaFullyUsed",
+      "KubeQuotaExceeded"
+    ],
+    "instructions": [
+      "State which resource and quota are affected. Calculate the gap using used and hard in the same unit. Explain whether requests or limits leave room for a new replica. Verify a rejection event before claiming blocked admissions. Do not claim the node ran out of memory."
+    ]
+  },
+  "scrape": {
+    "alerts": [
+      "TargetDown"
+    ],
+    "instructions": [
+      "Distinguish a failed scrape from failed application traffic. Compare healthy versus discovered targets. Inspect the exact port, listener, endpoints and Prometheus target error. Distinguish refused, timeout and TLS errors only if the data supports one of them. Verify recovery with up = 1."
+    ]
+  }
+}

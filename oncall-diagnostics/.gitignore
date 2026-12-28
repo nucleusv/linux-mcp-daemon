@@ -1,0 +1,26 @@
+# Local deployment overlays, generated reports and drill data
+/private/
+/secrets/
+/reports/
+/temp/
+/tmp/
+.env
+.env.*
+*.pem
+*.key
+*.token
+*.htpasswd
+*.secret.*
+*.secret
+*.local.*
+*.kubeconfig
+*secret*.yaml
+*secret*.yml
+*.html
+*.jsonl
+/drill.json
+/cases.json
+/answers.json
+/scores.json
+/node_modules/
+.DS_Store

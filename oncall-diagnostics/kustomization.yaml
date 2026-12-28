@@ -1,0 +1,48 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- k8s/storage.yaml
+- k8s/web.yaml
+- k8s/worker.yaml
+configMapGenerator:
+- name: oncall-reports
+  namespace: oncall
+  files:
+  - src/web.mts
+  - src/grafana.mts
+  - src/language.mts
+  - src/catalog.mts
+  - src/groups.mts
+  - src/history.mts
+  - src/archive.mts
+  - src/timeline.mts
+  - src/display.mts
+- name: oncall-diagnostics-source
+  namespace: oncall
+  files:
+  - src/service.mts
+  - src/workload.mts
+  - src/notes.mts
+  - src/editor.mts
+  - src/grafana.mts
+  - src/archive.mts
+  - src/configuration.mts
+  - src/timeline.mts
+  - src/display.mts
+  - src/webhook.mts
+  - src/disk.mts
+  - src/monitoring.mts
+  - src/proof.mts
+  - src/plan.mts
+  - src/history.mts
+- name: oncall-diagnostics-settings
+  namespace: oncall
+  files:
+  - config/topology.json
+  - config/worker.json
+  - config/agent.md
+  - config/runbooks.json
+- name: oncall-diagnostics-monitoring
+  namespace: oncall
+  files:
+  - config/monitoring.json

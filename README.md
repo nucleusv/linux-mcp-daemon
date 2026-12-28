@@ -102,6 +102,12 @@ claude mcp add --transport sse linux-my-host https://my-host:9091/sse \
 
 Claude Desktop, other clients and CA-signed certificates: [Connect an AI agent](https://nucleusv.github.io/linux-mcp-daemon/ai-agent-configuration/).
 
+## Investigate a Grafana OnCall alert
+
+[OnCall Diagnostics](oncall-diagnostics/README.md) is a demo integration. Trigger a webhook on an alert group to collect read-only host checks through Linux MCPd, metrics from Prometheus and application logs from VictoriaLogs. The Node.js worker asks OpenAI for an English and Russian report and posts the report and history links in the same alert group.
+
+Use the [installation guide](oncall-diagnostics/docs/install.md) to set up an isolated test environment. See the [webhook menu](oncall-diagnostics/docs/screenshots/actions-webhook.jpg) and the [report link in OnCall](oncall-diagnostics/docs/screenshots/report-note.jpg).
+
 ## Usage with `linuxctl`
 
 `linuxctl` will feel familiar to anyone who has used `kubectl`. Commands follow one pattern, `linuxctl <verb> <group> [keyword] [args]`. The program asks the server what it offers, so new tools work without updating the client. See the [linuxctl docs](https://nucleusv.github.io/linux-mcp-daemon/linuxctl/overview) or `man linuxctl`.
@@ -226,6 +232,7 @@ export PATH="$PWD/executables:$PATH"
   - `kernel/`, `procstat/`, `docker/`: `/proc` parsing and the Docker Engine API client.
   - `logging/`, `version/`: structured logging, build version.
 - `k8s/`: Kubernetes manifests.
+- [`oncall-diagnostics/`](oncall-diagnostics/): Grafana OnCall demo, agent instructions, worker, report reader, Kubernetes manifests and tests.
 - `scripts/`: build and deployment automation.
 
 ## Releases
