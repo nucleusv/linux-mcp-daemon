@@ -1,0 +1,72 @@
+name: MCP Registry
+
+on:
+  workflow_dispatch:
+  # The release workflow creates the GitHub release with GITHUB_TOKEN.
+  # A release.published event from that token cannot start another workflow.
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: mcp-registry
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'nucleusv/linux-mcp-daemon' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Read the latest stable release manifest
+        id: manifest
+        env:
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=$(gh api "repos/$REPO/releases/latest" --jq '.tag_name')
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          # Read only metadata. Never check out or run code from a release tag.
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$REPO/contents/server.json?ref=$tag" > server.json
+          version=${tag#v}
+          jq -e --arg version "$version" --arg repo "$REPO" '
+            .version == $version and .name == ("io.github." + $repo) and
+            .repository.url == ("https://github.com/" + $repo)
+          ' server.json >/dev/null
+          uri=$(jq -r '.name | @uri' server.json)
+          endpoint="https://registry.modelcontextprotocol.io/v0.1/servers/$uri/versions/$version"
+          # A network failure is not evidence that the release is missing.
+          status=$(curl -sS --retry 3 --max-time 20 -o entry.json -w '%{http_code}' "$endpoint")
+          case "$status" in
+            200) jq -e --arg version "$version" '.server.version == $version' entry.json >/dev/null
+                 echo "Version $version is already registered." ;;
+            404) echo "publish=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::Registry lookup returned HTTP $status"; exit 1 ;;
+          esac
+      - name: Verify the publisher and register the release with GitHub OIDC
+        if: steps.manifest.outputs.publish == 'true'
+        env:
+          PUBLISHER_VERSION: v1.8.47
+          SHA256: 3c85748eb18d1cc31b12c306e50cecf5a5b61eb8e501e57732cea5f361648917
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          curl -fsSL --retry 3 --max-time 60 -o "$archive" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/$PUBLISHER_VERSION/$archive"
+          echo "$SHA256  $archive" | sha256sum --check -
+          tar -xzf "$archive" mcp-publisher
+          ./mcp-publisher validate server.json
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish server.json
