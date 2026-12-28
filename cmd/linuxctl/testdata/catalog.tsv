@@ -89,7 +89,7 @@ tool	processes/top	get processes top	human_readable,interval_ms,limit,output_for
 tool	services/list	get system services	active_state,load_state,output_format,pattern,privileged,sub_state	10aef3136195
 tool	services/manage	disable system services; enable system services; reload system services; restart system services; start system services; stop system services	action*,privileged,service*	1699cb8da001
 tool	system/activity	get system activity	count,interval_seconds,view	b80e4314c41b
-tool	system/execute	execute command	args*,path*,privileged	ae9c70809d18
+tool	system/execute	execute command	args*,path*,privileged	e2f3cf3afa7a
 tool	system/os-release	get system os-release	output_format	392debdfc89e
 tool	system/packages	get system packages	name,output_format,privileged,view	c7a6e956c989
 tool	timers/list	get timers	active_state,output_format,pattern,privileged	faf986c736f9
