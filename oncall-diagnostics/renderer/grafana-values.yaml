@@ -1,0 +1,10 @@
+grafana:
+  env:
+    GF_RENDERING_SERVER_URL: http://grafana-image-renderer.infra.svc.cluster.local:8081/render
+    GF_RENDERING_CALLBACK_URL: http://grafana.monitoring.svc.cluster.local/
+    GF_RENDERING_CONCURRENT_RENDER_REQUEST_LIMIT: "1"
+  envValueFrom:
+    GF_RENDERING_RENDERER_TOKEN:
+      secretKeyRef:
+        name: grafana-renderer-auth
+        key: token

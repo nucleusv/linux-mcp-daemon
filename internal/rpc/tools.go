@@ -67,7 +67,7 @@ func (h *RPCHandler) HandleToolsList(session *Session, resp *JSONRPCResponse) {
 				"name":          "system/execute",
 				"tools_group":   "command",
 				"linuxctl_verb": "execute",
-				"description":   "Execute a command by its absolute path and arguments. The call uses the Linux account associated with the token by default. The absolute executable path and the ordered args array must match an exact rule in mcp-sudo.yaml. Privileged execution requires a separate opt-in and only supports approved read-only commands. Returns exit_code, stdout, stderr and truncation and timeout flags. No shell is used.",
+				"description":   "Execute a command by its absolute path and arguments. The call uses the Linux account associated with the token by default. The absolute executable path and the ordered args array must match one complete argument sequence in mcp-sudo.yaml. Each argument matches a literal or a full-string regex. Built-in command restrictions still apply. Privileged execution requires a separate opt-in and only supports approved read-only commands. Returns exit_code, stdout, stderr and truncation and timeout flags. No shell is used.",
 				"inputSchema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
 					"path":       map[string]interface{}{"type": "string", "description": "Absolute executable path from the caller's grant"},
 					"args":       map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}, "description": "Arguments in exact order, without the executable. Use [] for no arguments."},

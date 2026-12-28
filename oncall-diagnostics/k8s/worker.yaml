@@ -1,0 +1,152 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: oncall-diagnostics
+  namespace: oncall
+spec:
+  selector:
+    app: oncall-diagnostics
+  ports:
+  - name: http
+    port: 8787
+    targetPort: 8787
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oncall-diagnostics
+  namespace: oncall
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: &id001
+      app: oncall-diagnostics
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 150
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: diagnostics
+        image: node:24-alpine
+        command:
+        - node
+        - /app/service.mts
+        ports:
+        - name: http
+          containerPort: 8787
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+          limits:
+            cpu: 750m
+            memory: 320Mi
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8787
+          periodSeconds: 5
+        env:
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: oncall-diagnostics-openai
+              key: OPENAI_API_KEY
+        volumeMounts:
+        - name: code
+          mountPath: /app
+          readOnly: true
+        - name: config
+          mountPath: /config
+          readOnly: true
+        - name: archive
+          mountPath: /reports
+          readOnly: false
+      volumes:
+      - name: archive
+        persistentVolumeClaim:
+          claimName: oncall-reports
+      - name: code
+        configMap:
+          name: oncall-diagnostics-source
+      - name: config
+        projected:
+          defaultMode: 292
+          sources:
+          - configMap:
+              name: oncall-diagnostics-settings
+          - configMap:
+              name: oncall-diagnostics-monitoring
+          - secret:
+              name: oncall-diagnostics-auth
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: oncall-diagnostics-gateway
+  namespace: oncall
+spec:
+  basicAuth:
+    secret: oncall-diagnostics-gateway
+    realm: OnCall
+    removeHeader: false
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: oncall-diagnostics
+  namespace: oncall
+spec:
+  entryPoints:
+  - websecure
+  routes:
+  - kind: Rule
+    match: Host(`oncall-diagnostics.example.com`) && Path(`/internal/oncall-diagnostics/v1/collect`)
+      && Method(`POST`)
+    services:
+    - name: oncall-diagnostics
+      port: 8787
+    middlewares:
+    - name: oncall-diagnostics-gateway
+    priority: 100
+  tls:
+    certResolver: letsencrypt
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: oncall-diagnostics-only-traefik
+  namespace: oncall
+spec:
+  podSelector:
+    matchLabels:
+      app: oncall-diagnostics
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: traefik
+    ports:
+    - port: 8787
+      protocol: TCP

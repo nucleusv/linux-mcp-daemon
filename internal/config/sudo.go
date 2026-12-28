@@ -161,7 +161,7 @@ func ParseSudoConfig(data []byte, strict bool) (*SudoConfig, error) {
 					return nil, fmt.Errorf("user %q: system/execute executable %q needs an args list", username, executable)
 				}
 				for _, args := range rule.Args {
-					if args == nil || !HostExecSupported(executable, args, false) {
+					if args == nil || !args.supported(executable) {
 						return nil, fmt.Errorf("user %q: unsupported system/execute invocation for %q", username, executable)
 					}
 				}

@@ -171,7 +171,7 @@ Use this list to look up a tool name, a resource URI, or the parameters in a res
 - [`services/manage`](./tools/services/manage) - Control systemd services (start, stop, restart, enable, disable).
 - [`services/list`](./tools/services/list) - Lists systemd services with optional filtering.
 - [`system/os-release`](./tools/system/os-release) - Retrieves Linux distribution and kernel version.
-- [`system/execute`](./tools/system/execute) - Executes a command after checking the executable path and exact argument array.
+- [`system/execute`](./tools/system/execute) - Executes a command after checking the executable path and each argument against a literal or a full-match regex.
 - [`system/activity`](./tools/system/activity) - Samples live CPU, load, memory, paging, disk and interface activity.
 - [`system/packages`](./tools/system/packages) - Lists installed packages, auto-detecting the package manager (dpkg, apk; rpm-based systems aren't supported natively yet).
 

@@ -211,6 +211,10 @@ Changes:
 
 See [`daemon/reload-config`](../mcp-api/tools/daemon/reload-config) for settings that still require a restart.
 
+## Match command arguments
+
+For `system/execute`, grant each executable by absolute path. Each inner `args` list describes one complete invocation. A string matches literally. Starting in 0.7.1, a `regex` object matches the entire argument at that position. See [both YAML formats and the examples](../mcp-api/tools/system/execute#match-one-argument-with-a-regular-expression).
+
 ## Full reference example
 
 Use the `privileged` example in `configs/mcp-sudo.yaml` to look up grant names and settings. It includes every tool and resource, and access to the whole filesystem for path tools. Copy only the entries your user needs.
