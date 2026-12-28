@@ -18,24 +18,11 @@ A network client sends a bearer token to identify its MCP account. Most tools ru
 
 The usual setup is a daemon over HTTPS. A client can also start [`mcpd stdio`](configuration/stdio-mode) on Linux, including through SSH. For the connection options and required settings, see [AI Agent Configuration](ai-agent-configuration).
 
-## Investigate a Grafana OnCall alert
+## Incident investigation
 
-Suppose Grafana reports that a disk is almost full. In **OnCall → Alert groups**, open the alert group and choose **Actions → Trigger webhook**. Select **Investigate root cause via MCP** and click **Trigger webhook**.
+The [Grafana OnCall integration](integrations/grafana-oncall/index.md) helps on-call engineers investigate alerts. When an engineer starts an investigation, the worker automatically collects metrics, logs and host data. The model uses that evidence to suggest possible causes and choose follow-up checks. The [investigation reports](integrations/grafana-oncall/test-reports/index.mdx) show what each check found, which cause the evidence supports and what the engineer can do next.
 
-The OnCall Diagnostics worker posts a start note, checks the Prometheus history and uses MCPd to inspect the affected host. It adds a report link to the alert group. In the [disk space example](integrations/grafana-oncall/test-reports/disk-space.mdx), free space drops from 68% to 8%. Compare the graph with the export files in the report to see what took up the space.
-
-Open **Integrations → Grafana OnCall** for the [webhook setup and request flow](integrations/grafana-oncall/index.md). The integration is a demo for an isolated lab. The [test reports](integrations/grafana-oncall/test-reports/index.mdx) also cover a failed job and a pod quota.
-
-## Follow a debugging session
-
-Open **How it works → [50 debugging cases and videos](examples/debugging-cases.mdx)**. Pick a step in the player to jump to the MCP request, then choose **Response** to see what came back.
-
-| Symptom | What to look for |
-| --- | --- |
-| [Large uploads return HTTP 413](examples/web-and-network/VPS-004.mdx) | Compare the first rejected upload with the proxy limit. |
-| [A resized disk still looks too small](examples/storage/VPS-025.mdx) | Compare the filesystem capacity with the size of the backing device. |
-| [One order update hangs](examples/database/VPS-028.mdx) | Find the PostgreSQL session holding the lock. This case uses a test extension. |
-| [Only the shop charts stop updating](examples/monitoring/VPS-040.mdx) | Compare the shop endpoint with the other Prometheus targets. |
+The [50 debugging examples with videos](examples/debugging-cases.mdx) show how an AI agent works with MCPd. Each example shows the requests the agent sends, the responses it receives and how it reaches its conclusion. See [why a filesystem still reports its old size](examples/storage/VPS-025.mdx) or [which transaction is blocking an order update](examples/database/VPS-028.mdx). The checks an agent chooses and the conclusions it draws depend on both the agent and the model it uses.
 
 ## Where to go next
 
