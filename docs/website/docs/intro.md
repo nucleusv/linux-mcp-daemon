@@ -4,7 +4,9 @@ slug: /introduction
 sidebar_position: 1
 ---
 
-<p align="center"><img src={require('@site/static/img/mcpd-badge.webp').default} alt="mcpd: a penguin in sunglasses" width="240" height="240" fetchPriority="high" /></p>
+import ProjectBadge from '@site/src/components/ProjectBadge';
+
+<p align="center"><ProjectBadge size={240} alt="mcpd: a penguin in sunglasses" /></p>
 
 # Introduction
 

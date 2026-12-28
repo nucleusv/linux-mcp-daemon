@@ -4,6 +4,7 @@
 // There are various equivalent ways to declare your Docusaurus config.
 // See: https://docusaurus.io/docs/api/docusaurus-config
 
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {themes as prismThemes} from 'prism-react-renderer';
 
@@ -16,6 +17,9 @@ const siteRoot = '/linux-mcp-daemon/';
 const baseUrl = process.env.DOCS_BASE_URL || siteRoot;
 // Keep the small navigation logo in the first response, even on a cold Pages cache.
 const navbarMark = readFileSync(require.resolve('./static/img/logo.webp')).toString('base64');
+const badgeVersion = createHash('sha256')
+  .update(readFileSync(require.resolve('./static/img/mcpd-badge.webp')))
+  .digest('hex').slice(0, 12);
 const docsVersion = process.env.DOCS_VERSION || 'next';
 
 /** @type {import('@docusaurus/types').Config} */
@@ -33,7 +37,7 @@ const config = {
   url: 'https://nucleusv.github.io',
   // Set the /<baseUrl>/ pathname under which your site is served
   baseUrl,
-  customFields: {siteRoot, docsVersion},
+  customFields: {siteRoot, docsVersion, badgeVersion},
 
   // docs/imgs holds images shared with the repo README (e.g. the
   // architecture diagram), served from here too so there's one copy.

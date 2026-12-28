@@ -2,7 +2,7 @@ import React from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import useBaseUrl from '@docusaurus/useBaseUrl';
+import ProjectBadge from '@site/src/components/ProjectBadge';
 import Layout from '@theme/Layout';
 
 import styles from './index.module.css';
@@ -14,7 +14,7 @@ function HomepageHeader() {
     <header className={clsx('hero', styles.heroBanner)}>
       <div className="container">
         <Link to={introduction} aria-label="Read the Documentation">
-          <img src={useBaseUrl('/img/mcpd-badge.webp')} alt="" width="260" height="260" fetchPriority="high" />
+          <ProjectBadge size={260} />
         </Link>
         <h1 className="hero__title">{siteConfig.title}</h1>
         <p className="hero__subtitle">{siteConfig.tagline}</p>
