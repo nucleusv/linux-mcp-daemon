@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:05.023
+Can this account read the report job’s journal? I check the available tools.
+
+00:00:05.630 --> 00:00:08.574
+I can use the journal tool to look for the job.
+
+00:00:09.380 --> 00:00:11.791
+Which resources can I read directly?
+
+00:00:12.430 --> 00:00:15.481
+The templates include file paths and service names.
+
+00:00:16.280 --> 00:00:20.269
+I ask the journal tool for one job name in the last ten minutes.
+
+00:00:20.930 --> 00:00:26.733
+The account cannot open the journal. This error tells us nothing about whether the job ran.
+
+00:00:27.580 --> 00:00:31.505
+I request the same filtered read with the privilege flag set.
+
+00:00:32.130 --> 00:00:37.229
+The policy denies this request. I stop here and report the missing permission.
+
+00:00:38.080 --> 00:00:42.624
+The operator supplies one approved line. I read it with the file tool.
+
+00:00:43.230 --> 00:00:48.798
+The unit recorded seventeen deliveries. The missing result came from restricted access.
+
+00:00:49.580 --> 00:00:54.593
+I repeat the original query to check whether the operator changed access.
+
+00:00:55.230 --> 00:01:02.142
+The account still gets a permission error. The operator shared one result and kept the access policy in place.

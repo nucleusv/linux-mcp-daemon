@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.852
+Why does the application stop under load? I check the available tools.
+
+00:00:05.530 --> 00:00:09.391
+I can use the file reader to inspect the recorded evidence.
+
+00:00:10.180 --> 00:00:12.591
+Which resources can I read directly?
+
+00:00:13.230 --> 00:00:16.281
+The templates include file paths and service names.
+
+00:00:17.080 --> 00:00:21.859
+I use the file reader to check the worker output while the first job starts.
+
+00:00:22.530 --> 00:00:27.415
+The file has no lines yet. The job may still be preparing its report.
+
+00:00:28.180 --> 00:00:32.084
+I read the output again after the worker makes its allocation.
+
+00:00:32.730 --> 00:00:36.783
+The first run completes with a sixty mebibyte address space limit.
+
+00:00:37.580 --> 00:00:42.060
+I read the output just after the operator starts a replacement worker.
+
+00:00:42.730 --> 00:00:48.383
+Only the original lines are visible. I need the allocation size and the next result.
+
+00:00:49.180 --> 00:00:53.233
+I use the file tool to check the test report’s buffer size.
+
+00:00:53.830 --> 00:00:57.457
+The worker needs a single buffer of twenty nine mebibytes.
+
+00:00:58.280 --> 00:01:03.187
+I request the service status after the worker attempts to reserve the buffer.
+
+00:01:03.830 --> 00:01:07.734
+The unit entered the failed state. Its log can tell us why.
+
+00:01:08.580 --> 00:01:12.996
+I read the recent worker messages and compare the limits in bytes.
+
+00:01:13.630 --> 00:01:20.755
+The second limit is twenty four mebibytes. Even the buffer alone exceeds that limit. The allocation failed.
+
+00:01:21.580 --> 00:01:26.487
+The operator restores the earlier limit. I look for a new completion message.
+
+00:01:27.130 --> 00:01:32.719
+The last entry is still the earlier error. This check is too early to confirm recovery.
+
+00:01:33.480 --> 00:01:38.984
+I read the latest messages after the replacement worker has had time to finish.
+
+00:01:39.630 --> 00:01:44.067
+The worker reports the larger limit and finishes the report successfully.

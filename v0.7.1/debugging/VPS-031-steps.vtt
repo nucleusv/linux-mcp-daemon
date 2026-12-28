@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.703
+Eight requests arrived together. I check which tools can measure the delay.
+
+00:00:05.330 --> 00:00:09.725
+I can read the application timings and check for database waits.
+
+00:00:10.580 --> 00:00:12.735
+Which database checks can I run?
+
+00:00:13.330 --> 00:00:18.279
+This lab allows read only queries through the Postgres client, without sudo.
+
+00:00:19.080 --> 00:00:23.645
+I compare the queue time with the database time for both releases.
+
+00:00:24.330 --> 00:00:34.143
+The previous release started four requests together. The new one starts roughly one every hundred milliseconds. Most of the delay happens before the query.
+
+00:00:34.980 --> 00:00:39.972
+I check for waiting sessions and blocking transactions while the service is running.
+
+00:00:40.630 --> 00:00:48.139
+The query returns no matching sessions. The burst has ended, so this snapshot cannot rule out an earlier wait.
+
+00:00:48.980 --> 00:00:54.207
+I check whether the case directory contains a pool configuration or a trace.
+
+00:00:54.830 --> 00:01:03.363
+The directory has the log, database files and a socket. I cannot verify the pool size from a configuration file here.
+
+00:01:04.180 --> 00:01:08.745
+I check the number of connections, deadlocks and the configured connection limit.
+
+00:01:09.430 --> 00:01:18.753
+I see one connection, no recorded deadlocks and a limit of twelve. Compare the application pool and worker settings, then repeat the burst.

@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:05.385
+What causes the regular spikes in processor use? I check the available tools.
+
+00:00:06.030 --> 00:00:09.251
+I can use the timer list to check when the job runs.
+
+00:00:10.080 --> 00:00:12.491
+Which resources can I read directly?
+
+00:00:13.130 --> 00:00:16.181
+The templates include file paths and service names.
+
+00:00:16.980 --> 00:00:21.012
+I use the timer list to check the schedule of this lab worker.
+
+00:00:21.630 --> 00:00:27.475
+The timer is active. A new job starts every three seconds in this accelerated test.
+
+00:00:28.280 --> 00:00:32.760
+I read the worker output to compare its start time and processor use.
+
+00:00:33.430 --> 00:00:39.361
+The first job starts at the scheduled time and uses a little under half a second of processor time.
+
+00:00:40.180 --> 00:00:43.956
+I read the same file after one more scheduled interval.
+
+00:00:44.630 --> 00:00:50.049
+The next job starts three seconds later and uses the same amount of processor time.
+
+00:00:50.880 --> 00:00:53.909
+I check whether a third run keeps the same interval.
+
+00:00:54.530 --> 00:01:00.781
+Three starts now appear. Each job reports about four tenths of a second of processor time.
+
+00:01:01.580 --> 00:01:06.849
+I ask the timer tool to compare its last launch with the worker’s latest entry.
+
+00:01:07.530 --> 00:01:13.738
+The last timer activation matches the third job. The next launch is due three seconds later.
+
+00:01:14.580 --> 00:01:18.996
+The operator stops this temporary timer. I repeat the timer lookup.
+
+00:01:19.630 --> 00:01:23.150
+The timer tool returns no match for this lab job.
+
+00:01:23.980 --> 00:01:27.884
+I read the last output before the next expected interval.
+
+00:01:28.530 --> 00:01:31.602
+The file contains the same three completed jobs.
+
+00:01:32.380 --> 00:01:36.945
+I wait four seconds and ask the file tool for the worker output again.
+
+00:01:37.630 --> 00:01:42.729
+The fourth job never appears. Stopping the schedule removed the repeating work.

@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.873
+Why do all three charts have the same gap? I check the available tools.
+
+00:00:05.530 --> 00:00:08.367
+I can use the network tools to test the service.
+
+00:00:09.180 --> 00:00:11.591
+Which resources can I read directly?
+
+00:00:12.230 --> 00:00:15.281
+The templates include file paths and service names.
+
+00:00:16.080 --> 00:00:19.771
+I query the three targets before the exercise begins.
+
+00:00:20.430 --> 00:00:23.843
+All three targets have recent successful samples.
+
+00:00:24.680 --> 00:00:29.075
+I read the state of the disposable collector through the service resource.
+
+00:00:29.730 --> 00:00:34.914
+The private collector is running. The operator will pause this process for one minute.
+
+00:00:35.680 --> 00:00:39.925
+With the collector paused, I call the shop itself using the web tool.
+
+00:00:40.530 --> 00:00:45.117
+The shop returns two hundred. This request needed no monitoring server.
+
+00:00:45.880 --> 00:00:49.827
+I request the page again about fifteen seconds into the pause.
+
+00:00:50.430 --> 00:00:54.078
+The request counter advances and the page still answers.
+
+00:00:54.880 --> 00:00:58.613
+I make a third direct request about halfway through the test.
+
+00:00:59.230 --> 00:01:04.990
+This check also succeeds. A short failure between these samples could still go unnoticed.
+
+00:01:05.780 --> 00:01:09.791
+I call the same page about forty five seconds into the pause.
+
+00:01:10.430 --> 00:01:16.019
+All four requests succeeded at distinct times. Now we can compare the stored samples.
+
+00:01:16.780 --> 00:01:21.175
+The operator resumes the collector. I query the current target states.
+
+00:01:21.830 --> 00:01:27.590
+All three jobs report one again. Their current state cannot describe the missing interval.
+
+00:01:28.380 --> 00:01:32.945
+I ask Prometheus how many samples it stored in the middle of the pause.
+
+00:01:33.630 --> 00:01:39.987
+The query uses zero when there are no matches. No target contributed a sample in that window.
+
+00:01:40.780 --> 00:01:47.201
+I use Prometheus to measure the largest jump between adjacent sample timestamps for each job.
+
+00:01:47.830 --> 00:01:54.337
+Each job shows a gap of about sixty two seconds. The shared pause explains the missing chart data.

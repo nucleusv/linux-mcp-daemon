@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.980
+What happened before the checkout alert cleared? I check the available tools.
+
+00:00:05.630 --> 00:00:08.467
+I can use the network tools to test the service.
+
+00:00:09.280 --> 00:00:11.691
+Which resources can I read directly?
+
+00:00:12.330 --> 00:00:15.381
+The templates include file paths and service names.
+
+00:00:16.180 --> 00:00:19.423
+I use the web tool to test the current checkout route.
+
+00:00:20.030 --> 00:00:25.342
+The shop responds now. One success cannot tell us what the earlier requests saw.
+
+00:00:26.180 --> 00:00:30.233
+I use the file reader to get the counters before the test window.
+
+00:00:30.830 --> 00:00:32.686
+Both counters start at zero.
+
+00:00:33.480 --> 00:00:37.064
+I read the same counters at the end of the alert window.
+
+00:00:37.730 --> 00:00:41.762
+Three of the first six requests failed. That is half the sample.
+
+00:00:42.580 --> 00:00:45.780
+I filter the checkout log for status five oh three.
+
+00:00:46.430 --> 00:00:50.953
+Requests two, three and five failed. The timestamps place them together.
+
+00:00:51.780 --> 00:00:56.772
+I read all six entries to check the order and the successful responses.
+
+00:00:57.430 --> 00:01:02.529
+Three successes surround the three failures. The last request in the window worked.
+
+00:01:03.380 --> 00:01:08.223
+I compare the counters after six more requests, including our live check.
+
+00:01:08.830 --> 00:01:12.435
+The request count doubles. The error count stays at three.
+
+00:01:13.280 --> 00:01:16.864
+I read the second group of six lines from the same log.
+
+00:01:17.530 --> 00:01:24.101
+All six requests returned two hundred. The earlier alert was consistent with the recorded failures.

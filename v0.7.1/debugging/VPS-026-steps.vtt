@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:05.513
+Why do the same report reads sometimes take longer? I check the available tools.
+
+00:00:06.130 --> 00:00:09.415
+I can use the disk tools to measure available space.
+
+00:00:10.180 --> 00:00:12.591
+Which resources can I read directly?
+
+00:00:13.230 --> 00:00:16.281
+The templates include file paths and service names.
+
+00:00:17.080 --> 00:00:21.091
+I check free space on the file system that holds the report.
+
+00:00:21.730 --> 00:00:25.677
+The volume has room. We still need to measure actual reads.
+
+00:00:26.480 --> 00:00:30.107
+I list the report directory to establish the file size.
+
+00:00:30.730 --> 00:00:35.999
+The test report is sixteen mebibytes. Every trial reads that entire file.
+
+00:00:36.780 --> 00:00:42.305
+I read the probe after the operator requests eviction of this file’s cached pages.
+
+00:00:42.930 --> 00:00:48.690
+The first read took almost twenty four milliseconds. Storage supplied sixteen mebibytes.
+
+00:00:49.480 --> 00:00:53.149
+I read the next measurement without any change to the file.
+
+00:00:53.830 --> 00:00:58.886
+The same read took about fourteen milliseconds and fetched no bytes from storage.
+
+00:00:59.680 --> 00:01:04.075
+I check the read after a second eviction request for this file only.
+
+00:01:04.730 --> 00:01:10.469
+Storage supplied sixteen mebibytes again. The reader took nearly seventeen milliseconds.
+
+00:01:11.280 --> 00:01:14.181
+I read the immediate repeat from the same reader.
+
+00:01:14.830 --> 00:01:20.398
+The time fell to about six milliseconds. The storage read count returned to zero.
+
+00:01:21.180 --> 00:01:25.063
+I check one more read with the cached pages still available.
+
+00:01:25.730 --> 00:01:31.447
+This read took about seven milliseconds. It also fetched no additional bytes from storage.

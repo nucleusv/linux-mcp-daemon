@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.937
+Where does the application spend the extra time? I check the available tools.
+
+00:00:05.530 --> 00:00:08.367
+I can use the network tools to test the service.
+
+00:00:09.180 --> 00:00:11.591
+Which resources can I read directly?
+
+00:00:12.230 --> 00:00:15.281
+The templates include file paths and service names.
+
+00:00:16.080 --> 00:00:20.709
+I use the web tool to measure how long the orders handler usually takes.
+
+00:00:21.330 --> 00:00:24.850
+The request finishes in about a hundred and ten milliseconds.
+
+00:00:25.680 --> 00:00:28.624
+I read the service resource during the slowdown.
+
+00:00:29.230 --> 00:00:33.497
+The service is still active. I will check its own processor allowance.
+
+00:00:34.280 --> 00:00:40.851
+I use the file reader on the control group’s processor limit. Both numbers are in microseconds.
+
+00:00:41.530 --> 00:00:47.013
+The worker gets ten milliseconds of processor time in each hundred millisecond period.
+
+00:00:47.780 --> 00:00:51.236
+I select the throttle counter from the worker’s statistics.
+
+00:00:51.830 --> 00:00:56.054
+The counter starts at eleven. I will compare it after two requests.
+
+00:00:56.880 --> 00:01:02.192
+I repeat the web request and compare connection time with time to the first byte.
+
+00:01:02.830 --> 00:01:08.441
+The connection opens quickly. Most of the eight hundred milliseconds pass before the first byte.
+
+00:01:09.280 --> 00:01:12.821
+I repeat the same task to check whether the delay persists.
+
+00:01:13.430 --> 00:01:18.059
+The second call also succeeds but takes over eight hundred milliseconds.
+
+00:01:18.880 --> 00:01:22.571
+I read the same throttle counter after both requests.
+
+00:01:23.230 --> 00:01:29.459
+The count rises from eleven to thirty one. The worker has exhausted its budget repeatedly.
+
+00:01:30.280 --> 00:01:35.400
+The operator restores the original quota. I read the new control group setting.
+
+00:01:36.030 --> 00:01:39.913
+The worker can now use sixty milliseconds out of every hundred.
+
+00:01:40.680 --> 00:01:44.008
+I use the web tool to time the orders handler again.
+
+00:01:44.630 --> 00:01:50.582
+The response takes about a hundred and twenty seven milliseconds. That is close to the first run.

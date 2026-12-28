@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.319
+Where does the order request time out? I check the available tools.
+
+00:00:04.930 --> 00:00:07.767
+I can use the network tools to test the service.
+
+00:00:08.580 --> 00:00:10.991
+Which resources can I read directly?
+
+00:00:11.630 --> 00:00:14.681
+The templates include file paths and service names.
+
+00:00:15.480 --> 00:00:19.085
+I use the web tool to time the failing orders request.
+
+00:00:19.730 --> 00:00:23.357
+The gateway returns five oh four after about two seconds.
+
+00:00:24.180 --> 00:00:27.017
+I time the health check through the same front end.
+
+00:00:27.630 --> 00:00:32.665
+The health check takes about seven milliseconds. The wait is specific to orders.
+
+00:00:33.480 --> 00:00:36.595
+I use the file reader to look up the orders route.
+
+00:00:37.230 --> 00:00:40.835
+The proxy waits two seconds between reads from the application.
+
+00:00:41.680 --> 00:00:45.883
+I use the T C P probe on the configured application port.
+
+00:00:46.530 --> 00:00:50.626
+The socket connects in under a millisecond. The delay comes later.
+
+00:00:51.480 --> 00:00:55.427
+I request orders directly with timing details enabled.
+
+00:00:56.030 --> 00:01:02.494
+The app returns two hundred but waits three seconds before sending data. That exceeds the proxy limit.
+
+00:01:03.280 --> 00:01:06.928
+I ask the file reader for delay lines in the lab handler.
+
+00:01:07.530 --> 00:01:12.223
+The handler can pause for three seconds. That matches our direct measurement.
+
+00:01:13.080 --> 00:01:18.328
+The operator resets the test delay and proxy settings. I time orders again.
+
+00:01:18.930 --> 00:01:24.178
+The order arrives in under ten milliseconds. The gateway now returns two hundred.

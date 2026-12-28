@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.532
+Why does the browser keep redirecting? I check the available tools.
+
+00:00:05.130 --> 00:00:07.967
+I can use the network tools to test the service.
+
+00:00:08.780 --> 00:00:11.191
+Which resources can I read directly?
+
+00:00:11.830 --> 00:00:14.881
+The templates include file paths and service names.
+
+00:00:15.680 --> 00:00:19.307
+I use the web tool to follow redirects from the catalog.
+
+00:00:19.930 --> 00:00:24.133
+The client stops after ten redirects. It never reaches a page.
+
+00:00:24.980 --> 00:00:27.433
+I check the home page on the same server.
+
+00:00:28.030 --> 00:00:32.339
+The home page opens. The redirect problem depends on the path.
+
+00:00:33.180 --> 00:00:38.172
+I ask the file reader for every catalog rule in the active configuration.
+
+00:00:38.830 --> 00:00:43.950
+Each rule sends the browser back to the other address. Neither route serves a page.
+
+00:00:44.780 --> 00:00:48.151
+I start a web request at the second address in the loop.
+
+00:00:48.830 --> 00:00:52.073
+The client hits the same limit from this side as well.
+
+00:00:52.880 --> 00:00:57.509
+The operator restores the page handlers. I retry the first address.
+
+00:00:58.130 --> 00:01:01.607
+The first route serves the catalog with status two hundred.
+
+00:01:02.380 --> 00:01:05.153
+I check the second address independently.
+
+00:01:05.830 --> 00:01:10.865
+The second page also returns its own content. Both entry points work.

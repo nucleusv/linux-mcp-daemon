@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:08.308
+The M C P client asks for the tools available in this new session. I need to check both the file system and the device.
+
+00:00:08.930 --> 00:00:18.189
+The client lists seventeen tools. I can measure free space, look up the mount, and check the block device. First I will check my permissions.
+
+00:00:18.980 --> 00:00:26.468
+I start with a fresh chat. I ask M C P D which disk checks this account can run with elevated access.
+
+00:00:27.130 --> 00:00:35.535
+The only elevated disk check covers directory usage under var log. I can measure the test volume with my regular account.
+
+00:00:36.380 --> 00:00:42.609
+I ask for the total and available space on the application mount. This measures the file system.
+
+00:00:43.230 --> 00:00:52.233
+The file system reports about eighty six mebibytes in total. Seventy nine are available. The application has plenty of free space.
+
+00:00:53.080 --> 00:00:59.267
+I look up the mount in the live mount table. I need the device name to compare the two sizes.
+
+00:00:59.930 --> 00:01:08.634
+The application uses an ext four file system on loop one. I will match that device and the same mount path in the next call.
+
+00:01:09.480 --> 00:01:16.200
+I ask M C P D for the size of loop one. The mount path must match the previous result.
+
+00:01:16.830 --> 00:01:28.393
+Loop one now holds a hundred and seventy six mebibytes. The file system still reports about eighty six. The operator should check the file system size before expanding it.

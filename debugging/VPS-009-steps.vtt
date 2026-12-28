@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.724
+Why does the health check only work locally? I check the available tools.
+
+00:00:05.330 --> 00:00:09.191
+I can use the file reader to inspect the recorded evidence.
+
+00:00:09.980 --> 00:00:12.391
+Which resources can I read directly?
+
+00:00:13.030 --> 00:00:16.081
+The templates include file paths and service names.
+
+00:00:16.880 --> 00:00:20.613
+I read both client results from the secondary service monitor.
+
+00:00:21.230 --> 00:00:25.710
+The local check succeeds. The remote connection is refused immediately.
+
+00:00:26.480 --> 00:00:29.701
+I read the shop results for the same pair of clients.
+
+00:00:30.330 --> 00:00:33.871
+Both clients can reach the shop. The private link works.
+
+00:00:34.680 --> 00:00:39.672
+I use the file reader to inspect sockets inside the isolated network.
+
+00:00:40.330 --> 00:00:46.090
+The secondary port listens only on loopback. A request to the private address cannot reach it.
+
+00:00:46.880 --> 00:00:50.763
+I read the packet filter snapshot to check for a second cause.
+
+00:00:51.430 --> 00:00:55.697
+There is no lab rule. The address binding explains the refusal.
+
+00:00:56.480 --> 00:01:01.749
+The operator restarts the service inside the lab. I read the socket list again.
+
+00:01:02.430 --> 00:01:08.190
+The secondary port now listens on all addresses inside this isolated network.
+
+00:01:08.980 --> 00:01:12.244
+I request the latest secondary service probe results.
+
+00:01:12.930 --> 00:01:16.727
+Both clients receive the same response with status two hundred.

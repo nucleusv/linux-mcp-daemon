@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:05.151
+Does the batch writer explain the slow updates? I check the available tools.
+
+00:00:05.830 --> 00:00:08.795
+I can use the service resource to check the unit.
+
+00:00:09.580 --> 00:00:11.991
+Which resources can I read directly?
+
+00:00:12.630 --> 00:00:15.041
+I can request service status by name.
+
+00:00:15.880 --> 00:00:21.320
+I ask for the status of the temporary database service before comparing requests.
+
+00:00:21.930 --> 00:00:27.178
+The database unit is running. The operator uses a private socket for the test.
+
+00:00:27.980 --> 00:00:32.481
+I read the PostgreSQL client’s first forty update timings.
+
+00:00:33.130 --> 00:00:38.719
+Ninety five percent of those updates finished in about one point three milliseconds or less.
+
+00:00:39.480 --> 00:00:43.917
+I read the same timing summary while the batch writes and flushes data.
+
+00:00:44.530 --> 00:00:50.674
+The batch completed five writes. The upper percentile fell to about six tenths of a millisecond.
+
+00:00:51.480 --> 00:00:56.173
+I read the operator’s path comparison and the flush settings for the writer.
+
+00:00:56.830 --> 00:01:03.145
+The two paths share a file system. Each batch write asks the operating system to flush the data.
+
+00:01:03.980 --> 00:01:09.079
+The operator stops the writer. I read another forty measurements from the same client.
+
+00:01:09.730 --> 00:01:16.450
+The upper percentile rose after the job stopped. This sample does not support the reported slowdown.
+
+00:01:17.280 --> 00:01:22.400
+I read the final revision of the test order to check whether any writes failed.
+
+00:01:23.030 --> 00:01:29.771
+All one hundred and twenty updates committed. A longer test would help us check the original timing complaint.

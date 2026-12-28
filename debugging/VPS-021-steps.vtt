@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.724
+What still holds the deleted file open? I check the available tools.
+
+00:00:05.330 --> 00:00:08.615
+I can use the disk tools to measure available space.
+
+00:00:09.380 --> 00:00:11.791
+Which resources can I read directly?
+
+00:00:12.430 --> 00:00:15.481
+The templates include file paths and service names.
+
+00:00:16.280 --> 00:00:19.651
+I check the test volume while the log still has a name.
+
+00:00:20.330 --> 00:00:23.679
+The file system reports nine mebibytes in use.
+
+00:00:24.480 --> 00:00:28.747
+The operator unlinks the log. I measure the same volume again.
+
+00:00:29.430 --> 00:00:32.502
+The same nine mebibytes are still allocated.
+
+00:00:33.280 --> 00:00:38.165
+I use the directory size tool to compare its total with the file system.
+
+00:00:38.830 --> 00:00:44.505
+This total conflicts with the volume reading. I need direct evidence of an open file.
+
+00:00:45.280 --> 00:00:49.739
+I ask the dedicated deleted file tool for handles on this mount.
+
+00:00:50.330 --> 00:00:57.306
+It found a deleted trace log on descriptor three. The scan is partial but this match has the right size.
+
+00:00:58.080 --> 00:01:02.475
+I read the operator’s probe of that exact process and descriptor.
+
+00:01:03.130 --> 00:01:08.634
+The process still holds the deleted file open. Its size accounts for the missing space.
+
+00:01:09.480 --> 00:01:13.235
+The operator closes the test reader. I measure space again.
+
+00:01:13.830 --> 00:01:19.206
+The volume now reports zero bytes used. Closing the handle released the blocks.
+
+00:01:19.980 --> 00:01:23.308
+I repeat the deleted file check within the same mount.
+
+00:01:23.930 --> 00:01:29.754
+The partial scan shows no remaining match. The free space reading confirms the recovery.

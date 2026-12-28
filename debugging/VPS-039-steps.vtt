@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.553
+What causes short pauses in the cache? I check the available tools.
+
+00:00:05.230 --> 00:00:08.195
+I can use the service resource to check the unit.
+
+00:00:08.980 --> 00:00:11.391
+Which resources can I read directly?
+
+00:00:12.030 --> 00:00:14.441
+I can request service status by name.
+
+00:00:15.280 --> 00:00:19.333
+I use the service resource to check the isolated Redis instance.
+
+00:00:19.930 --> 00:00:23.919
+The unit is running. I still need to test what the client can do.
+
+00:00:24.680 --> 00:00:30.056
+I read the median and the five slowest pings from a sample of a hundred and ten.
+
+00:00:30.730 --> 00:00:36.277
+The median is below one millisecond. The slowest ping takes about five milliseconds.
+
+00:00:37.080 --> 00:00:41.624
+I compare the middle value and the five slowest pings during the bursts.
+
+00:00:42.230 --> 00:00:47.243
+The median barely changes. Four replies take over twenty eight milliseconds.
+
+00:00:48.080 --> 00:00:52.112
+I read the change in the snapshot counter during the slow sample.
+
+00:00:52.730 --> 00:00:57.743
+Redis records four saves. Synchronous saves can keep other requests waiting.
+
+00:00:58.580 --> 00:01:03.849
+The operator stops the test save job. I read another sample of the same size.
+
+00:01:04.530 --> 00:01:09.650
+The longest ping falls to about nine milliseconds. The median remains low.

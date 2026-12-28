@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.340
+Where do the accepted orders stop? I check the available tools.
+
+00:00:04.930 --> 00:00:07.895
+I can use the service resource to check the unit.
+
+00:00:08.680 --> 00:00:11.091
+Which resources can I read directly?
+
+00:00:11.730 --> 00:00:14.141
+I can request service status by name.
+
+00:00:14.980 --> 00:00:19.033
+I use the service resource to check the isolated Redis instance.
+
+00:00:19.630 --> 00:00:23.619
+The unit is running. I still need to test what the client can do.
+
+00:00:24.380 --> 00:00:27.580
+I read the queue report after the first five jobs.
+
+00:00:28.230 --> 00:00:33.585
+All five jobs finish and the queue is empty. The delivery count is cumulative.
+
+00:00:34.380 --> 00:00:38.839
+I read the producer and delivery counters for the next five orders.
+
+00:00:39.430 --> 00:00:46.854
+The producer accepts five jobs, but the delivery total stays at five. The queue now holds five jobs.
+
+00:00:47.680 --> 00:00:50.987
+I read the worker count and the oldest queued item.
+
+00:00:51.630 --> 00:00:55.811
+There are no workers. The first job from this batch is still waiting.
+
+00:00:56.580 --> 00:01:02.020
+The operator resumes the test worker. I check the next five jobs and the backlog.
+
+00:01:02.630 --> 00:01:08.283
+The worker finishes ten jobs. The delivery total reaches fifteen and the queue is empty.

@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.532
+Why does the chart show zero traffic? I check the available tools.
+
+00:00:05.130 --> 00:00:07.967
+I can use the network tools to test the service.
+
+00:00:08.780 --> 00:00:11.191
+Which resources can I read directly?
+
+00:00:11.830 --> 00:00:14.881
+The templates include file paths and service names.
+
+00:00:15.680 --> 00:00:19.776
+I ask the web tool for the shop page to make one test request.
+
+00:00:20.430 --> 00:00:24.697
+The page opens. The response includes the current request count.
+
+00:00:25.480 --> 00:00:30.088
+I pass the original dashboard query to the private Prometheus server.
+
+00:00:30.730 --> 00:00:35.317
+The selector returns a positive total from the latest completed scrape.
+
+00:00:36.080 --> 00:00:40.389
+I reload the page after the operator changes the exporter labels.
+
+00:00:41.030 --> 00:00:44.401
+The page still works and the request counter increases.
+
+00:00:45.180 --> 00:00:48.657
+I query the up metric to see whether collection stopped.
+
+00:00:49.330 --> 00:00:54.066
+All three targets still respond. We need to check what the panel selects.
+
+00:00:54.880 --> 00:00:59.040
+I rerun the panel expression with its original service filter.
+
+00:00:59.630 --> 00:01:06.201
+The panel now returns zero. Its fallback also produces zero when the filter matches nothing.
+
+00:01:06.980 --> 00:01:11.759
+I query the raw request metric without filtering on the service label.
+
+00:01:12.430 --> 00:01:18.126
+The counter now uses the app label. The old query expected a label called service.
+
+00:01:18.980 --> 00:01:22.073
+I call the home page again to add a known request.
+
+00:01:22.730 --> 00:01:27.146
+The shop counts another visit. I will check whether it reaches the collector.
+
+00:01:27.980 --> 00:01:32.417
+I use the same web tool to make one more visit before the next sample.
+
+00:01:33.030 --> 00:01:38.683
+The application counts both visits. Now I can compare that total with the stored samples.
+
+00:01:39.480 --> 00:01:42.893
+I request the raw counters again after the next scrape.
+
+00:01:43.530 --> 00:01:48.010
+The home counter rose by two. The collector received both visits.
+
+00:01:48.780 --> 00:01:52.513
+I test the panel query with the app label and no fallback.
+
+00:01:53.130 --> 00:01:59.317
+The query matches the raw total. The agent verified the selector without editing the dashboard.

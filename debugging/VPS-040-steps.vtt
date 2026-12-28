@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:05.023
+Why did only the shop charts stop updating? I check the available tools.
+
+00:00:05.630 --> 00:00:08.467
+I can use the network tools to test the service.
+
+00:00:09.280 --> 00:00:11.691
+Which resources can I read directly?
+
+00:00:12.330 --> 00:00:15.381
+The templates include file paths and service names.
+
+00:00:16.180 --> 00:00:20.319
+I use the web tool to query the up metric before the test change.
+
+00:00:20.930 --> 00:00:24.258
+All three targets return one. Each scrape worked.
+
+00:00:25.080 --> 00:00:28.237
+I request the home page while the chart is blank.
+
+00:00:28.830 --> 00:00:32.990
+The shop returns two hundred. Customers can still reach the page.
+
+00:00:33.780 --> 00:00:36.831
+I query the same three targets during the incident.
+
+00:00:37.430 --> 00:00:43.233
+Only the application target drops to zero. The node and collector still report one.
+
+00:00:44.080 --> 00:00:47.963
+I use the service resource to check the private monitoring unit.
+
+00:00:48.630 --> 00:00:53.601
+The collector is active. A running collector can still fail to scrape one target.
+
+00:00:54.380 --> 00:00:58.988
+I call the application metrics path listed in the scrape configuration.
+
+00:00:59.630 --> 00:01:04.345
+The application returns four oh four. There is no exporter at this path.
+
+00:01:05.180 --> 00:01:09.020
+I test the stats path listed in the lab service inventory.
+
+00:01:09.630 --> 00:01:14.643
+The same host serves the shop counters here. The exporter moved to a different path.
+
+00:01:15.480 --> 00:01:20.152
+The operator restores the original path. I request the metrics again.
+
+00:01:20.830 --> 00:01:25.310
+The old path now returns two hundred and includes the shop counters.
+
+00:01:26.080 --> 00:01:30.176
+I query the up metric again after the next collection cycle.
+
+00:01:30.830 --> 00:01:35.417
+All three targets report one. The application scrape has recovered.

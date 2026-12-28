@@ -1,0 +1,218 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1400 1084" width="1400" height="1084" role="img" aria-labelledby="title description">
+  <title id="title">OnCall Diagnostics · Investigation and report access</title>
+  <desc id="description">The Node.js worker collects initial evidence, sends it to OpenAI and runs the read-only checks the model selects from an approved list. The model analyzes the results and returns a draft. The worker saves the HTML report and posts links in Grafana OnCall. The report reader checks access through Grafana.</desc>
+  <defs>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#142b43}
+      .headline{font-size:34px;font-weight:700;letter-spacing:-.8px}
+      .cap{font-size:15px;letter-spacing:1.7px;font-weight:700;fill:#546c82}
+      .label{font-size:22px;font-weight:700;letter-spacing:-.35px}
+      .copy{font-size:17px;fill:#486078}
+      .sub{font-size:16px;fill:#486078}
+      .verb{font-size:18px;font-weight:600;text-anchor:middle}
+      .num{font-size:16px;fill:#fff;text-anchor:middle;font-weight:700}
+      .card{fill:#fff;stroke:#d3dee8;stroke-width:1.5}
+      .blue{fill:#1755b4}
+      .green{fill:#006b60}
+      .line{stroke:#2466bb;stroke-width:2.5;fill:none}
+      .access{stroke:#09776c;stroke-width:2.5;fill:none}
+      .mono{font-family:Menlo,Consolas,monospace;font-size:16px}
+    </style>
+    <marker id="blue-arrow" viewBox="0 0 12 12" markerWidth="6" markerHeight="6" refX="11" refY="6" orient="auto"><path fill="#2466bb" d="M1 1L11 6L1 11Z"/></marker>
+    <marker id="green-arrow" viewBox="0 0 12 12" markerWidth="6" markerHeight="6" refX="11" refY="6" orient="auto"><path fill="#09776c" d="M1 1L11 6L1 11Z"/></marker>
+    <g id="right"><path class="line" d="M0 0H292" marker-end="url(#blue-arrow)"/></g>
+    <g id="left"><path class="line" d="M292 0H0" marker-end="url(#blue-arrow)"/></g>
+    <g id="check"><circle r="11" fill="#d5f5eb"/><path d="M-5 0l3.5 4L6 -4" fill="none" stroke="#117568" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="grafana">
+      <!-- Grafana Labs: public/img/grafana_icon.svg -->
+      <g transform="scale(.112)"><linearGradient id="SVGID_1_" gradientUnits="userSpaceOnUse" x1="175.5" y1="30%" x2="175.5" y2="99%">
+	<stop  offset="0" style="stop-color:#F05A28"/>
+	<stop  offset="1" style="stop-color:#FBCA0A"/>
+</linearGradient>
+<path fill="url(#SVGID_1_)" d="M342,161.2c-0.6-6.1-1.6-13.1-3.6-20.9c-2-7.7-5-16.2-9.4-25c-4.4-8.8-10.1-17.9-17.5-26.8
+	c-2.9-3.5-6.1-6.9-9.5-10.2c5.1-20.3-6.2-37.9-6.2-37.9c-19.5-1.2-31.9,6.1-36.5,9.4c-0.8-0.3-1.5-0.7-2.3-1
+	c-3.3-1.3-6.7-2.6-10.3-3.7c-3.5-1.1-7.1-2.1-10.8-3c-3.7-0.9-7.4-1.6-11.2-2.2c-0.7-0.1-1.3-0.2-2-0.3
+	c-8.5-27.2-32.9-38.6-32.9-38.6c-27.3,17.3-32.4,41.5-32.4,41.5s-0.1,0.5-0.3,1.4c-1.5,0.4-3,0.9-4.5,1.3c-2.1,0.6-4.2,1.4-6.2,2.2
+	c-2.1,0.8-4.1,1.6-6.2,2.5c-4.1,1.8-8.2,3.8-12.2,6c-3.9,2.2-7.7,4.6-11.4,7.1c-0.5-0.2-1-0.4-1-0.4c-37.8-14.4-71.3,2.9-71.3,2.9
+	c-3.1,40.2,15.1,65.5,18.7,70.1c-0.9,2.5-1.7,5-2.5,7.5c-2.8,9.1-4.9,18.4-6.2,28.1c-0.2,1.4-0.4,2.8-0.5,4.2
+	C18.8,192.7,8.5,228,8.5,228c29.1,33.5,63.1,35.6,63.1,35.6c0,0,0.1-0.1,0.1-0.1c4.3,7.7,9.3,15,14.9,21.9c2.4,2.9,4.8,5.6,7.4,8.3
+	c-10.6,30.4,1.5,55.6,1.5,55.6c32.4,1.2,53.7-14.2,58.2-17.7c3.2,1.1,6.5,2.1,9.8,2.9c10,2.6,20.2,4.1,30.4,4.5
+	c2.5,0.1,5.1,0.2,7.6,0.1l1.2,0l0.8,0l1.6,0l1.6-0.1l0,0.1c15.3,21.8,42.1,24.9,42.1,24.9c19.1-20.1,20.2-40.1,20.2-44.4l0,0
+	c0,0,0-0.1,0-0.3c0-0.4,0-0.6,0-0.6l0,0c0-0.3,0-0.6,0-0.9c4-2.8,7.8-5.8,11.4-9.1c7.6-6.9,14.3-14.8,19.9-23.3
+	c0.5-0.8,1-1.6,1.5-2.4c21.6,1.2,36.9-13.4,36.9-13.4c-3.6-22.5-16.4-33.5-19.1-35.6l0,0c0,0-0.1-0.1-0.3-0.2
+	c-0.2-0.1-0.2-0.2-0.2-0.2c0,0,0,0,0,0c-0.1-0.1-0.3-0.2-0.5-0.3c0.1-1.4,0.2-2.7,0.3-4.1c0.2-2.4,0.2-4.9,0.2-7.3l0-1.8l0-0.9
+	l0-0.5c0-0.6,0-0.4,0-0.6l-0.1-1.5l-0.1-2c0-0.7-0.1-1.3-0.2-1.9c-0.1-0.6-0.1-1.3-0.2-1.9l-0.2-1.9l-0.3-1.9
+	c-0.4-2.5-0.8-4.9-1.4-7.4c-2.3-9.7-6.1-18.9-11-27.2c-5-8.3-11.2-15.6-18.3-21.8c-7-6.2-14.9-11.2-23.1-14.9
+	c-8.3-3.7-16.9-6.1-25.5-7.2c-4.3-0.6-8.6-0.8-12.9-0.7l-1.6,0l-0.4,0c-0.1,0-0.6,0-0.5,0l-0.7,0l-1.6,0.1c-0.6,0-1.2,0.1-1.7,0.1
+	c-2.2,0.2-4.4,0.5-6.5,0.9c-8.6,1.6-16.7,4.7-23.8,9c-7.1,4.3-13.3,9.6-18.3,15.6c-5,6-8.9,12.7-11.6,19.6c-2.7,6.9-4.2,14.1-4.6,21
+	c-0.1,1.7-0.1,3.5-0.1,5.2c0,0.4,0,0.9,0,1.3l0.1,1.4c0.1,0.8,0.1,1.7,0.2,2.5c0.3,3.5,1,6.9,1.9,10.1c1.9,6.5,4.9,12.4,8.6,17.4
+	c3.7,5,8.2,9.1,12.9,12.4c4.7,3.2,9.8,5.5,14.8,7c5,1.5,10,2.1,14.7,2.1c0.6,0,1.2,0,1.7,0c0.3,0,0.6,0,0.9,0c0.3,0,0.6,0,0.9-0.1
+	c0.5,0,1-0.1,1.5-0.1c0.1,0,0.3,0,0.4-0.1l0.5-0.1c0.3,0,0.6-0.1,0.9-0.1c0.6-0.1,1.1-0.2,1.7-0.3c0.6-0.1,1.1-0.2,1.6-0.4
+	c1.1-0.2,2.1-0.6,3.1-0.9c2-0.7,4-1.5,5.7-2.4c1.8-0.9,3.4-2,5-3c0.4-0.3,0.9-0.6,1.3-1c1.6-1.3,1.9-3.7,0.6-5.3
+	c-1.1-1.4-3.1-1.8-4.7-0.9c-0.4,0.2-0.8,0.4-1.2,0.6c-1.4,0.7-2.8,1.3-4.3,1.8c-1.5,0.5-3.1,0.9-4.7,1.2c-0.8,0.1-1.6,0.2-2.5,0.3
+	c-0.4,0-0.8,0.1-1.3,0.1c-0.4,0-0.9,0-1.2,0c-0.4,0-0.8,0-1.2,0c-0.5,0-1,0-1.5-0.1c0,0-0.3,0-0.1,0l-0.2,0l-0.3,0
+	c-0.2,0-0.5,0-0.7-0.1c-0.5-0.1-0.9-0.1-1.4-0.2c-3.7-0.5-7.4-1.6-10.9-3.2c-3.6-1.6-7-3.8-10.1-6.6c-3.1-2.8-5.8-6.1-7.9-9.9
+	c-2.1-3.8-3.6-8-4.3-12.4c-0.3-2.2-0.5-4.5-0.4-6.7c0-0.6,0.1-1.2,0.1-1.8c0,0.2,0-0.1,0-0.1l0-0.2l0-0.5c0-0.3,0.1-0.6,0.1-0.9
+	c0.1-1.2,0.3-2.4,0.5-3.6c1.7-9.6,6.5-19,13.9-26.1c1.9-1.8,3.9-3.4,6-4.9c2.1-1.5,4.4-2.8,6.8-3.9c2.4-1.1,4.8-2,7.4-2.7
+	c2.5-0.7,5.1-1.1,7.8-1.4c1.3-0.1,2.6-0.2,4-0.2c0.4,0,0.6,0,0.9,0l1.1,0l0.7,0c0.3,0,0,0,0.1,0l0.3,0l1.1,0.1
+	c2.9,0.2,5.7,0.6,8.5,1.3c5.6,1.2,11.1,3.3,16.2,6.1c10.2,5.7,18.9,14.5,24.2,25.1c2.7,5.3,4.6,11,5.5,16.9c0.2,1.5,0.4,3,0.5,4.5
+	l0.1,1.1l0.1,1.1c0,0.4,0,0.8,0,1.1c0,0.4,0,0.8,0,1.1l0,1l0,1.1c0,0.7-0.1,1.9-0.1,2.6c-0.1,1.6-0.3,3.3-0.5,4.9
+	c-0.2,1.6-0.5,3.2-0.8,4.8c-0.3,1.6-0.7,3.2-1.1,4.7c-0.8,3.1-1.8,6.2-3,9.3c-2.4,6-5.6,11.8-9.4,17.1
+	c-7.7,10.6-18.2,19.2-30.2,24.7c-6,2.7-12.3,4.7-18.8,5.7c-3.2,0.6-6.5,0.9-9.8,1l-0.6,0l-0.5,0l-1.1,0l-1.6,0l-0.8,0
+	c0.4,0-0.1,0-0.1,0l-0.3,0c-1.8,0-3.5-0.1-5.3-0.3c-7-0.5-13.9-1.8-20.7-3.7c-6.7-1.9-13.2-4.6-19.4-7.8
+	c-12.3-6.6-23.4-15.6-32-26.5c-4.3-5.4-8.1-11.3-11.2-17.4c-3.1-6.1-5.6-12.6-7.4-19.1c-1.8-6.6-2.9-13.3-3.4-20.1l-0.1-1.3l0-0.3
+	l0-0.3l0-0.6l0-1.1l0-0.3l0-0.4l0-0.8l0-1.6l0-0.3c0,0,0,0.1,0-0.1l0-0.6c0-0.8,0-1.7,0-2.5c0.1-3.3,0.4-6.8,0.8-10.2
+	c0.4-3.4,1-6.9,1.7-10.3c0.7-3.4,1.5-6.8,2.5-10.2c1.9-6.7,4.3-13.2,7.1-19.3c5.7-12.2,13.1-23.1,22-31.8c2.2-2.2,4.5-4.2,6.9-6.2
+	c2.4-1.9,4.9-3.7,7.5-5.4c2.5-1.7,5.2-3.2,7.9-4.6c1.3-0.7,2.7-1.4,4.1-2c0.7-0.3,1.4-0.6,2.1-0.9c0.7-0.3,1.4-0.6,2.1-0.9
+	c2.8-1.2,5.7-2.2,8.7-3.1c0.7-0.2,1.5-0.4,2.2-0.7c0.7-0.2,1.5-0.4,2.2-0.6c1.5-0.4,3-0.8,4.5-1.1c0.7-0.2,1.5-0.3,2.3-0.5
+	c0.8-0.2,1.5-0.3,2.3-0.5c0.8-0.1,1.5-0.3,2.3-0.4l1.1-0.2l1.2-0.2c0.8-0.1,1.5-0.2,2.3-0.3c0.9-0.1,1.7-0.2,2.6-0.3
+	c0.7-0.1,1.9-0.2,2.6-0.3c0.5-0.1,1.1-0.1,1.6-0.2l1.1-0.1l0.5-0.1l0.6,0c0.9-0.1,1.7-0.1,2.6-0.2l1.3-0.1c0,0,0.5,0,0.1,0l0.3,0
+	l0.6,0c0.7,0,1.5-0.1,2.2-0.1c2.9-0.1,5.9-0.1,8.8,0c5.8,0.2,11.5,0.9,17,1.9c11.1,2.1,21.5,5.6,31,10.3
+	c9.5,4.6,17.9,10.3,25.3,16.5c0.5,0.4,0.9,0.8,1.4,1.2c0.4,0.4,0.9,0.8,1.3,1.2c0.9,0.8,1.7,1.6,2.6,2.4c0.9,0.8,1.7,1.6,2.5,2.4
+	c0.8,0.8,1.6,1.6,2.4,2.5c3.1,3.3,6,6.6,8.6,10c5.2,6.7,9.4,13.5,12.7,19.9c0.2,0.4,0.4,0.8,0.6,1.2c0.2,0.4,0.4,0.8,0.6,1.2
+	c0.4,0.8,0.8,1.6,1.1,2.4c0.4,0.8,0.7,1.5,1.1,2.3c0.3,0.8,0.7,1.5,1,2.3c1.2,3,2.4,5.9,3.3,8.6c1.5,4.4,2.6,8.3,3.5,11.7
+	c0.3,1.4,1.6,2.3,3,2.1c1.5-0.1,2.6-1.3,2.6-2.8C342.6,170.4,342.5,166.1,342,161.2z"/></g>
+    </g>
+    <g id="openai">
+      <!-- OpenAI mark: Simple Icons 13.21.0, openai.svg -->
+      <path transform="scale(1.6)" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z" fill="#111"/>
+      <text x="48" y="26" class="label">OpenAI</text>
+    </g>
+  </defs>
+  <rect width="1400" height="1084" rx="24" fill="#f3f7fa"/>
+  <text class="cap blue" x="36" y="43">ONCALL DIAGNOSTICS</text>
+  <text class="headline" x="35" y="86">From OnCall alert to report</text>
+  <rect x="1165" y="36" width="200" height="39" rx="19" fill="#ffecd6"/>
+  <text x="1265" y="61" text-anchor="middle" fill="#954210" font-size="15" font-weight="700" letter-spacing="1">INTEGRATION DEMO</text>
+  <rect class="card" x="34" y="117" width="263" height="235" rx="16"/>
+  <use xlink:href="#grafana" x="55" y="139"/>
+  <text class="label" x="106" y="168">Grafana OnCall</text>
+  <text class="copy" x="55" y="215">Open an alert group.</text>
+  <text class="copy" x="55" y="244">Choose Actions, then</text>
+  <text class="copy" x="55" y="270">Trigger webhook.</text>
+  <text class="sub" x="55" y="321">Check the timeline.</text>
+  <rect class="card" x="34" y="370" width="263" height="235" rx="16"/>
+  <text class="cap green" x="55" y="405">READ-ONLY CHECKS</text>
+  <text class="label" x="55" y="445">Prometheus</text>
+  <text class="copy" x="55" y="469">Host and pod metrics</text>
+  <text class="label" x="55" y="509">VictoriaLogs</text>
+  <text class="copy" x="55" y="533">Application logs</text>
+  <text class="label" x="55" y="571">Linux MCPd</text>
+  <text class="copy" x="55" y="594">Host checks · kubectl get</text>
+  <rect class="card" x="34" y="625" width="263" height="130" rx="16"/>
+  <text class="cap" x="55" y="661">ONCALL TIMELINE</text>
+  <use xlink:href="#check" x="65" y="695"/>
+  <text class="copy" x="87" y="701">Investigation started</text>
+  <use xlink:href="#check" x="65" y="727"/>
+  <text class="copy" x="87" y="733">Report and history links</text>
+
+  <rect x="605" y="117" width="252" height="638" rx="16" fill="#122a43"/>
+  <text x="628" y="166" style="fill:white;font-weight:bold;font-size:26px">Node.js worker</text>
+  <text x="628" y="197" style="fill:#a9c9e9;font-size:18px">Webhook receiver</text>
+  <path d="M628 220H834M628 607H834" stroke="#395370"/>
+  <g style="font-size:18px">
+    <text x="628" y="264" style="fill:#fff">Verify the alert group.</text>
+    <text x="628" y="296" style="fill:#fff">Identify the target.</text>
+    <text x="628" y="328" style="fill:#fff">Load the runbook.</text>
+  </g>
+  <rect x="620" y="370" width="222" height="215" rx="10" fill="#203f5e"/>
+  <text class="cap" x="637" y="405" style="fill:#aee5ff">CHECK SELECTION</text>
+  <g style="font-size:17px">
+    <text x="637" y="445" style="fill:white">Validate each request.</text>
+    <text x="637" y="476" style="fill:white">Run allowed checks.</text>
+    <text x="637" y="507" style="fill:white">Collect the results.</text>
+    <text x="637" y="557" style="fill:#aee5ff">Up to 6 MCP attempts</text>
+  </g>
+  <text x="628" y="653" style="fill:white;font-size:18px">Validate the draft.</text>
+  <text x="628" y="685" style="fill:white;font-size:18px">Render charts and</text>
+  <text x="628" y="713" style="fill:white;font-size:18px">build the HTML page.</text>
+
+  <rect class="card" x="1165" y="360" width="201" height="286" rx="16"/>
+  <use xlink:href="#openai" x="1185" y="383"/>
+  <text class="copy" x="1185" y="451">Responses API</text>
+  <path d="M1185 471H1346" stroke="#dae4ed"/>
+  <text class="copy" x="1185" y="504">Choose checks</text>
+  <text class="copy" x="1185" y="530">from the list.</text>
+  <text class="copy" x="1185" y="572">Analyze evidence</text>
+  <text class="copy" x="1185" y="598">and draft the report</text>
+  <text class="copy" x="1185" y="624">in both languages.</text>
+  <rect class="card" x="1165" y="662" width="201" height="93" rx="16"/>
+  <text class="label" x="1185" y="702">Reports PVC</text>
+  <text class="copy" x="1185" y="732">HTML and history</text>
+  <g transform="translate(305 177)">
+    <text class="verb" x="146" y="-26">Send alert webhook</text>
+    <use xlink:href="#right"/><circle class="blue" cx="146" r="17"/><text class="num" x="146" y="6">1</text>
+  </g>
+  <g transform="translate(305 250)">
+    <text class="verb" x="146" y="-26">Fetch alert group</text>
+    <use xlink:href="#left"/><circle class="blue" cx="146" r="17"/><text class="num" x="146" y="6">2</text>
+  </g>
+  <g transform="translate(305 326)">
+    <text class="verb" x="146" y="-26">Post start note</text>
+    <use xlink:href="#left"/><circle class="blue" cx="146" r="17"/><text class="num" x="146" y="6">3</text>
+  </g>
+  <g transform="translate(305 405)">
+    <text class="verb" x="146" y="-26">Collect initial evidence</text>
+    <use xlink:href="#left"/><circle class="blue" cx="146" r="17"/><text class="num" x="146" y="6">4</text>
+  </g>
+  <g transform="translate(865 405)">
+    <text class="verb" x="146" y="-26">Send evidence and tools</text>
+    <use xlink:href="#right"/><circle class="blue" cx="146" r="17"/><text class="num" x="146" y="6">5</text>
+  </g>
+  <g transform="translate(865 478)">
+    <text class="verb" x="146" y="-26">Choose read-only checks</text>
+    <use xlink:href="#left"/><circle class="blue" cx="146" r="17"/><text class="num" x="146" y="6">6</text>
+  </g>
+  <g transform="translate(305 552)">
+    <text class="verb" x="146" y="-26">Run approved checks</text>
+    <use xlink:href="#left"/><circle class="blue" cx="146" r="17"/><text class="num" x="146" y="6">7</text>
+  </g>
+  <g transform="translate(865 552)">
+    <text class="verb" x="146" y="-26">Send results for analysis</text>
+    <use xlink:href="#right"/><circle class="blue" cx="146" r="17"/><text class="num" x="146" y="6">8</text>
+  </g>
+  <g transform="translate(865 625)">
+    <text class="verb" x="146" y="-26">Return findings and steps</text>
+    <use xlink:href="#left"/><circle class="blue" cx="146" r="17"/><text class="num" x="146" y="6">9</text>
+  </g>
+  <g transform="translate(865 726)">
+    <text class="verb" x="146" y="-26">Save HTML and history</text>
+    <use xlink:href="#right"/><circle class="blue" cx="146" r="17"/><text class="num" x="146" y="6">10</text>
+  </g>
+  <g transform="translate(305 726)">
+    <text class="verb" x="146" y="-26">Post both links</text>
+    <use xlink:href="#left"/><circle class="blue" cx="146" r="17"/><text class="num" x="146" y="6">11</text>
+  </g>
+  <text class="copy" x="35" y="785">Steps 5–7 are optional. For host alerts, the worker can repeat steps 5–7 once with the new evidence. The worker alone runs the checks.</text>
+  <g transform="translate(0 115) scale(1.166667)">
+  <text class="cap green" x="36" y="600">WHEN AN OPERATOR OPENS THE REPORT</text>
+  <path d="M446 595H1166" stroke="#c8d8df"/>
+  <rect class="card" x="34" y="630" width="267" height="180" rx="16"/>
+  <g fill="none" stroke="#147968" stroke-width="2.2" transform="translate(57 654)">
+    <rect width="33" height="26" rx="4"/><path d="M1 9H32M6 5H8M11 5H13"/>
+  </g>
+  <text x="105" y="675" class="label">Browser</text>
+  <text x="57" y="716" class="copy">Grafana session cookie</text>
+  <text x="57" y="746" class="mono">grafana_session</text>
+  <text x="57" y="776" class="sub">Sent to Grafana only</text>
+  <rect class="card" x="493" y="630" width="279" height="180" rx="16"/>
+  <text x="515" y="675" class="label">Node.js report reader</text>
+  <text x="515" y="716" class="copy">One-time ticket · 15 s</text>
+  <text x="515" y="746" class="copy">Reader session · 2 min</text>
+  <text x="515" y="776" class="sub">Read-only archive mount</text>
+  <rect class="card" x="969" y="630" width="198" height="180" rx="16"/>
+  <use xlink:href="#grafana" x="988" y="649"/>
+  <text x="1040" y="676" class="label">Grafana</text>
+  <text x="990" y="716" class="copy">OnCall plugin</text>
+  <text x="990" y="745" class="copy">Checks access</text>
+  <text x="990" y="771" class="copy">to the group.</text>
+  <g transform="translate(308 0)">
+    <text class="verb" x="89" y="660">Open link</text>
+    <path class="access" d="M0 691H178" marker-end="url(#green-arrow)"/><circle cx="89" cy="691" r="16" class="green"/><text x="89" y="697" class="num">12</text>
+    <text class="verb" x="89" y="739">Serve HTML</text>
+    <path class="access" d="M178 770H0" marker-end="url(#green-arrow)"/><circle cx="89" cy="770" r="16" class="green"/><text x="89" y="776" class="num">14</text>
+  </g>
+  <text x="870" y="690" class="verb">Verify access</text>
+  <path class="access" d="M779 723H961" marker-end="url(#green-arrow)"/><circle cx="870" cy="723" r="16" class="green"/><text x="870" y="729" class="num">13</text>
+  </g>
+</svg>

@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:05.087
+Why does the shop refuse a secure connection? I check the available tools.
+
+00:00:05.730 --> 00:00:08.567
+I can use the network tools to test the service.
+
+00:00:09.380 --> 00:00:11.791
+Which resources can I read directly?
+
+00:00:12.430 --> 00:00:15.481
+The templates include file paths and service names.
+
+00:00:16.280 --> 00:00:20.696
+I use the web request tool to open the shop on the local test port.
+
+00:00:21.330 --> 00:00:26.706
+The connection was refused before the browser could receive an HTTP response.
+
+00:00:27.480 --> 00:00:31.597
+I ask the connections tool what is listening on the secure port.
+
+00:00:32.230 --> 00:00:36.262
+Only column headings came back. There is no matching listener.
+
+00:00:37.080 --> 00:00:42.200
+I ask the service tool to list the loaded lab units with elevated read access.
+
+00:00:42.830 --> 00:00:46.926
+The app and site are active. The front end is missing from this list.
+
+00:00:47.780 --> 00:00:51.385
+I request the service status directly by its unit name.
+
+00:00:52.030 --> 00:00:56.403
+The unit is loaded but inactive. This explains the missing listener.
+
+00:00:57.180 --> 00:01:00.529
+I use the web tool to test the site on its own port.
+
+00:01:01.130 --> 00:01:04.991
+The site returns two hundred. It can still serve the home page.
+
+00:01:05.780 --> 00:01:11.220
+I use the T C P probe to check the front end without sending a web request.
+
+00:01:11.830 --> 00:01:17.142
+The port refuses the connection again. The failure precedes any certificate check.
+
+00:01:17.980 --> 00:01:22.567
+The operator starts the lab front end. I check the listening port again.
+
+00:01:23.230 --> 00:01:26.729
+The socket now accepts connections on the local address.
+
+00:01:27.580 --> 00:01:31.121
+I repeat the first web request with the same test settings.
+
+00:01:31.730 --> 00:01:37.767
+The shop returns two hundred. This checks availability with certificate verification disabled.
