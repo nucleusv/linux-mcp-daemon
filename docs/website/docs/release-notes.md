@@ -9,6 +9,18 @@ What changed in each release, and what to do when upgrading. Every release, with
 
 <span id="unreleased" />
 
+## 0.7.1
+
+### Grant a range of argument values
+
+Use [`system/execute`](./mcp-api/tools/system/execute#match-one-argument-with-a-regular-expression) to allow values such as `job-42` and `job-137` with one rule. Replace the variable argument in `mcp-sudo.yaml` with `{regex: 'job-[0-9]+'}`. MCPd checks the full value at that position. The executable, argument count, order and other literals still have to match a single sequence.
+
+Existing literal lists keep their meaning. Upgrade the daemon before loading a pattern. Remove regex objects before downgrading to 0.7.0. The supported command list and root permissions stay the same.
+
+### Try the Grafana OnCall demo
+
+[OnCall Diagnostics](https://github.com/nucleusv/linux-mcp-daemon/tree/v0.7.1/oncall-diagnostics) includes a webhook receiver, evidence collection, English and Russian reports and Kubernetes manifests. Use the sample configuration in an isolated environment.
+
 ## 0.7.0
 
 ### Run a command with `system/execute`
