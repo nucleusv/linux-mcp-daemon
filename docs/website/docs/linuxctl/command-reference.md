@@ -41,7 +41,7 @@ linuxctl get docker logs web --contains timeout --max_matches 20
 linuxctl execute command /usr/bin/id -- --user
 ```
 
-For `execute command`, pass the full executable path and put its arguments after `--`. The caller needs an exact command and argument grant. See [`system/execute`](../mcp-api/tools/system/execute.md).
+For `execute command`, pass the full executable path and put its arguments after `--`. The caller needs a grant for the exact path and one complete argument sequence. See [`system/execute`](../mcp-api/tools/system/execute.md).
 
 ### Filter files and logs with regular expressions
 

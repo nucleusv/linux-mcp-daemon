@@ -181,7 +181,7 @@ func TestPermissionMatrix(t *testing.T) {
 			case pruneScope:
 				grant.Prune = []string{"images"}
 			case hostCommand:
-				grant.Executables = map[string]config.ExecRule{"/usr/bin/id": {Args: [][]string{{"--user"}}}}
+				grant.Executables = map[string]config.ExecRule{"/usr/bin/id": {Args: []config.ExecSequence{{{Literal: "--user"}}}}}
 			case masterRead:
 				continue
 			}
