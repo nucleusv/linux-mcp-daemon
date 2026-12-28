@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.937
+Why are old rows still there after cleanup? I check the available tools.
+
+00:00:05.530 --> 00:00:09.434
+I can check the service, the cleanup log and active readers.
+
+00:00:10.280 --> 00:00:12.435
+Which database checks can I run?
+
+00:00:13.030 --> 00:00:17.979
+This lab allows read only queries through the Postgres client, without sudo.
+
+00:00:18.780 --> 00:00:22.769
+I check the service for this database before I try a query.
+
+00:00:23.430 --> 00:00:28.593
+The service is running. I still need to check what happens when the application connects.
+
+00:00:29.380 --> 00:00:33.327
+I read the cleanup log to see whether vacuum returned an error.
+
+00:00:33.930 --> 00:00:42.293
+Vacuum completed in about seventeen milliseconds with exit code zero. An older snapshot could still need those row versions.
+
+00:00:43.080 --> 00:00:48.328
+I look for open transactions and compare their snapshot numbers and start times.
+
+00:00:48.930 --> 00:00:56.674
+The export session started before cleanup. It opened a repeatable read transaction and kept its snapshot while sleeping.
+
+00:00:57.480 --> 00:01:03.069
+I compare the last vacuum time with the update count and the estimate of dead rows.
+
+00:01:03.730 --> 00:01:12.285
+The table has nine thousand live rows and about nine thousand dead ones. The last vacuum ran after the export began.
+
+00:01:13.080 --> 00:01:18.605
+I compare the reader’s snapshot with the visible row versions and check the lock on this table.
+
+00:01:19.230 --> 00:01:29.257
+The reader still holds a snapshot across the update. Ask the owner to finish the export, then repeat vacuum and verify that the dead row count falls.

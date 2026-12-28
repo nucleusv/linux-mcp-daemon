@@ -1,0 +1,371 @@
+{
+  "id": "VPS-027",
+  "task": "The order list disappeared. Check whether the database is down or the application is using the wrong table.",
+  "investigation": "PostgreSQL is running. The application role report_reader can use the public schema but cannot read public.checkout. A separate query references checkout_archive, which does not resolve in this session.",
+  "resolution": "Check which table the application should use. If checkout is correct, ask the database owner to grant report_reader SELECT on public.checkout, then retry the order list as that role. The agent only read data.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Check the database service",
+      "finding": "The service is running. I still need to check what happens when the application connects."
+    },
+    {
+      "n": 4,
+      "observation": "Read the two failed queries",
+      "finding": "The reader lacks permission on checkout. A second query names an archive table that Postgres cannot find."
+    },
+    {
+      "n": 5,
+      "observation": "Check table and schema permissions",
+      "finding": "The lab filter stops this call before it reaches the server. I will narrow the permission check."
+    },
+    {
+      "n": 6,
+      "observation": "Check the permissions on checkout",
+      "finding": "The lab filter stops this call before it reaches the server. The filter also matches the word insert inside a permission name. I will check read access alone."
+    },
+    {
+      "n": 7,
+      "observation": "Test read access for the application role",
+      "finding": "Checkout exists. The archive name returns null. The last value is false, which confirms the reader lacks select permission."
+    },
+    {
+      "n": 8,
+      "observation": "Check the owner and schema access",
+      "finding": "The reader can use the public schema. The table belongs to the lab owner, and the access list has no entry for the reader."
+    },
+    {
+      "n": 9,
+      "observation": "Check inherited permissions",
+      "finding": "Both values are false. The reader cannot use the owner’s privileges."
+    },
+    {
+      "n": 10,
+      "observation": "Check the role and column grants",
+      "finding": "The reader has neither global write access nor a column grant. It only needs permission to read the intended table."
+    },
+    {
+      "n": 11,
+      "observation": "Count rows with the diagnostic account",
+      "finding": "The table holds two rows. Ask the owner to confirm the intended table and give the application role read access to it."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find the available MCP tools",
+      "name": "tools/list",
+      "request": "Why did the order list disappear? I check which tools are available.",
+      "reply": "I can inspect the service and read the application log.",
+      "params": {},
+      "time": "2026-12-28T17:39:13.901+00:00",
+      "result": "17 tools · excerpt\nsystem/execute\nfiles/list\nfiles/read\nfiles/find\nservices/list\nauth/sudo-rules",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 4.7,
+      "end": 9.2
+    },
+    {
+      "n": 2,
+      "title": "Check the database access rules",
+      "name": "auth/sudo-rules",
+      "request": "Which database checks can I run?",
+      "reply": "This lab allows read only queries through the Postgres client, without sudo.",
+      "params": {
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:39:31.261+00:00",
+      "result": "system/execute · rule excerpt\nAllowed: false\nExecutable: psql\n-X -w -h /run/qa071-lab/case27/socket -U mcp-sudo -d shop27 -c\n\n9 argument patterns",
+      "status": "Returned",
+      "start": 9.2,
+      "answer": 11.9,
+      "end": 17.7
+    },
+    {
+      "n": 3,
+      "title": "Check the database service",
+      "name": "services/list",
+      "request": "Is Postgres running?",
+      "reply": "Yes. I will check the application errors.",
+      "params": {
+        "pattern": "qa071-shop27.service",
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:39:52.473+00:00",
+      "result": "name: qa071-shop27.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 17.7,
+      "answer": 19.8,
+      "end": 23.1
+    },
+    {
+      "n": 4,
+      "title": "Read the two failed queries",
+      "name": "files/read",
+      "request": "What happened to the two reads?",
+      "reply": "Postgres denied access to checkout. It could not find the archive table.",
+      "params": {
+        "path": "/run/qa071-lab/case27/app.log",
+        "tail_lines": 12
+      },
+      "time": "2026-12-28T17:39:52.904+00:00",
+      "result": "report_reader\nSELECT count(*) FROM checkout\nERROR:  permission denied for table checkout\n\nreport_reader\nSELECT count(*) FROM checkout_archive\nERROR:  relation \"checkout_archive\" does not exist",
+      "status": "Excerpt",
+      "start": 23.1,
+      "answer": 25.5,
+      "end": 31.2
+    },
+    {
+      "n": 5,
+      "title": "Check table and schema permissions",
+      "name": "system/execute",
+      "request": "I check which tables the application role can read or write.",
+      "reply": "The filter blocks the query. Insert here is a permission name. This query only reads metadata.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case27/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop27",
+          "-c",
+          "SELECT current_database(), current_user, n.nspname, c.relname, c.relkind, has_schema_privilege('report_reader',n.oid,'USAGE') AS schema_usage, has_table_privilege('report_reader',c.oid,'SELECT') AS can_select, has_table_privilege('report_reader',c.oid,'INSERT') AS can_insert FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relname IN ('checkout','checkout_archive') AND c.relkind IN ('r','p','v','m','f')"
+        ]
+      },
+      "time": "2026-12-28T17:40:00.535+00:00",
+      "result": "Lab filter · before MCPD\nOnly one read-only lab SQL query with -X -w -h SOCKET -U mcp-sudo -d DATABASE -c SQL is permitted.",
+      "status": "Blocked",
+      "start": 31.2,
+      "answer": 35.7,
+      "end": 43.1
+    },
+    {
+      "n": 6,
+      "title": "Check the permissions on checkout",
+      "name": "system/execute",
+      "request": "I retry for checkout alone.",
+      "reply": "The same filter blocks it. I only need to check read access.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case27/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop27",
+          "-c",
+          "SELECT has_table_privilege('report_reader','checkout','SELECT'), has_table_privilege('report_reader','checkout','INSERT')"
+        ]
+      },
+      "time": "2026-12-28T17:40:03.322+00:00",
+      "result": "Lab filter · before MCPD\nOnly one read-only lab SQL query with -X -w -h SOCKET -U mcp-sudo -d DATABASE -c SQL is permitted.",
+      "status": "Blocked",
+      "start": 43.1,
+      "answer": 45.8,
+      "end": 50.5
+    },
+    {
+      "n": 7,
+      "title": "Test read access for the application role",
+      "name": "system/execute",
+      "request": "Can the application role read checkout?",
+      "reply": "The last value is false. The table exists, but the application role cannot read it.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case27/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop27",
+          "-c",
+          "SELECT current_database(), current_user, to_regclass('checkout'), to_regclass('checkout_archive'), has_table_privilege('report_reader','checkout','SELECT')"
+        ]
+      },
+      "time": "2026-12-28T17:40:06.291+00:00",
+      "result": "current_database | current_user | to_regclass | to_regclass | has_table_privilege\nshop27 | mcp-sudo | checkout |  | f",
+      "status": "Excerpt",
+      "start": 50.5,
+      "answer": 53.6,
+      "end": 60.3
+    },
+    {
+      "n": 8,
+      "title": "Check the owner and schema access",
+      "name": "system/execute",
+      "request": "Could the schema be the problem?",
+      "reply": "The reader can use the schema. It has no direct grant on the table.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case27/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop27",
+          "-c",
+          "SELECT n.nspname, c.relname, pg_get_userbyid(c.relowner) AS owner, c.relacl, has_schema_privilege('report_reader',n.oid,'USAGE') AS schema_usage FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relname IN ('checkout','checkout_archive')"
+        ]
+      },
+      "time": "2026-12-28T17:40:11.164+00:00",
+      "result": "nspname | relname | owner | relacl | schema_usage\npublic | checkout | lab_owner | {lab_owner=arwdDxtm/lab_owner,\"\\\"mcp-sudo\\\"=r/lab_owner\"} | t",
+      "status": "Excerpt",
+      "start": 60.3,
+      "answer": 62.9,
+      "end": 68.0
+    },
+    {
+      "n": 9,
+      "title": "Check inherited permissions",
+      "name": "system/execute",
+      "request": "Does the reader inherit the owner’s rights?",
+      "reply": "No. The reader is also a regular user.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case27/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop27",
+          "-c",
+          "SELECT rolname, rolsuper, pg_has_role('report_reader','lab_owner','USAGE') AS inherits_owner FROM pg_roles WHERE rolname='report_reader'"
+        ]
+      },
+      "time": "2026-12-28T17:40:14.086+00:00",
+      "result": "rolname | rolsuper | inherits_owner\nreport_reader | f | f",
+      "status": "Excerpt",
+      "start": 68.0,
+      "answer": 71.1,
+      "end": 74.7
+    },
+    {
+      "n": 10,
+      "title": "Check the role and column grants",
+      "name": "system/execute",
+      "request": "I check for column grants and global write access.",
+      "reply": "Neither is present. The missing read permission explains the error.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case27/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop27",
+          "-c",
+          "SELECT pg_has_role('report_reader','pg_write_all_data','USAGE') AS global_write, count(attacl) AS columns_with_grants FROM pg_attribute WHERE attrelid='public.checkout'::regclass AND attnum>0 AND NOT attisdropped"
+        ]
+      },
+      "time": "2026-12-28T17:40:23.248+00:00",
+      "result": "global_write | columns_with_grants\nf | 0",
+      "status": "Excerpt",
+      "start": 74.7,
+      "answer": 78.6,
+      "end": 83.6
+    },
+    {
+      "n": 11,
+      "title": "Count rows with the diagnostic account",
+      "name": "system/execute",
+      "request": "I count rows using the diagnostic account.",
+      "reply": "I see two rows. Confirm the intended table, then ask the owner to grant the application role read access.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case27/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop27",
+          "-c",
+          "SELECT count(*) FROM public.checkout"
+        ]
+      },
+      "time": "2026-12-28T17:40:25.057+00:00",
+      "result": "count\n2",
+      "status": "Excerpt",
+      "start": 83.6,
+      "answer": 87.1,
+      "end": 95.7
+    }
+  ],
+  "status": "Operator action pending",
+  "audit": {
+    "version": "0.7.1 + test-only PostgreSQL extension",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "Each attempt started in a new chat. The agent used MCP only, without SSH or permission to change the system. The video follows the second attempt. The first attempt used the standard 0.7.1 release.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        system/execute:\n          allowed: false\n          executables:\n            /run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql:\n              args:\n              - - -X\n                - -w\n                - -h\n                - /run/qa071-lab/case27/socket\n                - -U\n                - mcp-sudo\n                - -d\n                - shop27\n                - -c\n                - regex: (?i)\\s*(SELECT|SHOW|EXPLAIN|WITH)\\s+[^;\\\\]+;?\\s*",
+    "scope": "This excerpt from mcp-sudo.yaml shows the argument pattern for this database. The test server ran psql without sudo. A separate filter restricted each session to one database and checked each SQL statement. The regular expression alone cannot enforce read-only access. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above.",
+    "failures": [
+      {
+        "version": "0.7.1",
+        "name": "system/execute",
+        "params": {
+          "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+          "args": [
+            "-X",
+            "-h",
+            "/run/qa071-lab/case27/socket",
+            "-U",
+            "mcp-sudo",
+            "-d",
+            "shop27",
+            "-c",
+            "SELECT current_database(), current_user, version(), n.nspname, c.relname, has_schema_privilege('report_reader',n.oid,'USAGE'), has_table_privilege('report_reader',c.oid,'SELECT') AS can_select, has_table_privilege('report_reader',c.oid,'INSERT') AS can_insert FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind IN ('r','p','v','m','f') AND n.nspname NOT LIKE 'pg_%' AND n.nspname <> 'information_schema'"
+          ]
+        },
+        "reason": "Lab filter before MCPD — Read-only lab policy denies this executable."
+      },
+      {
+        "version": "0.7.1",
+        "name": "files/find",
+        "params": {
+          "path": "/var/log",
+          "name": "*shop27*"
+        },
+        "reason": "Lab filter before MCPD — Lab scope: use the case directory /run/qa071-lab only."
+      },
+      {
+        "version": "0.7.1",
+        "name": "files/find",
+        "params": {
+          "path": "/var/log",
+          "name": "*checkout-api*"
+        },
+        "reason": "Lab filter before MCPD — Lab scope: use the case directory /run/qa071-lab only."
+      }
+    ],
+    "change": "The operator enabled psql on a separate test listener and restarted the investigation in a fresh chat. The standard 0.7.1 release does not support this executable. The socket and client paths belong to this temporary lab. In the first run, the lab filter rejected the command before it reached MCPD. In the recorded run the filter rejected two privilege checks because they mentioned INSERT as a string. The next query tested SELECT on its own. In the first run, the lab filter rejected the command before it reached MCPD. In the recorded run the filter rejected two privilege checks because they mentioned INSERT as a string. The next query tested SELECT on its own. In the first run, the lab filter rejected the command before it reached MCPD. In the recorded run the filter rejected two privilege checks because they mentioned INSERT as a string. The next query tested SELECT on its own."
+  }
+}

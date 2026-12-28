@@ -1,0 +1,302 @@
+{
+  "id": "VPS-024",
+  "task": "The shop accepts new uploads, but older reports disappear from the same path. Locate both sets of files before changing the mount.",
+  "investigation": "MCPd read the original marker on an 8 MiB test volume. The same path later showed a different marker and much more space. The mount probe identified ext4. The new upload was visible through the fallback directory, while the original volume still contained the earlier report.",
+  "resolution": "The operator restored the original mount in the lab. The old report reappeared. The test upload stayed in the fallback directory. A new upload reached the correct volume. For real data, pause writers and reconcile the two directories before deleting anything.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Identify the original report",
+      "finding": "The marker says this is the original upload volume."
+    },
+    {
+      "n": 4,
+      "observation": "Measure the original mount",
+      "finding": "The test volume holds eight mebibytes. I will compare that figure with the next reading."
+    },
+    {
+      "n": 5,
+      "observation": "Follow a new upload",
+      "finding": "The upload succeeded. A successful write alone cannot identify the disk."
+    },
+    {
+      "n": 6,
+      "observation": "Compare the marker",
+      "finding": "It now says fallback. The path stayed the same but the content changed."
+    },
+    {
+      "n": 7,
+      "observation": "Compare the capacity",
+      "finding": "The capacity jumped far above eight mebibytes. We need to identify the current mount."
+    },
+    {
+      "n": 8,
+      "observation": "Identify the new filesystem",
+      "finding": "The path now uses an extended file system on a different device."
+    },
+    {
+      "n": 9,
+      "observation": "Inspect the original volume",
+      "finding": "The previous report is still there. The new upload is missing from this volume."
+    },
+    {
+      "n": 10,
+      "observation": "Locate the accepted upload",
+      "finding": "The upload is here. The application wrote to the fallback while the original files stayed on the first volume."
+    },
+    {
+      "n": 11,
+      "observation": "Verify the restored mount",
+      "finding": "The upload directory points to the small memory backed volume again."
+    },
+    {
+      "n": 12,
+      "observation": "Read the old marker again",
+      "finding": "The old report is visible again."
+    },
+    {
+      "n": 13,
+      "observation": "Account for the misplaced upload",
+      "finding": "The earlier upload still exists there. Switching mounts does not move it."
+    },
+    {
+      "n": 14,
+      "observation": "Verify the next upload",
+      "finding": "The new upload reaches the correct storage. Both earlier locations are accounted for."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Where did the older uploads go? I check the available tools.",
+      "reply": "I can use the file reader to inspect the recorded evidence.",
+      "params": {},
+      "time": "2026-12-28T11:59:05.205Z",
+      "result": "65 tools · excerpt\nfiles/read\ndisks/free\nfiles/list",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 4.6,
+      "end": 9.3
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:59:05.430Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.3,
+      "answer": 12.3,
+      "end": 16.2
+    },
+    {
+      "n": 3,
+      "title": "Identify the original report",
+      "name": "files/read",
+      "request": "I use the file reader to check a known marker in the upload directory.",
+      "reply": "The marker says this is the original upload volume.",
+      "params": {
+        "path": "/var/tmp/qa070-report-eo4y6iah/uploads/previous.txt"
+      },
+      "time": "2026-12-28T11:59:05.658Z",
+      "result": "stored on upload volume",
+      "status": "Returned",
+      "start": 16.2,
+      "answer": 21.2,
+      "end": 25.6
+    },
+    {
+      "n": 4,
+      "title": "Measure the original mount",
+      "name": "disks/free",
+      "request": "I ask the disk tool how much space this exact path can hold.",
+      "reply": "The test volume holds eight mebibytes. I will compare that figure with the next reading.",
+      "params": {
+        "path": "/var/tmp/qa070-report-eo4y6iah/uploads"
+      },
+      "time": "2026-12-28T11:59:05.887Z",
+      "result": "Filesystem space on /var/tmp/qa070-report-eo4y6iah/uploads\nTotal:     8388608\nUsed:      4096 (0.0%)\nAvailable: 8384512",
+      "status": "Returned",
+      "start": 25.6,
+      "answer": 30.2,
+      "end": 36.3
+    },
+    {
+      "n": 5,
+      "title": "Follow a new upload",
+      "name": "files/read",
+      "request": "The operator switches the test mount and sends an upload. I read the new file through the usual path.",
+      "reply": "The upload succeeded. A successful write alone cannot identify the disk.",
+      "params": {
+        "path": "/var/tmp/qa070-report-eo4y6iah/uploads/order.bin"
+      },
+      "time": "2026-12-28T11:59:06.122Z",
+      "result": "test upload accepted",
+      "status": "Returned",
+      "start": 36.3,
+      "answer": 43.4,
+      "end": 49.2
+    },
+    {
+      "n": 6,
+      "title": "Compare the marker",
+      "name": "files/read",
+      "request": "I open the same marker file that identified the original volume.",
+      "reply": "It now says fallback. The path stayed the same but the content changed.",
+      "params": {
+        "path": "/var/tmp/qa070-report-eo4y6iah/uploads/previous.txt"
+      },
+      "time": "2026-12-28T11:59:06.351Z",
+      "result": "stored in fallback",
+      "status": "Returned",
+      "start": 49.2,
+      "answer": 54.5,
+      "end": 59.8
+    },
+    {
+      "n": 7,
+      "title": "Compare the capacity",
+      "name": "disks/free",
+      "request": "I use the disk tool on exactly the same directory again.",
+      "reply": "The capacity jumped far above eight mebibytes. We need to identify the current mount.",
+      "params": {
+        "path": "/var/tmp/qa070-report-eo4y6iah/uploads"
+      },
+      "time": "2026-12-28T11:59:06.580Z",
+      "result": "Filesystem space on /var/tmp/qa070-report-eo4y6iah/uploads\nTotal:     119881531392\nUsed:      4220928000 (3.7%)\nAvailable: 109523709952",
+      "status": "Returned",
+      "start": 59.8,
+      "answer": 64.4,
+      "end": 70.8
+    },
+    {
+      "n": 8,
+      "title": "Identify the new filesystem",
+      "name": "files/read",
+      "request": "I read the operator’s mount probe for the upload directory.",
+      "reply": "The path now uses an extended file system on a different device.",
+      "params": {
+        "path": "/var/tmp/qa070-report-eo4y6iah/mapping.txt"
+      },
+      "time": "2026-12-28T11:59:06.813Z",
+      "result": "/var/tmp/qa070-report-eo4y6iah/uploads ext4 252:1\n/var/tmp/qa070-report-eo4y6iah/uploads device: 64513",
+      "status": "Returned",
+      "start": 70.8,
+      "answer": 75.3,
+      "end": 80.7
+    },
+    {
+      "n": 9,
+      "title": "Inspect the original volume",
+      "name": "files/list",
+      "request": "I use the directory listing tool to inspect the original volume at its separate lab path.",
+      "reply": "The previous report is still there. The new upload is missing from this volume.",
+      "params": {
+        "path": "/var/tmp/qa070-report-eo4y6iah/volume"
+      },
+      "time": "2026-12-28T11:59:07.040Z",
+      "result": "total 4\n-rw-r--r-- 1 root root 23 Dec 28 12:59 previous.txt",
+      "status": "Returned",
+      "start": 80.7,
+      "answer": 87.5,
+      "end": 93.2
+    },
+    {
+      "n": 10,
+      "title": "Locate the accepted upload",
+      "name": "files/read",
+      "request": "I use the file reader to check the new file through the fallback directory.",
+      "reply": "The upload is here. The application wrote to the fallback while the original files stayed on the first volume.",
+      "params": {
+        "path": "/var/tmp/qa070-report-eo4y6iah/fallback/order.bin"
+      },
+      "time": "2026-12-28T11:59:07.268Z",
+      "result": "test upload accepted",
+      "status": "Returned",
+      "start": 93.2,
+      "answer": 98.3,
+      "end": 106.1
+    },
+    {
+      "n": 11,
+      "title": "Verify the restored mount",
+      "name": "files/read",
+      "request": "The operator restores the original mount. I read the new mount probe.",
+      "reply": "The upload directory points to the small memory backed volume again.",
+      "params": {
+        "path": "/var/tmp/qa070-report-eo4y6iah/mapping.txt"
+      },
+      "time": "2026-12-28T11:59:07.508Z",
+      "result": "/var/tmp/qa070-report-eo4y6iah/uploads tmpfs 0:54\n/var/tmp/qa070-report-eo4y6iah/uploads device: 54",
+      "status": "Returned",
+      "start": 106.1,
+      "answer": 111.3,
+      "end": 116.4
+    },
+    {
+      "n": 12,
+      "title": "Read the old marker again",
+      "name": "files/read",
+      "request": "I check the original marker through the application path.",
+      "reply": "The old report is visible again.",
+      "params": {
+        "path": "/var/tmp/qa070-report-eo4y6iah/uploads/previous.txt"
+      },
+      "time": "2026-12-28T11:59:07.735Z",
+      "result": "stored on upload volume",
+      "status": "Returned",
+      "start": 116.4,
+      "answer": 120.4,
+      "end": 123.5
+    },
+    {
+      "n": 13,
+      "title": "Account for the misplaced upload",
+      "name": "files/read",
+      "request": "I read the fallback copy through its separate path.",
+      "reply": "The earlier upload still exists there. Switching mounts does not move it.",
+      "params": {
+        "path": "/var/tmp/qa070-report-eo4y6iah/fallback/order.bin"
+      },
+      "time": "2026-12-28T11:59:07.963Z",
+      "result": "test upload accepted",
+      "status": "Returned",
+      "start": 123.5,
+      "answer": 127.2,
+      "end": 132.4
+    },
+    {
+      "n": 14,
+      "title": "Verify the next upload",
+      "name": "files/read",
+      "request": "The operator sends one more test file. I read it directly from the intended volume.",
+      "reply": "The new upload reaches the correct storage. Both earlier locations are accounted for.",
+      "params": {
+        "path": "/var/tmp/qa070-report-eo4y6iah/volume/next.bin"
+      },
+      "time": "2026-12-28T11:59:08.192Z",
+      "result": "next upload accepted",
+      "status": "Returned",
+      "start": 132.4,
+      "answer": 138.6,
+      "end": 144.9
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

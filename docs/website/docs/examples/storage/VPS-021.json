@@ -1,0 +1,203 @@
+{
+  "id": "VPS-021",
+  "task": "A large log was deleted, but the free space stayed the same. Find what still holds the data.",
+  "investigation": "The volume still held 9 MiB after unlinking trace.log. The directory tool returned an inconsistent size. The deleted-file tool identified descriptor 3. A second probe matched its path, process and byte count. The scan had partial visibility.",
+  "resolution": "The operator stopped the disposable reader. The volume then showed all 12 MiB available. The follow-up scan returned no visible deleted handles. In a live service, ask its owner to reopen the log safely.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Measure the initial usage",
+      "finding": "The file system reports nine mebibytes in use."
+    },
+    {
+      "n": 4,
+      "observation": "Check space after deletion",
+      "finding": "The same nine mebibytes are still allocated."
+    },
+    {
+      "n": 5,
+      "observation": "Compare directory usage",
+      "finding": "This total conflicts with the volume reading. I need direct evidence of an open file."
+    },
+    {
+      "n": 6,
+      "observation": "Find open deleted files",
+      "finding": "It found a deleted trace log on descriptor three. The scan is partial but this match has the right size."
+    },
+    {
+      "n": 7,
+      "observation": "Cross-check the process handle",
+      "finding": "The process still holds the deleted file open. Its size accounts for the missing space."
+    },
+    {
+      "n": 8,
+      "observation": "Check reclaimed blocks",
+      "finding": "The volume now reports zero bytes used. Closing the handle released the blocks."
+    },
+    {
+      "n": 9,
+      "observation": "Check for remaining handles",
+      "finding": "The partial scan shows no remaining match. The free space reading confirms the recovery."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "What still holds the deleted file open? I check the available tools.",
+      "reply": "I can use the disk tools to measure available space.",
+      "params": {},
+      "time": "2026-12-28T11:57:22.883Z",
+      "result": "65 tools · excerpt\ndisks/free\ndisks/usage\nfiles/deleted-open\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.1,
+      "end": 9.2
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:57:23.110Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.2,
+      "answer": 12.2,
+      "end": 16.1
+    },
+    {
+      "n": 3,
+      "title": "Measure the initial usage",
+      "name": "disks/free",
+      "request": "I check the test volume while the log still has a name.",
+      "reply": "The file system reports nine mebibytes in use.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/uploads",
+        "inodes": false
+      },
+      "time": "2026-12-28T11:57:23.371Z",
+      "result": "Filesystem space on /var/tmp/qa070-report-2jugxkt6/uploads\nTotal:     12582912\nUsed:      9437184 (75.0%)\nAvailable: 3145728",
+      "status": "Returned",
+      "start": 16.1,
+      "answer": 20.1,
+      "end": 24.3
+    },
+    {
+      "n": 4,
+      "title": "Check space after deletion",
+      "name": "disks/free",
+      "request": "The operator unlinks the log. I measure the same volume again.",
+      "reply": "The same nine mebibytes are still allocated.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/uploads",
+        "inodes": false
+      },
+      "time": "2026-12-28T11:57:23.601Z",
+      "result": "Filesystem space on /var/tmp/qa070-report-2jugxkt6/uploads\nTotal:     12582912\nUsed:      9437184 (75.0%)\nAvailable: 3145728",
+      "status": "Returned",
+      "start": 24.3,
+      "answer": 29.2,
+      "end": 33.1
+    },
+    {
+      "n": 5,
+      "title": "Compare directory usage",
+      "name": "disks/usage",
+      "request": "I use the directory size tool to compare its total with the file system.",
+      "reply": "This total conflicts with the volume reading. I need direct evidence of an open file.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/uploads",
+        "max_depth": 1
+      },
+      "time": "2026-12-28T11:57:23.830Z",
+      "result": "Directory sizes (up to depth 1, largest first):\n11538432\t/var/tmp/qa070-report-2jugxkt6/uploads\n---\nTotal size of /var/tmp/qa070-report-2jugxkt6/uploads: 11538432",
+      "status": "Returned",
+      "start": 33.1,
+      "answer": 38.6,
+      "end": 45.1
+    },
+    {
+      "n": 6,
+      "title": "Find open deleted files",
+      "name": "files/deleted-open",
+      "request": "I ask the dedicated deleted file tool for handles on this mount.",
+      "reply": "It found a deleted trace log on descriptor three. The scan is partial but this match has the right size.",
+      "params": {
+        "mount": "/var/tmp/qa070-report-2jugxkt6/uploads",
+        "limit": 4
+      },
+      "time": "2026-12-28T11:57:24.053Z",
+      "result": "{\"files\":[{\"pid\":58615,\"fd\":3,\"path\":\"/var/tmp/qa070-report-2jugxkt6/uploads/trace.log (deleted)\",\"device\":54,\"inode\":2,\"size_bytes\":9437184}],\"partial\":true,\"truncated\":false}",
+      "status": "Returned",
+      "start": 45.1,
+      "answer": 50.1,
+      "end": 57.9
+    },
+    {
+      "n": 7,
+      "title": "Cross-check the process handle",
+      "name": "files/read",
+      "request": "I read the operator’s probe of that exact process and descriptor.",
+      "reply": "The process still holds the deleted file open. Its size accounts for the missing space.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/handle-probe.txt"
+      },
+      "time": "2026-12-28T11:57:24.284Z",
+      "result": "pid: 58615\nlink: /var/tmp/qa070-report-2jugxkt6/uploads/trace.log (deleted)\nsize: 9437184",
+      "status": "Returned",
+      "start": 57.9,
+      "answer": 62.9,
+      "end": 69.3
+    },
+    {
+      "n": 8,
+      "title": "Check reclaimed blocks",
+      "name": "disks/free",
+      "request": "The operator closes the test reader. I measure space again.",
+      "reply": "The volume now reports zero bytes used. Closing the handle released the blocks.",
+      "params": {
+        "path": "/var/tmp/qa070-report-2jugxkt6/uploads",
+        "inodes": false
+      },
+      "time": "2026-12-28T11:57:24.520Z",
+      "result": "Filesystem space on /var/tmp/qa070-report-2jugxkt6/uploads\nTotal:     12582912\nUsed:      0 (0.0%)\nAvailable: 12582912",
+      "status": "Returned",
+      "start": 69.3,
+      "answer": 73.6,
+      "end": 79.8
+    },
+    {
+      "n": 9,
+      "title": "Check for remaining handles",
+      "name": "files/deleted-open",
+      "request": "I repeat the deleted file check within the same mount.",
+      "reply": "The partial scan shows no remaining match. The free space reading confirms the recovery.",
+      "params": {
+        "mount": "/var/tmp/qa070-report-2jugxkt6/uploads",
+        "limit": 4
+      },
+      "time": "2026-12-28T11:57:24.749Z",
+      "result": "{\"files\":[],\"partial\":true,\"truncated\":false}",
+      "status": "Returned",
+      "start": 79.8,
+      "answer": 83.7,
+      "end": 90.4
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "id": "VPS-039",
+  "task": "Cache requests occasionally pause. Check the slowest replies alongside the usual response time.",
+  "investigation": "Each sample contains 110 Redis pings. The median stayed below 0.4 ms. The slowest reply rose from 5.16 ms to 35.05 ms during four synchronous saves. The list shows only the five slowest calls in each sample.",
+  "resolution": "The operator stopped the test job that requested synchronous saves. The next maximum fell to 9.16 ms. The timing supports a link to those saves. It does not measure how much delay came from physical storage.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Check the private service",
+      "finding": "The unit is running. I still need to test what the client can do."
+    },
+    {
+      "n": 4,
+      "observation": "Establish normal ping times",
+      "finding": "The median is below one millisecond. The slowest ping takes about five milliseconds."
+    },
+    {
+      "n": 5,
+      "observation": "Check the slowest replies",
+      "finding": "The median barely changes. Four replies take over twenty eight milliseconds."
+    },
+    {
+      "n": 6,
+      "observation": "Count synchronous snapshots",
+      "finding": "Redis records four saves. Synchronous saves can keep other requests waiting."
+    },
+    {
+      "n": 7,
+      "observation": "Repeat without scheduled saves",
+      "finding": "The longest ping falls to about nine milliseconds. The median remains low."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose a dedicated reader",
+      "name": "tools/list",
+      "request": "What causes short pauses in the cache? I check the available tools.",
+      "reply": "I can use the service resource to check the unit.",
+      "params": {},
+      "time": "2026-12-28T11:51:35.262Z",
+      "result": "65 tools · excerpt\nfiles/read\nfiles/list\nfiles/find\nservices/list",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.0,
+      "end": 8.8
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "I can request service status by name.",
+      "params": {},
+      "time": "2026-12-28T11:51:35.488Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 8.8,
+      "answer": 11.8,
+      "end": 15.1
+    },
+    {
+      "n": 3,
+      "title": "Check the private service",
+      "name": "resources/read",
+      "request": "I use the service resource to check the isolated Redis instance.",
+      "reply": "The unit is running. I still need to test what the client can do.",
+      "params": {
+        "uri": "service://qa070-moviecache.service/status"
+      },
+      "time": "2026-12-28T11:51:35.710Z",
+      "result": "Service excerpt\nname: qa070-moviecache.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 15.1,
+      "answer": 19.7,
+      "end": 24.5
+    },
+    {
+      "n": 4,
+      "title": "Establish normal ping times",
+      "name": "files/read",
+      "request": "I read the median and the five slowest pings from a sample of a hundred and ten.",
+      "reply": "The median is below one millisecond. The slowest ping takes about five milliseconds.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/39-before-client.txt"
+      },
+      "time": "2026-12-28T11:51:36.709Z",
+      "result": "median: 0.361\nms: [0.836, 0.837, 0.882, 1.333, 5.16]",
+      "status": "Returned",
+      "start": 24.5,
+      "answer": 30.5,
+      "end": 36.9
+    },
+    {
+      "n": 5,
+      "title": "Check the slowest replies",
+      "name": "files/read",
+      "request": "I compare the middle value and the five slowest pings during the bursts.",
+      "reply": "The median barely changes. Four replies take over twenty eight milliseconds.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/39-incident-client.txt"
+      },
+      "time": "2026-12-28T11:51:37.762Z",
+      "result": "median: 0.378\nms: [1.211, 28.332, 32.029, 33.448, 35.052]",
+      "status": "Returned",
+      "start": 36.9,
+      "answer": 42.0,
+      "end": 47.9
+    },
+    {
+      "n": 6,
+      "title": "Count synchronous snapshots",
+      "name": "files/read",
+      "request": "I read the change in the snapshot counter during the slow sample.",
+      "reply": "Redis records four saves. Synchronous saves can keep other requests waiting.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/39-incident-detail.txt"
+      },
+      "time": "2026-12-28T11:51:37.989Z",
+      "result": "rdb_saves: 4",
+      "status": "Returned",
+      "start": 47.9,
+      "answer": 52.5,
+      "end": 58.4
+    },
+    {
+      "n": 7,
+      "title": "Repeat without scheduled saves",
+      "name": "files/read",
+      "request": "The operator stops the test save job. I read another sample of the same size.",
+      "reply": "The longest ping falls to about nine milliseconds. The median remains low.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/39-after-client.txt"
+      },
+      "time": "2026-12-28T11:51:38.930Z",
+      "result": "median: 0.357\nms: [0.835, 0.863, 0.965, 1.059, 9.159]",
+      "status": "Returned",
+      "start": 58.4,
+      "answer": 64.3,
+      "end": 70.3
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}\n      resources:\n        \"service://\": [\"\"]",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply. The service status resource needs its own permission. The example permits all service names.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

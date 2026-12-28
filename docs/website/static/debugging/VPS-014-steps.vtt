@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:05.023
+Why can’t the export job write its output? I check the available tools.
+
+00:00:05.630 --> 00:00:08.595
+I can use the service resource to check the unit.
+
+00:00:09.380 --> 00:00:11.791
+Which resources can I read directly?
+
+00:00:12.430 --> 00:00:14.841
+I can request service status by name.
+
+00:00:15.680 --> 00:00:19.179
+I read the status of the temporary export service.
+
+00:00:19.830 --> 00:00:24.758
+The job failed. I need the file permissions and the worker’s error to explain it.
+
+00:00:25.580 --> 00:00:29.889
+I use the file reader to check whether the old report is accessible.
+
+00:00:30.530 --> 00:00:34.989
+The old report is readable. This check does not test file creation.
+
+00:00:35.780 --> 00:00:41.412
+I ask the directory tool for owner numbers and permission bits on the export folder.
+
+00:00:42.030 --> 00:00:48.003
+The owner can read and enter the folder. The write bit is missing from all three permission groups.
+
+00:00:48.780 --> 00:00:52.684
+I read the worker’s account number and the path it tried to create.
+
+00:00:53.330 --> 00:00:59.154
+The account matches the directory owner. It gets permission denied when creating the next file.
+
+00:00:59.980 --> 00:01:05.100
+The operator restores owner write access. I check the worker’s next message.
+
+00:01:05.730 --> 00:01:09.613
+The same account now reports that it created the next file.
+
+00:01:10.380 --> 00:01:14.711
+I use the file reader to verify the new file independently.
+
+00:01:15.330 --> 00:01:20.087
+The new file contains the completion message. The export can write again.

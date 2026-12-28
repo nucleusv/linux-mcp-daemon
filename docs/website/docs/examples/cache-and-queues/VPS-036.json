@@ -1,0 +1,155 @@
+{
+  "id": "VPS-036",
+  "task": "Products disappear from the cache after successful writes. Find out whether Redis refused the writes or evicted older keys.",
+  "investigation": "Redis accepted 180 product writes. Only 91 products were still readable. The eviction counter increased by 89 under the allkeys-lru policy with an 8 MiB limit.",
+  "resolution": "The operator cleared only the temporary cache and repeated the test with 22 keys. All 22 remained readable. The smaller set fits this limit. This does not test the original load at a higher limit.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Check the private service",
+      "finding": "The unit is running. I still need to test what the client can do."
+    },
+    {
+      "n": 4,
+      "observation": "Read a small working set",
+      "finding": "All twenty two writes work. Every product can be read back."
+    },
+    {
+      "n": 5,
+      "observation": "Compare writes and reads",
+      "finding": "The client completes a hundred and eighty writes. It can still find only ninety one products."
+    },
+    {
+      "n": 6,
+      "observation": "Check the eviction counter",
+      "finding": "Redis removed eighty nine keys. That matches the missing products and explains why new writes still worked."
+    },
+    {
+      "n": 7,
+      "observation": "Repeat with fewer products",
+      "finding": "All twenty two products remain available. This confirms that the smaller set fits."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose a dedicated reader",
+      "name": "tools/list",
+      "request": "Why does the cache lose recently written entries? I check the available tools.",
+      "reply": "I can use the service resource to check the unit.",
+      "params": {},
+      "time": "2026-12-28T11:51:29.540Z",
+      "result": "65 tools · excerpt\nfiles/read\nfiles/list\nfiles/find\nservices/list",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.5,
+      "end": 9.3
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "I can request service status by name.",
+      "params": {},
+      "time": "2026-12-28T11:51:29.765Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.3,
+      "answer": 12.3,
+      "end": 15.6
+    },
+    {
+      "n": 3,
+      "title": "Check the private service",
+      "name": "resources/read",
+      "request": "I use the service resource to check the isolated Redis instance.",
+      "reply": "The unit is running. I still need to test what the client can do.",
+      "params": {
+        "uri": "service://qa070-moviecache.service/status"
+      },
+      "time": "2026-12-28T11:51:29.987Z",
+      "result": "Service excerpt\nname: qa070-moviecache.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 15.6,
+      "answer": 20.2,
+      "end": 25.0
+    },
+    {
+      "n": 4,
+      "title": "Read a small working set",
+      "name": "files/read",
+      "request": "I read the client report for a small set of products.",
+      "reply": "All twenty two writes work. Every product can be read back.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/36-before-client.txt"
+      },
+      "time": "2026-12-28T11:51:30.330Z",
+      "result": "hits: 22\nwrites: 22\nlast_set: OK",
+      "status": "Returned",
+      "start": 25.0,
+      "answer": 29.1,
+      "end": 33.8
+    },
+    {
+      "n": 5,
+      "title": "Compare writes and reads",
+      "name": "files/read",
+      "request": "I read the client report after the product set grows.",
+      "reply": "The client completes a hundred and eighty writes. It can still find only ninety one products.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/36-incident-client.txt"
+      },
+      "time": "2026-12-28T11:51:30.686Z",
+      "result": "hits: 91\nwrites: 180\nlast_set: OK",
+      "status": "Returned",
+      "start": 33.8,
+      "answer": 38.1,
+      "end": 44.8
+    },
+    {
+      "n": 6,
+      "title": "Check the eviction counter",
+      "name": "files/read",
+      "request": "I use the file reader to compare memory use, eviction policy and the number of evictions.",
+      "reply": "Redis removed eighty nine keys. That matches the missing products and explains why new writes still worked.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/36-incident-detail.txt"
+      },
+      "time": "2026-12-28T11:51:30.913Z",
+      "result": "policy: allkeys-lru\nevictions: 89\nused: 8385768\nlimit: 8388608",
+      "status": "Returned",
+      "start": 44.8,
+      "answer": 51.5,
+      "end": 59.2
+    },
+    {
+      "n": 7,
+      "title": "Repeat with fewer products",
+      "name": "files/read",
+      "request": "The operator resets the private cache. I check a smaller batch on the same server.",
+      "reply": "All twenty two products remain available. This confirms that the smaller set fits.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/36-after-client.txt"
+      },
+      "time": "2026-12-28T11:51:31.256Z",
+      "result": "hits: 22\nwrites: 22\nlast_set: OK",
+      "status": "Returned",
+      "start": 59.2,
+      "answer": 65.0,
+      "end": 71.2
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}\n      resources:\n        \"service://\": [\"\"]",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply. The service status resource needs its own permission. The example permits all service names.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

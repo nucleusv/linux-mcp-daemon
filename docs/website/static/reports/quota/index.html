@@ -1,0 +1,182 @@
+<!doctype html><html lang="en"><head><meta name="robots" content="noindex"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KubeQuotaFullyUsed · The namespace reached its 12-pod limit</title><style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#162738;--muted:#52687a;--edge:#d9e2e8;--teal:#066d63;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+body{margin:0;background:#f4f6f8;color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{margin:auto;max-width:984px;padding:0 32px 48px;overflow-wrap:anywhere}
+nav,.row,figcaption,.source,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{padding:22px 0 16px;border-bottom:1px solid var(--edge);font-size:14px;font-weight:600}
+a{color:#006b61;text-decoration:none}a:hover,a:focus{text-decoration:underline}
+header{padding:29px 0 22px}h1,h2,h3,p,figure,dl,dd{margin:0}
+h1{font-size:clamp(27px,4vw,39px);line-height:1.16;letter-spacing:-.032em;max-width:830px;margin:15px 0 12px}
+header p{color:#395268;max-width:760px;font-size:18px}
+h2{font-size:21px;letter-spacing:-.02em;margin-bottom:6px}
+h3{font-size:17px;margin-bottom:5px}section,article{background:white;border:1px solid var(--edge);border-radius:14px;padding:24px 28px;margin-bottom:16px}
+.sub,dt,.source,small,footer,.quiet,.subtitle{color:var(--muted);font-size:13px}
+.sub{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px}
+.tag{display:inline-flex;align-items:center;gap:7px;border-radius:6px;background:#ffeed8;color:#88450c;padding:3px 9px;font-size:13px;font-weight:650}
+.tag:before{content:'';width:7px;height:7px;background:#cf7309;border-radius:50%}
+.meta{display:grid;grid-template-columns:1fr 1.22fr 1.22fr 1fr;gap:16px;margin:22px 0 5px}
+dt{margin-bottom:2px;font-weight:550}dd{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+dd time,dd small{display:block;font-weight:450;font-size:14px}
+code,time,.terminal{font-family:var(--mono);font-size:13px}
+.what{display:grid;grid-template-columns:1fr 1fr;gap:30px;padding-top:3px}
+.what h2{font-size:14px;letter-spacing:0;color:var(--teal)}
+.what p{font-size:16px}.what p+p{margin-top:8px}
+article>p{margin:4px 0 16px;color:#43596a;max-width:78ch}
+.kicker{font-size:11px;letter-spacing:.105em;text-transform:uppercase;color:#526c80;font-weight:750;margin-bottom:8px}
+figure,.log{border:1px solid var(--edge);border-radius:10px;overflow:hidden;margin:15px 0 3px;background:#fbfcfd;padding:17px 19px}
+figure b{font-size:23px;font-variant-numeric:tabular-nums}
+figure code{display:block;color:#586d7c;margin-top:8px;font-size:12px}
+.trend{display:block;width:100%;font:11px var(--mono);fill:#597184}
+.source{border-top:1px solid var(--edge);padding-top:10px}
+.source a,.row a{font-weight:650}
+summary{font-weight:600;cursor:pointer;color:#174456}
+.subtitle{margin:8px 0}
+.terminal{background:#102639;color:#edf6f7;border-radius:7px;overflow:auto;max-height:250px;padding:9px 13px;margin:10px 0}
+.terminal>div{display:grid;grid-template-columns:114px 1fr;gap:12px;padding:7px 0;align-items:baseline}
+.terminal>div+div{border-top:1px solid #ffffff1c}.terminal time{color:#91d6ce}.terminal code{white-space:pre-wrap;overflow-wrap:anywhere}
+.terminal mark{color:#ffd394;background:transparent;font-weight:bold}
+.steps{border-left:4px solid var(--teal)}.steps h3{margin-top:14px;color:var(--teal);font-size:15px}
+ul,ol{padding-left:20px;margin:8px 0}li+li{margin-top:8px}
+footer{padding:9px 0 18px}footer p{margin:2px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}th{text-align:left}td,th{padding:9px 4px;border-bottom:1px solid var(--edge)}
+td:last-child,th:last-child{text-align:right;white-space:nowrap}
+details+details{margin-top:14px}
+@media(max-width:720px){main{padding:0 14px 38px}.meta{grid-template-columns:1fr 1fr}.what{grid-template-columns:1fr;gap:15px}section,article{padding:17px 16px}figure,.log{padding:12px 10px}header p{font-size:16px}.terminal>div{grid-template-columns:1fr;gap:3px}.trend{font-size:17px}figure code{font-size:11px}}
+@media print{body{background:white}main{max-width:none;padding:0}figure,.log,.what{break-inside:avoid}.terminal{max-height:none;color:#122435;background:white}.terminal time,.terminal mark{color:#163d50}}
+</style><style>.languages{display:flex;width:fit-content;gap:3px;margin:15px 0 0 auto;padding:3px;border:1px solid #c6d4dc;background:#fff;border-radius:10px}.languages a{font:600 14px/1.5 system-ui,sans-serif;color:#335061;padding:6px 16px;text-decoration:none;border-radius:7px}.languages a:hover{background:#e4f4f2}.languages [aria-current]{color:white;background:#07685e}.languages a:focus-visible{outline:3px solid #d77c12;outline-offset:2px}@media print{.languages{display:none}}</style><style>.languages a[aria-current]:hover{background:#075b53}</style></head><body><main><div class="languages" role="navigation" aria-label="Report language"><a lang="en" hreflang="en" href="?lang=en" aria-current="page">English</a><a lang="ru" hreflang="ru" href="?lang=ru">Русский</a></div>
+<nav><a target="_parent" href="../../integrations/grafana-oncall/test-reports/">← Test reports</a><span>Example report · Fictional data</span></nav>
+<header><div class="sub"><span class="tag">warning</span><b>KubeQuotaFullyUsed</b>
+<span>reports / pod-budget</span></div>
+<h1>The namespace reached its 12-pod limit</h1><p>The report-worker deployment requested a fifth replica. The reports namespace already had 12 pods counted against pod-budget. Kubernetes rejected the new pod before scheduling it.</p>
+<dl class="meta"><div><dt>Node</dt><dd>testnode-01<small>192.0.2.10</small></dd></div>
+<div><dt>Started</dt><dd>14 Apr 2026<time>09:12:00 MSK</time></dd></div><div><dt>Checked at</dt><dd>14 Apr 2026<time>09:15:00 MSK</time></dd></div>
+<div><dt>State at check</dt><dd>firing<small>reports</small></dd></div></dl>
+<small>Example node name and IP · All times in MSK</small></header>
+<section><div class="what"><div><h2>What we know</h2><p>The ReplicaSet recorded two FailedCreate events. Both name pod-budget and show that a single additional pod would exceed the limit.</p></div>
+ <div><h2>Next check</h2><p>Check whether all eight other pods still need to run before releasing a slot.</p></div></div></section>
+<article class="configuration"><h2>Configuration at check time</h2>
+<p>Source · <code>kubectl get resourcequota pod-budget -n reports -o yaml</code></p>
+<pre dir="ltr" style="overflow:auto;padding:1em;background:#101827;color:#e2e8f0;border-radius:8px"><code>apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: pod-budget
+  namespace: reports
+spec:
+  hard:
+    pods: &quot;12&quot;
+status:
+  hard:
+    pods: &quot;12&quot;
+  used:
+    pods: &quot;12&quot;</code></pre>
+<small>Only selected settings are shown.</small></article>
+<div class="row"><h2>Evidence</h2><small>14 Apr 2026, 09:00:00 MSK – 09:15:00 MSK</small></div>
+<article><div class="kicker">VictoriaLogs · report-worker-684d6</div>
+    <h2>Matching errors in the logs</h2>
+    <details class="log" open><summary>Log entries (3)</summary>
+  <div class="subtitle">VictoriaLogs · reports / ReplicaSet report-worker-684d6 · MSK</div>
+  <div class="terminal"><div><time>09:10:01 MSK</time><code>Normal ScalingReplicaSet: report-worker scaled from 4 to 5</code></div><div><time>09:10:02 MSK</time><code>Warning FailedCreate: pods &quot;report-worker-684d6-&quot; is forbidden: exceeded quota: pod-budget, requested: pods=1, used: pods=12, limited: pods=12</code></div><div><time>09:10:32 MSK</time><code>Warning FailedCreate: exceeded quota: pod-budget, requested: pods=1, used: pods=12, limited: pods=12</code></div></div>
+  <small>Up to 5 matches. An ellipsis marks a filtered line.</small></details></article><article><div class="kicker">Prometheus · Kubernetes</div>
+    <h2>Quota used</h2>
+
+    <figure><figcaption><strong>Quota used</strong><b>100%</b></figcaption>
+  <svg class="trend" role="img" aria-label="Quota used in MSK" viewBox="0 0 706 146" xmlns="http://www.w3.org/2000/svg">
+    <title>Quota used · 100 * kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;used&quot;} / ignoring(type) kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;hard&quot;}</title><path d="M42 110H680" stroke="#dfe7ee"/><text x="35" y="114" text-anchor="end">71.25</text><path d="M42 24H680" stroke="#dfe7ee"/><text x="35" y="28" text-anchor="end">103.75</text><path d="M552 17V115" stroke="#bb630e" stroke-dasharray="4 3"/><text x="557" y="12" text-anchor="start" fill="#91420c">Alert</text>
+    <path fill="none" stroke="#08766a" stroke-width="2.6" stroke-linejoin="round" d="M42 100.08L85 100.08L127 100.08L170 100.08L212 100.08L255 100.08L297 100.08L340 100.08L382 78.03L425 55.97L467 33.92L510 33.92L552 33.92L595 33.92L637 33.92L680 33.92"/>
+    <g fill="#08766a"><circle cx="42" cy="100.08" r="3.5"/><circle cx="680" cy="33.92" r="3.5"/></g><text x="42" y="135" text-anchor="start">09:00:00</text><text x="361" y="135" text-anchor="middle">09:07:30</text><text x="680" y="135" text-anchor="end">09:15:00</text></svg>
+  <div class="source"><span>Prometheus · 16 samples · MSK</span></div>
+  <code>100 * kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;used&quot;} / ignoring(type) kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;hard&quot;}</code></figure></article>
+<figure><figcaption><strong>Pod slots in use</strong><b>12</b></figcaption>
+  <svg class="trend" role="img" aria-label="Pod slots in use in MSK" viewBox="0 0 706 146" xmlns="http://www.w3.org/2000/svg">
+    <title>Pod slots in use · kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;used&quot;}</title><path d="M42 110H680" stroke="#dfe7ee"/><text x="35" y="114" text-anchor="end">0</text><path d="M42 24H680" stroke="#dfe7ee"/><text x="35" y="28" text-anchor="end">12</text><path d="M552 17V115" stroke="#bb630e" stroke-dasharray="4 3"/><text x="557" y="12" text-anchor="start" fill="#91420c">Alert</text>
+    <path fill="none" stroke="#08766a" stroke-width="2.6" stroke-linejoin="round" d="M42 45.5H85V45.5H127V45.5H170V45.5H212V45.5H255V45.5H297V45.5H340V45.5H382V38.33H425V31.17H467V24H510V24H552V24H595V24H637V24H680V24"/>
+    <g fill="#08766a"><circle cx="42" cy="45.5" r="3.5"/><circle cx="680" cy="24" r="3.5"/></g><text x="42" y="135" text-anchor="start">09:00:00</text><text x="361" y="135" text-anchor="middle">09:07:30</text><text x="680" y="135" text-anchor="end">09:15:00</text></svg>
+  <div class="source"><span>Prometheus · 16 samples · MSK</span></div>
+  <code>kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;used&quot;}</code></figure><figure><figcaption><strong>Pod limit</strong><b>12</b></figcaption>
+  <svg class="trend" role="img" aria-label="Pod limit in MSK" viewBox="0 0 706 146" xmlns="http://www.w3.org/2000/svg">
+    <title>Pod limit · kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;hard&quot;}</title><path d="M42 110H680" stroke="#dfe7ee"/><text x="35" y="114" text-anchor="end">0</text><path d="M42 24H680" stroke="#dfe7ee"/><text x="35" y="28" text-anchor="end">12</text><path d="M552 17V115" stroke="#bb630e" stroke-dasharray="4 3"/><text x="557" y="12" text-anchor="start" fill="#91420c">Alert</text>
+    <path fill="none" stroke="#08766a" stroke-width="2.6" stroke-linejoin="round" d="M42 24H85V24H127V24H170V24H212V24H255V24H297V24H340V24H382V24H425V24H467V24H510V24H552V24H595V24H637V24H680V24"/>
+    <g fill="#08766a"><circle cx="42" cy="24" r="3.5"/><circle cx="680" cy="24" r="3.5"/></g><text x="42" y="135" text-anchor="start">09:00:00</text><text x="361" y="135" text-anchor="middle">09:07:30</text><text x="680" y="135" text-anchor="end">09:15:00</text></svg>
+  <div class="source"><span>Prometheus · 16 samples · MSK</span></div>
+  <code>kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;hard&quot;}</code></figure>
+
+
+<article><h2>What we observed</h2><ul><li>The ResourceQuota object shows 12 pods in use out of 12 allowed. Prometheus recorded the same values at the last check.</li><li>Four report workers and eight other pods shared the allowance. The limit applies to the whole namespace.</li></ul></article>
+
+<section class="steps"><h2>What to do next</h2><ol><li>List running and pending pods in reports. Check the owner of each workload and its desired replica count.</li><li>Ask the owner to scale down an idle workload if one exists. If all pods are needed, review cluster capacity and request a higher quota with room for rolling updates.</li><li>Watch the ReplicaSet retry once there is a free slot.</li></ol>
+<h3>How to verify recovery</h3><p>Check that all five workers are ready and no new FailedCreate event names pod-budget. Confirm that used pods are below the limit, or the quota alert may remain active.</p></section>
+<footer><p><strong>Read-only investigation.</strong> OnCall Diagnostics has no permission to change the monitored systems or resolve alerts. Only an authorized operator may apply the recommendations.</p><span>Run pods-01</span><span></span><span>MCP checks: 3</span></footer>
+</main><template id="ru"><main><div class="languages" role="navigation" aria-label="Язык отчёта"><a lang="en" hreflang="en" href="?lang=en">English</a><a lang="ru" hreflang="ru" href="?lang=ru" aria-current="page">Русский</a></div>
+<nav><a target="_parent" href="../../integrations/grafana-oncall/test-reports/">← Все примеры отчётов</a><span>Учебный пример · Вымышленные данные</span></nav>
+<header><div class="sub"><span class="tag">Предупреждение</span><b>KubeQuotaFullyUsed</b>
+<span>reports / pod-budget</span></div>
+<h1>В пространстве имён занят весь лимит в 12 подов</h1><p>Для report-worker понадобилась пятая реплика. В пространстве имён reports квота pod-budget уже учитывала 12 подов. Kubernetes отклонил создание нового пода до выбора узла.</p>
+<dl class="meta"><div><dt>Узел</dt><dd>testnode-01<small>192.0.2.10</small></dd></div>
+<div><dt>Начало</dt><dd>14 апреля 2026 г.<time>09:12:00 МСК</time></dd></div><div><dt>Время проверки</dt><dd>14 апреля 2026 г.<time>09:15:00 МСК</time></dd></div>
+<div><dt>Состояние при проверке</dt><dd>Активен<small>reports</small></dd></div></dl>
+<small>Имя и IP узла условные · Время указано в МСК</small></header>
+<section><div class="what"><div><h2>Что удалось установить</h2><p>В двух событиях FailedCreate для ReplicaSet указано имя квоты pod-budget. Даже один дополнительный под превысил бы лимит.</p></div>
+ <div><h2>Что проверить дальше</h2><p>Проверьте, нужны ли сейчас все восемь подов других приложений.</p></div></div></section>
+<article class="configuration"><h2>Настройки на момент проверки</h2>
+<p>Источник · <code>kubectl get resourcequota pod-budget -n reports -o yaml</code></p>
+<pre dir="ltr" style="overflow:auto;padding:1em;background:#101827;color:#e2e8f0;border-radius:8px"><code>apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: pod-budget
+  namespace: reports
+spec:
+  hard:
+    pods: &quot;12&quot;
+status:
+  hard:
+    pods: &quot;12&quot;
+  used:
+    pods: &quot;12&quot;</code></pre>
+<small>Здесь показана часть конфигурации.</small></article>
+<div class="row"><h2>Данные проверки</h2><small>14 апреля 2026 г., 09:00:00 МСК – 09:15:00 МСК</small></div>
+<article><div class="kicker">VictoriaLogs · report-worker-684d6</div>
+    <h2>Найденные ошибки</h2>
+    <details class="log" open><summary>Записи журнала (3)</summary>
+  <div class="subtitle">VictoriaLogs · reports / ReplicaSet report-worker-684d6 · МСК</div>
+  <div class="terminal"><div><time>09:10:01 МСК</time><code>Normal ScalingReplicaSet: report-worker scaled from 4 to 5</code></div><div><time>09:10:02 МСК</time><code>Warning FailedCreate: pods &quot;report-worker-684d6-&quot; is forbidden: exceeded quota: pod-budget, requested: pods=1, used: pods=12, limited: pods=12</code></div><div><time>09:10:32 МСК</time><code>Warning FailedCreate: exceeded quota: pod-budget, requested: pods=1, used: pods=12, limited: pods=12</code></div></div>
+  <small>До 5 записей. Многоточием отмечено сокращение строки.</small></details></article><article><div class="kicker">Prometheus · Kubernetes</div>
+    <h2>Доля занятой квоты</h2>
+
+    <figure><figcaption><strong>Доля занятой квоты</strong><b>100%</b></figcaption>
+  <svg class="trend" role="img" aria-label="Доля занятой квоты · МСК" viewBox="0 0 706 146" xmlns="http://www.w3.org/2000/svg">
+    <title>Quota used · 100 * kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;used&quot;} / ignoring(type) kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;hard&quot;}</title><path d="M42 110H680" stroke="#dfe7ee"/><text x="35" y="114" text-anchor="end">71.25</text><path d="M42 24H680" stroke="#dfe7ee"/><text x="35" y="28" text-anchor="end">103.75</text><path d="M552 17V115" stroke="#bb630e" stroke-dasharray="4 3"/><text x="557" y="12" text-anchor="start" fill="#91420c">Алерт</text>
+    <path fill="none" stroke="#08766a" stroke-width="2.6" stroke-linejoin="round" d="M42 100.08L85 100.08L127 100.08L170 100.08L212 100.08L255 100.08L297 100.08L340 100.08L382 78.03L425 55.97L467 33.92L510 33.92L552 33.92L595 33.92L637 33.92L680 33.92"/>
+    <g fill="#08766a"><circle cx="42" cy="100.08" r="3.5"/><circle cx="680" cy="33.92" r="3.5"/></g><text x="42" y="135" text-anchor="start">09:00:00</text><text x="361" y="135" text-anchor="middle">09:07:30</text><text x="680" y="135" text-anchor="end">09:15:00</text></svg>
+  <div class="source"><span>Prometheus · Число измерений: 16 · МСК</span></div>
+  <code>100 * kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;used&quot;} / ignoring(type) kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;hard&quot;}</code></figure></article>
+<figure><figcaption><strong>Занято мест для подов</strong><b>12</b></figcaption>
+  <svg class="trend" role="img" aria-label="Занято мест для подов · МСК" viewBox="0 0 706 146" xmlns="http://www.w3.org/2000/svg">
+    <title>Pod slots in use · kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;used&quot;}</title><path d="M42 110H680" stroke="#dfe7ee"/><text x="35" y="114" text-anchor="end">0</text><path d="M42 24H680" stroke="#dfe7ee"/><text x="35" y="28" text-anchor="end">12</text><path d="M552 17V115" stroke="#bb630e" stroke-dasharray="4 3"/><text x="557" y="12" text-anchor="start" fill="#91420c">Алерт</text>
+    <path fill="none" stroke="#08766a" stroke-width="2.6" stroke-linejoin="round" d="M42 45.5H85V45.5H127V45.5H170V45.5H212V45.5H255V45.5H297V45.5H340V45.5H382V38.33H425V31.17H467V24H510V24H552V24H595V24H637V24H680V24"/>
+    <g fill="#08766a"><circle cx="42" cy="45.5" r="3.5"/><circle cx="680" cy="24" r="3.5"/></g><text x="42" y="135" text-anchor="start">09:00:00</text><text x="361" y="135" text-anchor="middle">09:07:30</text><text x="680" y="135" text-anchor="end">09:15:00</text></svg>
+  <div class="source"><span>Prometheus · Число измерений: 16 · МСК</span></div>
+  <code>kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;used&quot;}</code></figure><figure><figcaption><strong>Лимит подов</strong><b>12</b></figcaption>
+  <svg class="trend" role="img" aria-label="Лимит подов · МСК" viewBox="0 0 706 146" xmlns="http://www.w3.org/2000/svg">
+    <title>Pod limit · kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;hard&quot;}</title><path d="M42 110H680" stroke="#dfe7ee"/><text x="35" y="114" text-anchor="end">0</text><path d="M42 24H680" stroke="#dfe7ee"/><text x="35" y="28" text-anchor="end">12</text><path d="M552 17V115" stroke="#bb630e" stroke-dasharray="4 3"/><text x="557" y="12" text-anchor="start" fill="#91420c">Алерт</text>
+    <path fill="none" stroke="#08766a" stroke-width="2.6" stroke-linejoin="round" d="M42 24H85V24H127V24H170V24H212V24H255V24H297V24H340V24H382V24H425V24H467V24H510V24H552V24H595V24H637V24H680V24"/>
+    <g fill="#08766a"><circle cx="42" cy="24" r="3.5"/><circle cx="680" cy="24" r="3.5"/></g><text x="42" y="135" text-anchor="start">09:00:00</text><text x="361" y="135" text-anchor="middle">09:07:30</text><text x="680" y="135" text-anchor="end">09:15:00</text></svg>
+  <div class="source"><span>Prometheus · Число измерений: 16 · МСК</span></div>
+  <code>kube_resourcequota{namespace=&quot;reports&quot;,resourcequota=&quot;pod-budget&quot;,resource=&quot;pods&quot;,type=&quot;hard&quot;}</code></figure>
+
+
+<article><h2>Результаты проверок</h2><ul><li>В объекте ResourceQuota занято 12 из 12 мест. На момент проверки Prometheus показал те же значения.</li><li>Квоту делят четыре пода report-worker и ещё восемь подов других приложений. Лимит действует на всё пространство имён.</li></ul></article>
+
+<section class="steps"><h2>Что сделать дежурному</h2><ol><li>Найдите в reports поды в состояниях Running и Pending. Уточните владельца и требуемое число реплик для каждого приложения.</li><li>Если есть простаивающее приложение, попросите его владельца уменьшить число реплик. Если все поды нужны, проверьте запас ресурсов в кластере и запросите повышение квоты с учётом обновлений.</li><li>Когда освободится место, проверьте следующую попытку ReplicaSet создать под.</li></ol>
+<h3>Как проверить результат</h3><p>Проверьте, что готовы все пять реплик и новых событий FailedCreate по квоте pod-budget нет. Если поды снова займут весь лимит, алерт по квоте останется активным.</p></section>
+<footer><p><strong>Диагностика в режиме чтения.</strong> OnCall Diagnostics может только читать данные. Изменять системы и закрывать оповещения вправе только уполномоченный специалист.</p><span>Запуск pods-01</span><span></span><span>Проверок MCP: 3</span></footer>
+</main></template><script>
+if (new URLSearchParams(location.search).get('lang') === 'ru') {
+  document.documentElement.lang = 'ru';
+  document.title = "KubeQuotaFullyUsed · В пространстве имён занят весь лимит в 12 подов";
+  document.querySelector('main').replaceWith(document.getElementById('ru').content.cloneNode(true));
+}
+document.getElementById('ru').remove();
+</script></body></html>

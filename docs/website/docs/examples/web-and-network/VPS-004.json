@@ -1,0 +1,198 @@
+{
+  "id": "VPS-004",
+  "task": "Small uploads work. A 192 KiB file fails. Find the exact size limit using disposable test data.",
+  "investigation": "The upload rule sets client_max_body_size to 128 KiB. The server accepted exactly 131,072 bytes and rejected one byte more with HTTP 413. The larger buffer did not change that limit.",
+  "resolution": "The lab operator restored the 1 MiB limit. The same 192 KiB test reached the handler, which counted all 196,608 bytes. The agent sent repeated dummy characters to a byte counter.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Send a small sample",
+      "finding": "The handler received all one thousand twenty four bytes."
+    },
+    {
+      "n": 4,
+      "observation": "Try a larger body",
+      "finding": "The gateway rejects the larger request with status four thirteen."
+    },
+    {
+      "n": 5,
+      "observation": "Read the upload rule",
+      "finding": "The body limit is a hundred and twenty eight kibibytes. The buffer size is a separate setting."
+    },
+    {
+      "n": 6,
+      "observation": "Test the exact limit",
+      "finding": "The handler confirms the full body arrived at the limit."
+    },
+    {
+      "n": 7,
+      "observation": "Add a single byte",
+      "finding": "That one byte triggers four thirteen. We have located the boundary."
+    },
+    {
+      "n": 8,
+      "observation": "Retry the original size",
+      "finding": "The handler counts all the bytes and returns two hundred."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Why do larger uploads fail? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:25:22.957Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 4.7,
+      "end": 8.4
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:25:23.183Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 8.4,
+      "answer": 11.4,
+      "end": 15.3
+    },
+    {
+      "n": 3,
+      "title": "Send a small sample",
+      "name": "network/curl",
+      "request": "I post one kilobyte of dummy data to the lab byte counter.",
+      "reply": "The handler received all one thousand twenty four bytes.",
+      "params": {
+        "url": "https://127.0.0.1:19443/upload",
+        "timeout": 6,
+        "insecure": true,
+        "method": "POST",
+        "body": "1024 bytes of x (omitted)"
+      },
+      "time": "2026-12-28T11:25:23.407Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nReceived 1024 bytes",
+      "status": "Returned",
+      "start": 15.3,
+      "answer": 20.0,
+      "end": 24.2
+    },
+    {
+      "n": 4,
+      "title": "Try a larger body",
+      "name": "network/curl",
+      "request": "I repeat the upload with a hundred and ninety two kibibytes.",
+      "reply": "The gateway rejects the larger request with status four thirteen.",
+      "params": {
+        "url": "https://127.0.0.1:19443/upload",
+        "timeout": 6,
+        "insecure": true,
+        "method": "POST",
+        "body": "196608 bytes of x (omitted)"
+      },
+      "time": "2026-12-28T11:25:23.645Z",
+      "result": "status: 413 Request Entity Too Large\nstatus_code: 413\nBody excerpt\n<head><title>413 Request Entity Too Large</title></head>",
+      "status": "Returned",
+      "start": 24.2,
+      "answer": 28.6,
+      "end": 33.5
+    },
+    {
+      "n": 5,
+      "title": "Read the upload rule",
+      "name": "files/read",
+      "request": "I use the file reader to check the request size limit for uploads.",
+      "reply": "The body limit is a hundred and twenty eight kibibytes. The buffer size is a separate setting.",
+      "params": {
+        "path": "/run/qa070-ten/nginx.conf",
+        "contains": "/upload",
+        "privileged": true
+      },
+      "time": "2026-12-28T11:25:23.891Z",
+      "result": "21  location = /upload { client_body_buffer_size 256k; client_max_body_size 128k; proxy_pass http://127.0.0.1:18083/upload; }",
+      "status": "Returned",
+      "start": 33.5,
+      "answer": 38.4,
+      "end": 45.2
+    },
+    {
+      "n": 6,
+      "title": "Test the exact limit",
+      "name": "network/curl",
+      "request": "I post exactly the number of bytes allowed by the rule.",
+      "reply": "The handler confirms the full body arrived at the limit.",
+      "params": {
+        "url": "https://127.0.0.1:19443/upload",
+        "timeout": 6,
+        "insecure": true,
+        "method": "POST",
+        "body": "131072 bytes of x (omitted)"
+      },
+      "time": "2026-12-28T11:25:24.123Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nReceived 131072 bytes",
+      "status": "Returned",
+      "start": 45.2,
+      "answer": 49.3,
+      "end": 53.4
+    },
+    {
+      "n": 7,
+      "title": "Add a single byte",
+      "name": "network/curl",
+      "request": "I send the same payload with just one extra byte.",
+      "reply": "That one byte triggers four thirteen. We have located the boundary.",
+      "params": {
+        "url": "https://127.0.0.1:19443/upload",
+        "timeout": 6,
+        "insecure": true,
+        "method": "POST",
+        "body": "131073 bytes of x (omitted)"
+      },
+      "time": "2026-12-28T11:25:24.382Z",
+      "result": "status: 413 Request Entity Too Large\nstatus_code: 413\nBody excerpt\n<head><title>413 Request Entity Too Large</title></head>",
+      "status": "Returned",
+      "start": 53.4,
+      "answer": 57.4,
+      "end": 62.4
+    },
+    {
+      "n": 8,
+      "title": "Retry the original size",
+      "name": "network/curl",
+      "request": "The operator restores the larger limit. I repeat the upload that failed.",
+      "reply": "The handler counts all the bytes and returns two hundred.",
+      "params": {
+        "url": "https://127.0.0.1:19443/upload",
+        "timeout": 6,
+        "insecure": true,
+        "method": "POST",
+        "body": "196608 bytes of x (omitted)"
+      },
+      "time": "2026-12-28T11:25:25.818Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nReceived 196608 bytes",
+      "status": "Returned",
+      "start": 62.4,
+      "answer": 67.8,
+      "end": 72.2
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        files/read:\n          allowed: true\n          paths:\n            - /run/qa070-ten/nginx.conf",
+    "scope": "The request used the privileged file reader. This excerpt shows just the configuration path for the test proxy.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": false
+  }
+}

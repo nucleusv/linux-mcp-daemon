@@ -1,0 +1,204 @@
+{
+  "id": "VPS-032",
+  "task": "A reporting query starts writing temporary data. Check whether the sort still fits in memory.",
+  "investigation": "The same report ran with 16 MB and then 64 kB of work_mem. The second plan used 2,912 kB on disk for sorting and 3,520 kB for hash aggregation. The two timings alone do not show a slowdown.",
+  "resolution": "Check the role and session settings for the reporting job. Test the previous memory limit on that job and compare temporary writes under the same load before changing the default.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Compare the two reporting runs",
+      "finding": "Both runs returned fifty thousand rows. The memory setting fell from sixteen megabytes to sixty four kilobytes."
+    },
+    {
+      "n": 4,
+      "observation": "Check the database service",
+      "finding": "The service is running. I still need to check what happens when the application connects."
+    },
+    {
+      "n": 5,
+      "observation": "Check the effective memory limit",
+      "finding": "The session has just sixty four kilobytes of work memory. Postgres identifies a user setting as the source."
+    },
+    {
+      "n": 6,
+      "observation": "Check the sort and hash operations",
+      "finding": "The external sort wrote about three megabytes. The hash operation also used disk. Test the earlier memory setting on the reporting job and compare temporary writes."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find the available MCP tools",
+      "name": "tools/list",
+      "request": "Why is the report writing to disk? I check the available tools.",
+      "reply": "I can compare the log with a live execution plan.",
+      "params": {},
+      "time": "2026-12-28T17:41:08.486+00:00",
+      "result": "17 tools · excerpt\nsystem/execute\nfiles/list\nfiles/read\nfiles/find\nservices/list\nauth/sudo-rules",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 4.9,
+      "end": 9.0
+    },
+    {
+      "n": 2,
+      "title": "Check the database access rules",
+      "name": "auth/sudo-rules",
+      "request": "Which database checks can I run?",
+      "reply": "This lab allows read only queries through the Postgres client, without sudo.",
+      "params": {
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:41:20.063+00:00",
+      "result": "system/execute · rule excerpt\nAllowed: false\nExecutable: psql\n-X -w -h /run/qa071-lab/case32/socket -U mcp-sudo -d shop32 -c\n\n9 argument patterns",
+      "status": "Returned",
+      "start": 9.0,
+      "answer": 11.7,
+      "end": 17.5
+    },
+    {
+      "n": 3,
+      "title": "Compare the two reporting runs",
+      "name": "files/read",
+      "request": "I check whether the application ran the same report with the same amount of data.",
+      "reply": "Both runs returned fifty thousand rows. The memory setting fell from sixteen megabytes to sixty four kilobytes.",
+      "params": {
+        "path": "/run/qa071-lab/case32/app.log",
+        "tail_lines": 15
+      },
+      "time": "2026-12-28T17:41:31.498+00:00",
+      "result": "SELECT md5(i::text), count(*) FROM generate_series(1,50000) i GROUP BY 1 ORDER BY 1\n50000 rows · 16MB · 259.1 ms\n\nSELECT md5(i::text), count(*) FROM generate_series(1,50000) i GROUP BY 1 ORDER BY 1\n50000 rows · 64kB · 233.3 ms",
+      "status": "Excerpt",
+      "start": 17.5,
+      "answer": 23.1,
+      "end": 31.7
+    },
+    {
+      "n": 4,
+      "title": "Check the database service",
+      "name": "services/list",
+      "request": "I check the service for this database before I try a query.",
+      "reply": "The service is running. I still need to check what happens when the application connects.",
+      "params": {
+        "pattern": "qa071-shop32.service",
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:41:31.898+00:00",
+      "result": "name: qa071-shop32.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 31.7,
+      "answer": 36.3,
+      "end": 42.3
+    },
+    {
+      "n": 5,
+      "title": "Check the effective memory limit",
+      "name": "system/execute",
+      "request": "I check the actual memory settings and ask where each value came from.",
+      "reply": "The session has just sixty four kilobytes of work memory. Postgres identifies a user setting as the source.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case32/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop32",
+          "-c",
+          "SELECT name, setting, unit, source FROM pg_settings WHERE name IN ('work_mem','hash_mem_multiplier','shared_buffers','temp_buffers') ORDER BY name"
+        ],
+        "privileged": false
+      },
+      "time": "2026-12-28T17:41:38.171+00:00",
+      "result": "name | setting | unit | source\nhash_mem_multiplier | 2 |  | default\nshared_buffers | 1024 | 8kB | configuration file\ntemp_buffers | 1024 | 8kB | default\nwork_mem | 64 | kB | user",
+      "status": "Excerpt",
+      "start": 42.3,
+      "answer": 47.4,
+      "end": 55.7
+    },
+    {
+      "n": 6,
+      "title": "Check the sort and hash operations",
+      "name": "system/execute",
+      "request": "I run the read only report with execution statistics and check the plan for temporary writes.",
+      "reply": "The external sort wrote about three megabytes. The hash operation also used disk. Test the earlier memory setting on the reporting job and compare temporary writes.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case32/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop32",
+          "-c",
+          "EXPLAIN (ANALYZE, BUFFERS, SETTINGS) SELECT md5(i::text), count(*) FROM generate_series(1,50000) i GROUP BY 1 ORDER BY 1"
+        ],
+        "privileged": false
+      },
+      "time": "2026-12-28T17:41:38.506+00:00",
+      "result": "Sort Method: external merge  Disk: 2912kB\nBuffers: shared hit=3, temp read=2059 written=2488\nBatches: 85  Memory Usage: 169kB  Disk Usage: 3520kB\nBuffers: temp read=985 written=1337\nBuffers: temp read=86 written=86\nExecution Time: 182.861 ms",
+      "status": "Excerpt",
+      "start": 55.7,
+      "answer": 62.6,
+      "end": 74.6
+    }
+  ],
+  "status": "Operator action pending",
+  "audit": {
+    "version": "0.7.1 + test-only PostgreSQL extension",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "Each attempt started in a new chat. The agent used MCP only, without SSH or permission to change the system. The video follows the second attempt. The first attempt used the standard 0.7.1 release.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        system/execute:\n          allowed: false\n          executables:\n            /run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql:\n              args:\n              - - -X\n                - -w\n                - -h\n                - /run/qa071-lab/case32/socket\n                - -U\n                - mcp-sudo\n                - -d\n                - shop32\n                - -c\n                - regex: (?i)\\s*(SELECT|SHOW|EXPLAIN|WITH)\\s+[^;\\\\]+;?\\s*",
+    "scope": "This excerpt from mcp-sudo.yaml shows the argument pattern for this database. The test server ran psql without sudo. A separate filter restricted each session to one database and checked each SQL statement. The regular expression alone cannot enforce read-only access. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above.",
+    "failures": [
+      {
+        "version": "0.7.1",
+        "name": "system/execute",
+        "params": {
+          "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+          "args": [
+            "-X",
+            "-w",
+            "-h",
+            "/run/qa071-lab/case32/socket",
+            "-U",
+            "mcp-sudo",
+            "-d",
+            "shop32",
+            "-c",
+            "EXPLAIN (ANALYZE, BUFFERS, SETTINGS) SELECT md5(i::text), count(*) FROM generate_series(1,50000) i GROUP BY 1 ORDER BY 1"
+          ]
+        },
+        "reason": "MCPD — system/execute executable is not authorized in mcp-sudo.yaml"
+      },
+      {
+        "version": "0.7.1",
+        "name": "system/execute",
+        "params": {
+          "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+          "args": [
+            "-X",
+            "-w",
+            "-h",
+            "/run/qa071-lab/case32/socket",
+            "-U",
+            "mcp-sudo",
+            "-d",
+            "shop32",
+            "-c",
+            "SHOW work_mem"
+          ]
+        },
+        "reason": "MCPD — system/execute executable is not authorized in mcp-sudo.yaml"
+      }
+    ],
+    "change": "The operator enabled psql on a separate test listener and restarted the investigation in a fresh chat. The standard 0.7.1 release does not support this executable. The socket and client paths belong to this temporary lab."
+  }
+}

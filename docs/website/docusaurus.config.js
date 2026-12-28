@@ -4,6 +4,7 @@
 // There are various equivalent ways to declare your Docusaurus config.
 // See: https://docusaurus.io/docs/api/docusaurus-config
 
+import {readFileSync} from 'node:fs';
 import {themes as prismThemes} from 'prism-react-renderer';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
@@ -13,6 +14,8 @@ import {themes as prismThemes} from 'prism-react-renderer';
 // (see .github/workflows/docs.yml). The build says which one it is.
 const siteRoot = '/linux-mcp-daemon/';
 const baseUrl = process.env.DOCS_BASE_URL || siteRoot;
+// Keep the small navigation logo in the first response, even on a cold Pages cache.
+const navbarMark = readFileSync(require.resolve('./static/img/logo.webp')).toString('base64');
 const docsVersion = process.env.DOCS_VERSION || 'next';
 
 /** @type {import('@docusaurus/types').Config} */
@@ -125,7 +128,9 @@ const config = {
         title: 'Linux MCPd',
         logo: {
           alt: 'mcpd penguin logo',
-          src: 'img/logo.png',
+          src: `data:image/webp;base64,${navbarMark}`,
+          width: 32,
+          height: 32,
         },
         items: [
           {
@@ -133,6 +138,35 @@ const config = {
             sidebarId: 'tutorialSidebar',
             position: 'left',
             label: 'Documentation',
+          },
+          {
+            type: 'dropdown',
+            label: 'How it works',
+            position: 'left',
+            items: [
+              {
+                type: 'doc',
+                docId: 'examples/debugging-cases',
+                label: '50 debugging cases and videos',
+              },
+            ],
+          },
+          {
+            type: 'dropdown',
+            label: 'Integrations',
+            position: 'left',
+            items: [
+              {
+                type: 'doc',
+                docId: 'integrations/grafana-oncall/index',
+                label: 'Grafana OnCall',
+              },
+              {
+                type: 'doc',
+                docId: 'integrations/grafana-oncall/test-reports/index',
+                label: 'Test reports',
+              },
+            ],
           },
           // Search sits left of the version switcher: right-hand items
           // render in this order.

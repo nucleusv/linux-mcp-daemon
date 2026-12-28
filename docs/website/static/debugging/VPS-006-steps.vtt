@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.511
+Which site name does the certificate cover? I check the available tools.
+
+00:00:05.130 --> 00:00:07.967
+I can use the network tools to test the service.
+
+00:00:08.780 --> 00:00:11.191
+Which resources can I read directly?
+
+00:00:11.830 --> 00:00:14.881
+The templates include file paths and service names.
+
+00:00:15.680 --> 00:00:20.395
+I use the web tool to run a local client that verifies the shop name.
+
+00:00:21.030 --> 00:00:26.726
+The probe itself answered. Its result says the certificate does not cover shop dot test.
+
+00:00:27.580 --> 00:00:30.801
+I use the connections tool to check the secure port.
+
+00:00:31.430 --> 00:00:35.377
+The server is listening. We can inspect the certificate it presents.
+
+00:00:36.180 --> 00:00:40.383
+I ask the certificate tool which names the leaf certificate covers.
+
+00:00:41.030 --> 00:00:46.235
+The only listed name is other dot test. Our browser asked for shop dot test.
+
+00:00:47.080 --> 00:00:51.197
+I use the file reader to locate the public certificate directive.
+
+00:00:51.830 --> 00:00:57.782
+The server reads this certificate file. The path alone cannot tell us which name it contains.
+
+00:00:58.580 --> 00:01:03.785
+The operator installs the shop certificate. I inspect the new leaf by address.
+
+00:01:04.430 --> 00:01:09.806
+The leaf now lists shop dot test. The address check still uses the numeric address.
+
+00:01:10.580 --> 00:01:14.761
+I repeat the named client test with its trusted lab authority.
+
+00:01:15.430 --> 00:01:21.062
+The client verifies the shop name and gets two hundred. The certificate warning is gone.

@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:05.151
+Does the background job delay order updates? I check the available tools.
+
+00:00:05.830 --> 00:00:09.691
+I can use the file reader to inspect the recorded evidence.
+
+00:00:10.480 --> 00:00:12.891
+Which resources can I read directly?
+
+00:00:13.530 --> 00:00:16.581
+The templates include file paths and service names.
+
+00:00:17.380 --> 00:00:21.284
+I read the application’s baseline for updating order twelve.
+
+00:00:21.930 --> 00:00:24.981
+The update committed in just over two milliseconds.
+
+00:00:25.780 --> 00:00:30.815
+I inspect the same request while the background worker has a transaction open.
+
+00:00:31.430 --> 00:00:36.721
+The client waited about ninety two milliseconds and reported a database lock.
+
+00:00:37.580 --> 00:00:42.231
+I read the transaction probe and the order revision from a second connection.
+
+00:00:42.830 --> 00:00:49.849
+The batch works on a different order. Reading still works, but the database allows only one writer at a time.
+
+00:00:50.680 --> 00:00:54.051
+I check another update while the batch is still open.
+
+00:00:54.730 --> 00:00:59.125
+The same busy error returns close to the ninety millisecond timeout.
+
+00:00:59.980 --> 00:01:04.012
+The operator lets the batch commit. I read the transaction state.
+
+00:01:04.630 --> 00:01:09.921
+The transaction is closed. The failed attempts left the original revision intact.
+
+00:01:10.780 --> 00:01:13.831
+I check the application’s retry on order twelve.
+
+00:01:14.430 --> 00:01:17.865
+The update now commits in just over two milliseconds.
+
+00:01:18.680 --> 00:01:22.755
+I read back the order to check what the successful retry changed.
+
+00:01:23.430 --> 00:01:29.126
+The revision advanced exactly once. The two failed attempts did not change the order.

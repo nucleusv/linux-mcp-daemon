@@ -1,0 +1,197 @@
+{
+  "id": "VPS-049",
+  "task": "A background batch coincides with slow order updates. Check whether a request waits for storage or for another writer.",
+  "investigation": "The batch updated order 23 inside an open SQLite write transaction. A different connection could still read order 12. Two writes to order 12 hit SQLITE_BUSY after about 92 ms each. The client timeout was 90 ms.",
+  "resolution": "The operator committed the batch transaction. The retry took 2.24 ms and the revision increased from 1 to 2. Keep long file operations outside write transactions and retry only when the request can run safely a second time.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Time a normal write",
+      "finding": "The update committed in just over two milliseconds."
+    },
+    {
+      "n": 4,
+      "observation": "Check the slow request",
+      "finding": "The client waited about ninety two milliseconds and reported a database lock."
+    },
+    {
+      "n": 5,
+      "observation": "Compare reader and writer",
+      "finding": "The batch works on a different order. Reading still works, but the database allows only one writer at a time."
+    },
+    {
+      "n": 6,
+      "observation": "Confirm the timeout",
+      "finding": "The same busy error returns close to the ninety millisecond timeout."
+    },
+    {
+      "n": 7,
+      "observation": "Check the transaction boundary",
+      "finding": "The transaction is closed. The failed attempts left the original revision intact."
+    },
+    {
+      "n": 8,
+      "observation": "Repeat the same update",
+      "finding": "The update now commits in just over two milliseconds."
+    },
+    {
+      "n": 9,
+      "observation": "Verify the order revision",
+      "finding": "The revision advanced exactly once. The two failed attempts did not change the order."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Does the background job delay order updates? I check the available tools.",
+      "reply": "I can use the file reader to inspect the recorded evidence.",
+      "params": {},
+      "time": "2026-12-28T11:58:23.036Z",
+      "result": "65 tools · excerpt\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.6,
+      "end": 10.3
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:58:23.261Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 10.3,
+      "answer": 13.3,
+      "end": 17.2
+    },
+    {
+      "n": 3,
+      "title": "Time a normal write",
+      "name": "files/read",
+      "request": "I read the application’s baseline for updating order twelve.",
+      "reply": "The update committed in just over two milliseconds.",
+      "params": {
+        "path": "/var/tmp/qa070-report-vp545qje/before.txt"
+      },
+      "time": "2026-12-28T11:58:23.487Z",
+      "result": "order 12: commit OK\nelapsed: 2.42 ms",
+      "status": "Returned",
+      "start": 17.2,
+      "answer": 21.7,
+      "end": 25.6
+    },
+    {
+      "n": 4,
+      "title": "Check the slow request",
+      "name": "files/read",
+      "request": "I inspect the same request while the background worker has a transaction open.",
+      "reply": "The client waited about ninety two milliseconds and reported a database lock.",
+      "params": {
+        "path": "/var/tmp/qa070-report-vp545qje/during.txt"
+      },
+      "time": "2026-12-28T11:58:23.808Z",
+      "result": "order 12: SQLITE_BUSY database is locked\nelapsed: 91.83 ms",
+      "status": "Returned",
+      "start": 25.6,
+      "answer": 31.2,
+      "end": 37.4
+    },
+    {
+      "n": 5,
+      "title": "Compare reader and writer",
+      "name": "files/read",
+      "request": "I read the transaction probe and the order revision from a second connection.",
+      "reply": "The batch works on a different order. Reading still works, but the database allows only one writer at a time.",
+      "params": {
+        "path": "/var/tmp/qa070-report-vp545qje/reader.txt"
+      },
+      "time": "2026-12-28T11:58:24.036Z",
+      "result": "batch updates order 23\ntransaction open: True\nbusy timeout: 90 ms\norder 12 revision: 1",
+      "status": "Returned",
+      "start": 37.4,
+      "answer": 42.6,
+      "end": 50.5
+    },
+    {
+      "n": 6,
+      "title": "Confirm the timeout",
+      "name": "files/read",
+      "request": "I check another update while the batch is still open.",
+      "reply": "The same busy error returns close to the ninety millisecond timeout.",
+      "params": {
+        "path": "/var/tmp/qa070-report-vp545qje/another-attempt.txt"
+      },
+      "time": "2026-12-28T11:58:24.357Z",
+      "result": "order 12: SQLITE_BUSY database is locked\nelapsed: 91.68 ms",
+      "status": "Returned",
+      "start": 50.5,
+      "answer": 54.5,
+      "end": 59.8
+    },
+    {
+      "n": 7,
+      "title": "Check the transaction boundary",
+      "name": "files/read",
+      "request": "The operator lets the batch commit. I read the transaction state.",
+      "reply": "The transaction is closed. The failed attempts left the original revision intact.",
+      "params": {
+        "path": "/var/tmp/qa070-report-vp545qje/completed.txt"
+      },
+      "time": "2026-12-28T11:58:24.589Z",
+      "result": "batch updates order 23\ntransaction open: False\nbusy timeout: 90 ms\norder 12 revision: 1",
+      "status": "Returned",
+      "start": 59.8,
+      "answer": 64.4,
+      "end": 70.6
+    },
+    {
+      "n": 8,
+      "title": "Repeat the same update",
+      "name": "files/read",
+      "request": "I check the application’s retry on order twelve.",
+      "reply": "The update now commits in just over two milliseconds.",
+      "params": {
+        "path": "/var/tmp/qa070-report-vp545qje/retry.txt"
+      },
+      "time": "2026-12-28T11:58:24.821Z",
+      "result": "order 12: commit OK\nelapsed: 2.24 ms",
+      "status": "Returned",
+      "start": 70.6,
+      "answer": 74.2,
+      "end": 78.5
+    },
+    {
+      "n": 9,
+      "title": "Verify the order revision",
+      "name": "files/read",
+      "request": "I read back the order to check what the successful retry changed.",
+      "reply": "The revision advanced exactly once. The two failed attempts did not change the order.",
+      "params": {
+        "path": "/var/tmp/qa070-report-vp545qje/verify.txt"
+      },
+      "time": "2026-12-28T11:58:25.050Z",
+      "result": "batch updates order 23\ntransaction open: False\nbusy timeout: 90 ms\norder 12 revision: 2",
+      "status": "Returned",
+      "start": 78.5,
+      "answer": 83.2,
+      "end": 89.8
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

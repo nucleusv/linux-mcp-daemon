@@ -14,7 +14,7 @@ function HomepageHeader() {
     <header className={clsx('hero', styles.heroBanner)}>
       <div className="container">
         <Link to={introduction} aria-label="Read the Documentation">
-          <img src={useBaseUrl('/img/mcpd-badge.png')} alt="" width="260" height="260" />
+          <img src={useBaseUrl('/img/mcpd-badge.webp')} alt="" width="260" height="260" fetchPriority="high" />
         </Link>
         <h1 className="hero__title">{siteConfig.title}</h1>
         <p className="hero__subtitle">{siteConfig.tagline}</p>

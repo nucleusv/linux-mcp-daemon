@@ -1,0 +1,158 @@
+{
+  "id": "VPS-047",
+  "task": "A new MCP client requests orders.invalid. Check the server identity and test a verified connection to the same listener.",
+  "investigation": "The client rejected orders.invalid. The service was listening on port 9091. The certificate tool inspected the loopback address. A separate client probe trusted the test certificate and varied only the expected name.",
+  "resolution": "The operator’s probe used the loopback address covered by the certificate. Verification succeeded with TLS 1.3. The test used a local endpoint. Remote clients need a certified name for their own endpoint.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Read the failed handshake",
+      "finding": "The verifier rejects orders dot invalid because the certificate does not cover it."
+    },
+    {
+      "n": 4,
+      "observation": "Confirm the listener",
+      "finding": "The socket is listening. The client got far enough to check the server identity."
+    },
+    {
+      "n": 5,
+      "observation": "Inspect the certificate",
+      "finding": "This probe uses the numeric address. The named client needs its own verification test."
+    },
+    {
+      "n": 6,
+      "observation": "Check the corrected name",
+      "finding": "Verification succeeds with T L S one point three. The server did not need a new trust policy."
+    },
+    {
+      "n": 7,
+      "observation": "Read the daemon status",
+      "finding": "The unit is active and running. The successful client handshake confirms the corrected identity."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Why does the new client reject the server certificate? I check the available tools.",
+      "reply": "I can use the file reader to inspect the recorded evidence.",
+      "params": {},
+      "time": "2026-12-28T11:55:26.012Z",
+      "result": "65 tools · excerpt\nfiles/read\nnetwork/connections\nnetwork/certificate",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 6.0,
+      "end": 10.7
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:55:26.239Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 10.7,
+      "answer": 13.7,
+      "end": 17.6
+    },
+    {
+      "n": 3,
+      "title": "Read the failed handshake",
+      "name": "files/read",
+      "request": "I read the test client’s handshake result for the requested name.",
+      "reply": "The verifier rejects orders dot invalid because the certificate does not cover it.",
+      "params": {
+        "path": "/var/tmp/qa070-report-ry0nfq6c/client-probe.txt"
+      },
+      "time": "2026-12-28T11:55:26.467Z",
+      "result": "name: orders.invalid\nverified: no\nHostname mismatch, certificate is not valid for 'orders.invalid'.",
+      "status": "Returned",
+      "start": 17.6,
+      "answer": 22.2,
+      "end": 28.6
+    },
+    {
+      "n": 4,
+      "title": "Confirm the listener",
+      "name": "network/connections",
+      "request": "I use the connections tool to check the daemon port.",
+      "reply": "The socket is listening. The client got far enough to check the server identity.",
+      "params": {
+        "port": 9091,
+        "state": "listening"
+      },
+      "time": "2026-12-28T11:55:26.709Z",
+      "result": "Netid  State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\ntcp    LISTEN  0       0       [::]:9091           [::]:*",
+      "status": "Returned",
+      "start": 28.6,
+      "answer": 32.4,
+      "end": 38.3
+    },
+    {
+      "n": 5,
+      "title": "Inspect the certificate",
+      "name": "network/certificate",
+      "request": "I use the certificate tool to check the server by its local address.",
+      "reply": "This probe uses the numeric address. The named client needs its own verification test.",
+      "params": {
+        "host": "127.0.0.1",
+        "port": 9091,
+        "timeout": 4
+      },
+      "time": "2026-12-28T11:55:26.941Z",
+      "result": "Certificate excerpt\nhost: 127.0.0.1\nport: 9091\nvalidity: valid\nTrue (hostname_matches)",
+      "status": "Returned",
+      "start": 38.3,
+      "answer": 43.3,
+      "end": 50.2
+    },
+    {
+      "n": 6,
+      "title": "Check the corrected name",
+      "name": "files/read",
+      "request": "I read the second client probe. It uses the same trust store and verifies the local address.",
+      "reply": "Verification succeeds with T L S one point three. The server did not need a new trust policy.",
+      "params": {
+        "path": "/var/tmp/qa070-report-ry0nfq6c/local-probe.txt"
+      },
+      "time": "2026-12-28T11:55:27.194Z",
+      "result": "name: 127.0.0.1\nverified: yes\nprotocol: TLSv1.3",
+      "status": "Returned",
+      "start": 50.2,
+      "answer": 56.8,
+      "end": 64.7
+    },
+    {
+      "n": 7,
+      "title": "Read the daemon status",
+      "name": "resources/read",
+      "request": "I request the daemon’s service resource to check its current state.",
+      "reply": "The unit is active and running. The successful client handshake confirms the corrected identity.",
+      "params": {
+        "uri": "service://mcpd.service/status"
+      },
+      "time": "2026-12-28T11:55:27.425Z",
+      "result": "{\n  \"name\": \"mcpd.service\",\n  \"description\": \"Linux MCP Daemon (mcpd)\",\n  \"load_state\": \"loaded\",\n  \"active_state\": \"active\",\n  \"sub_state\": \"running\",\n  \"fragment_path\": \"/usr/lib/systemd/system/mcpd.service\"\n}",
+      "status": "Returned",
+      "start": 64.7,
+      "answer": 69.0,
+      "end": 76.2
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}\n      resources:\n        \"service://\": [\"\"]",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply. The service status resource needs its own permission. The example permits all service names.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

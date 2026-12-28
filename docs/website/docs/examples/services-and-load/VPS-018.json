@@ -1,0 +1,218 @@
+{
+  "id": "VPS-018",
+  "task": "The test service uses CPU in short regular bursts. Identify the schedule and measure the CPU time consumed by each run.",
+  "investigation": "The timer triggered a worker every three seconds in this accelerated test. The worker reported starts at 11:55:51, 11:55:54 and 11:55:57 UTC. Each run consumed 0.430 seconds of process CPU time. The timer reported matching activation times.",
+  "resolution": "The operator stopped only the temporary timer. The next check found no matching timer. The output still showed three runs after four more seconds, beyond the next scheduled start. The measurement covers only this worker.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Find a periodic job",
+      "finding": "The timer is active. A new job starts every three seconds in this accelerated test."
+    },
+    {
+      "n": 4,
+      "observation": "Read the first CPU sample",
+      "finding": "The first job starts at the scheduled time and uses a little under half a second of processor time."
+    },
+    {
+      "n": 5,
+      "observation": "Compare the second run",
+      "finding": "The next job starts three seconds later and uses the same amount of processor time."
+    },
+    {
+      "n": 6,
+      "observation": "Find a third sample",
+      "finding": "Three starts now appear. Each job reports about four tenths of a second of processor time."
+    },
+    {
+      "n": 7,
+      "observation": "Match the launch times",
+      "finding": "The last timer activation matches the third job. The next launch is due three seconds later."
+    },
+    {
+      "n": 8,
+      "observation": "Check the paused schedule",
+      "finding": "The timer tool returns no match for this lab job."
+    },
+    {
+      "n": 9,
+      "observation": "Mark the final run",
+      "finding": "The file contains the same three completed jobs."
+    },
+    {
+      "n": 10,
+      "observation": "Wait past the next launch",
+      "finding": "The fourth job never appears. Stopping the schedule removed the repeating work."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find a native check",
+      "name": "tools/list",
+      "request": "What causes the regular spikes in processor use? I check the available tools.",
+      "reply": "I can use the timer list to check when the job runs.",
+      "params": {},
+      "time": "2026-12-28T11:55:49.868Z",
+      "result": "65 tools · excerpt\ntimers/list\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.8,
+      "end": 9.9
+    },
+    {
+      "n": 2,
+      "title": "Review resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:55:50.093Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.9,
+      "answer": 12.9,
+      "end": 16.8
+    },
+    {
+      "n": 3,
+      "title": "Find a periodic job",
+      "name": "timers/list",
+      "request": "I use the timer list to check the schedule of this lab worker.",
+      "reply": "The timer is active. A new job starts every three seconds in this accelerated test.",
+      "params": {
+        "pattern": "qa070-demofebc24*"
+      },
+      "time": "2026-12-28T11:55:52.436Z",
+      "result": "[active] qa070-demofebc24.timer\n  Next: 2026-12-28T11:55:54Z | Last: 2026-12-28T11:55:51Z | Runs: qa070-demofebc24.service\n  Schedule: OnUnitActiveSec=3s; OnActiveSec=1s\n  Desc: QA local worker",
+      "status": "Returned",
+      "start": 16.8,
+      "answer": 21.4,
+      "end": 28.1
+    },
+    {
+      "n": 4,
+      "title": "Read the first CPU sample",
+      "name": "files/read",
+      "request": "I read the worker output to compare its start time and processor use.",
+      "reply": "The first job starts at the scheduled time and uses a little under half a second of processor time.",
+      "params": {
+        "path": "/run/qa070-demofebc24/event.log"
+      },
+      "time": "2026-12-28T11:55:52.682Z",
+      "result": "job started 2026-12-28T11:55:51.442+00:00\ncpu seconds 0.430",
+      "status": "Returned",
+      "start": 28.1,
+      "answer": 33.2,
+      "end": 40.0
+    },
+    {
+      "n": 5,
+      "title": "Compare the second run",
+      "name": "files/read",
+      "request": "I read the same file after one more scheduled interval.",
+      "reply": "The next job starts three seconds later and uses the same amount of processor time.",
+      "params": {
+        "path": "/run/qa070-demofebc24/event.log"
+      },
+      "time": "2026-12-28T11:55:56.003Z",
+      "result": "job started 2026-12-28T11:55:51.442+00:00\ncpu seconds 0.430\njob started 2026-12-28T11:55:54.453+00:00\ncpu seconds 0.430",
+      "status": "Returned",
+      "start": 40.0,
+      "answer": 44.4,
+      "end": 50.7
+    },
+    {
+      "n": 6,
+      "title": "Find a third sample",
+      "name": "files/read",
+      "request": "I check whether a third run keeps the same interval.",
+      "reply": "Three starts now appear. Each job reports about four tenths of a second of processor time.",
+      "params": {
+        "path": "/run/qa070-demofebc24/event.log"
+      },
+      "time": "2026-12-28T11:55:59.343Z",
+      "result": "job started 2026-12-28T11:55:51.442+00:00\ncpu seconds 0.430\njob started 2026-12-28T11:55:54.453+00:00\ncpu seconds 0.430\njob started 2026-12-28T11:55:57.459+00:00\ncpu seconds 0.430",
+      "status": "Returned",
+      "start": 50.7,
+      "answer": 54.3,
+      "end": 61.4
+    },
+    {
+      "n": 7,
+      "title": "Match the launch times",
+      "name": "timers/list",
+      "request": "I ask the timer tool to compare its last launch with the worker’s latest entry.",
+      "reply": "The last timer activation matches the third job. The next launch is due three seconds later.",
+      "params": {
+        "pattern": "qa070-demofebc24*"
+      },
+      "time": "2026-12-28T11:55:59.572Z",
+      "result": "[active] qa070-demofebc24.timer\n  Next: 2026-12-28T11:56:00Z | Last: 2026-12-28T11:55:57Z | Runs: qa070-demofebc24.service\n  Schedule: OnUnitActiveSec=3s; OnActiveSec=1s\n  Desc: QA local worker",
+      "status": "Returned",
+      "start": 61.4,
+      "answer": 67.3,
+      "end": 74.4
+    },
+    {
+      "n": 8,
+      "title": "Check the paused schedule",
+      "name": "timers/list",
+      "request": "The operator stops this temporary timer. I repeat the timer lookup.",
+      "reply": "The timer tool returns no match for this lab job.",
+      "params": {
+        "pattern": "qa070-demofebc24*"
+      },
+      "time": "2026-12-28T11:56:00.933Z",
+      "result": "No timers found matching the criteria.",
+      "status": "No match",
+      "start": 74.4,
+      "answer": 79.4,
+      "end": 83.8
+    },
+    {
+      "n": 9,
+      "title": "Mark the final run",
+      "name": "files/read",
+      "request": "I read the last output before the next expected interval.",
+      "reply": "The file contains the same three completed jobs.",
+      "params": {
+        "path": "/run/qa070-demofebc24/event.log"
+      },
+      "time": "2026-12-28T11:56:01.177Z",
+      "result": "job started 2026-12-28T11:55:51.442+00:00\ncpu seconds 0.430\njob started 2026-12-28T11:55:54.453+00:00\ncpu seconds 0.430\njob started 2026-12-28T11:55:57.459+00:00\ncpu seconds 0.430",
+      "status": "Returned",
+      "start": 83.8,
+      "answer": 88.3,
+      "end": 92.2
+    },
+    {
+      "n": 10,
+      "title": "Wait past the next launch",
+      "name": "files/read",
+      "request": "I wait four seconds and ask the file tool for the worker output again.",
+      "reply": "The fourth job never appears. Stopping the schedule removed the repeating work.",
+      "params": {
+        "path": "/run/qa070-demofebc24/event.log"
+      },
+      "time": "2026-12-28T11:56:05.502Z",
+      "result": "job started 2026-12-28T11:55:51.442+00:00\ncpu seconds 0.430\njob started 2026-12-28T11:55:54.453+00:00\ncpu seconds 0.430\njob started 2026-12-28T11:55:57.459+00:00\ncpu seconds 0.430",
+      "status": "Returned",
+      "start": 92.2,
+      "answer": 97.4,
+      "end": 103.4
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

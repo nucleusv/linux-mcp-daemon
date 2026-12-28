@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.639
+Why can’t the job create a tiny file? I check the available tools.
+
+00:00:05.230 --> 00:00:09.091
+I can use the file reader to inspect the recorded evidence.
+
+00:00:09.880 --> 00:00:12.291
+Which resources can I read directly?
+
+00:00:12.930 --> 00:00:15.981
+The templates include file paths and service names.
+
+00:00:16.780 --> 00:00:19.681
+I read the small write probe from the job runner.
+
+00:00:20.330 --> 00:00:24.917
+Even a sixty four byte file fails with no space left on the device.
+
+00:00:25.680 --> 00:00:29.968
+I ask the free space tool about the exact mount used by the worker.
+
+00:00:30.630 --> 00:00:34.342
+Twelve mebibytes are available. We need to check another limit.
+
+00:00:35.180 --> 00:00:39.020
+I repeat the free space call with inode reporting enabled.
+
+00:00:39.630 --> 00:00:45.134
+All one hundred and twenty eight entries are in use. Each new file needs a free inode.
+
+00:00:45.980 --> 00:00:50.161
+I read the lab count of empty files in the jobs directory.
+
+00:00:50.830 --> 00:00:56.249
+The worker left a hundred and twenty six markers. Empty files still consume inodes.
+
+00:00:57.080 --> 00:01:02.285
+The operator clears forty eight completed test markers. I count free inodes again.
+
+00:01:02.930 --> 00:01:06.685
+There are now forty eight free entries on the same volume.
+
+00:01:07.480 --> 00:01:11.768
+I read the job runner’s second attempt to create the small file.
+
+00:01:12.430 --> 00:01:17.742
+The worker created all sixty four bytes. The inode shortage explains the failure.

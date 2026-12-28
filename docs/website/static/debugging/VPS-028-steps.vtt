@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.596
+Only one order hangs. I check which tools can help trace a lock.
+
+00:00:05.230 --> 00:00:09.411
+I can read the application log and check which sessions are waiting.
+
+00:00:10.180 --> 00:00:12.335
+Which database checks can I run?
+
+00:00:12.930 --> 00:00:17.879
+This lab allows read only queries through the Postgres client, without sudo.
+
+00:00:18.680 --> 00:00:23.715
+I read the application log to find out whether the delay affects all orders.
+
+00:00:24.330 --> 00:00:31.647
+Order twelve hits a lock timeout after four and a half seconds. Order thirteen completes in about fifteen milliseconds.
+
+00:00:32.480 --> 00:00:35.104
+I ask which transaction holds the lock.
+
+00:00:35.730 --> 00:00:40.893
+The filter blocks this query. I will ask Postgres for the blocking process numbers.
+
+00:00:41.680 --> 00:00:49.829
+I compare the waiting session with the process numbers returned by Postgres. I also check which order each statement targets.
+
+00:00:50.430 --> 00:01:01.182
+Checkout is waiting for the order editor. That session changed order twelve and then went to sleep inside its transaction. Ask its owner to finish the transaction.

@@ -1,0 +1,245 @@
+{
+  "id": "VPS-012",
+  "task": "After a restart the endpoint still returns HTTP 200, but the client no longer sees the orders page. Identify the service answering the request.",
+  "investigation": "The endpoint returned fixture instead of orders. A socket still listened on port 19112. The orders unit failed, a second test unit was running, and the orders worker reported “Address already in use” on that port.",
+  "resolution": "The lab operator stopped the temporary listener and started the orders worker. The unit was running and the same URL returned orders. Checking the response body caught the problem that a status-only probe missed.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Record the original response",
+      "finding": "The client gets two hundred and the expected orders page."
+    },
+    {
+      "n": 4,
+      "observation": "Compare the new response",
+      "finding": "The status is still two hundred. The page now says fixture instead of orders."
+    },
+    {
+      "n": 5,
+      "observation": "Find the open port",
+      "finding": "The port is open. This reply does not identify the process that owns it."
+    },
+    {
+      "n": 6,
+      "observation": "List both candidate units",
+      "finding": "The original service failed. The spare service is active."
+    },
+    {
+      "n": 7,
+      "observation": "Read the original worker state",
+      "finding": "The original worker failed to start. It cannot be serving the current response."
+    },
+    {
+      "n": 8,
+      "observation": "Check the spare worker",
+      "finding": "The second worker is running while the orders worker is down."
+    },
+    {
+      "n": 9,
+      "observation": "Find the bind error",
+      "finding": "The worker cannot bind the port because that address is already in use."
+    },
+    {
+      "n": 10,
+      "observation": "Verify the right service",
+      "finding": "The orders worker is running again."
+    },
+    {
+      "n": 11,
+      "observation": "Verify the page content",
+      "finding": "The response now says orders again. The status alone would have missed this change."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find a native check",
+      "name": "tools/list",
+      "request": "Why does the service fail after a configuration change? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:55:19.321Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nnetwork/connections\nservices/list\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 6.3,
+      "end": 10.0
+    },
+    {
+      "n": 2,
+      "title": "Review resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:55:19.549Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 10.0,
+      "answer": 13.0,
+      "end": 16.9
+    },
+    {
+      "n": 3,
+      "title": "Record the original response",
+      "name": "network/curl",
+      "request": "I use the web tool to check both the response code and the page content.",
+      "reply": "The client gets two hundred and the expected orders page.",
+      "params": {
+        "url": "http://127.0.0.1:19112/",
+        "timeout": 4
+      },
+      "time": "2026-12-28T11:55:20.399Z",
+      "result": "200 OK\norders",
+      "status": "Returned",
+      "start": 16.9,
+      "answer": 22.2,
+      "end": 26.8
+    },
+    {
+      "n": 4,
+      "title": "Compare the new response",
+      "name": "network/curl",
+      "request": "I repeat the request after the test restart.",
+      "reply": "The status is still two hundred. The page now says fixture instead of orders.",
+      "params": {
+        "url": "http://127.0.0.1:19112/",
+        "timeout": 4
+      },
+      "time": "2026-12-28T11:55:22.197Z",
+      "result": "200 OK\nfixture",
+      "status": "Returned",
+      "start": 26.8,
+      "answer": 30.3,
+      "end": 36.1
+    },
+    {
+      "n": 5,
+      "title": "Find the open port",
+      "name": "network/connections",
+      "request": "I use the connections tool to check the local listener.",
+      "reply": "The port is open. This reply does not identify the process that owns it.",
+      "params": {
+        "port": 19112,
+        "state": "listening"
+      },
+      "time": "2026-12-28T11:55:22.425Z",
+      "result": "Netid  State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\ntcp    LISTEN  0       0       127.0.0.1:19112     0.0.0.0:*",
+      "status": "Returned",
+      "start": 36.1,
+      "answer": 40.1,
+      "end": 45.9
+    },
+    {
+      "n": 6,
+      "title": "List both candidate units",
+      "name": "services/list",
+      "request": "I ask the service tool to list units from this test only.",
+      "reply": "The original service failed. The spare service is active.",
+      "params": {
+        "pattern": "qa070-demo66dc9e*",
+        "privileged": true
+      },
+      "time": "2026-12-28T11:55:22.656Z",
+      "result": "Matched units · excerpt\n[failed] qa070-demo66dc9e.service\n[active] qa070-demo66dc9e-spare.service",
+      "status": "Returned",
+      "start": 45.9,
+      "answer": 50.2,
+      "end": 54.9
+    },
+    {
+      "n": 7,
+      "title": "Read the original worker state",
+      "name": "resources/read",
+      "request": "I check the orders worker through the service resource.",
+      "reply": "The original worker failed to start. It cannot be serving the current response.",
+      "params": {
+        "uri": "service://qa070-demo66dc9e.service/status"
+      },
+      "time": "2026-12-28T11:55:22.899Z",
+      "result": "Service excerpt\nname: qa070-demo66dc9e.service\nload_state: loaded\nactive_state: failed\nsub_state: failed",
+      "status": "Returned",
+      "start": 54.9,
+      "answer": 58.6,
+      "end": 64.5
+    },
+    {
+      "n": 8,
+      "title": "Check the spare worker",
+      "name": "resources/read",
+      "request": "I ask for the spare unit’s current status.",
+      "reply": "The second worker is running while the orders worker is down.",
+      "params": {
+        "uri": "service://qa070-demo66dc9e-spare.service/status"
+      },
+      "time": "2026-12-28T11:55:23.132Z",
+      "result": "Service excerpt\nname: qa070-demo66dc9e-spare.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 64.5,
+      "answer": 67.7,
+      "end": 72.2
+    },
+    {
+      "n": 9,
+      "title": "Find the bind error",
+      "name": "files/read",
+      "request": "I read the messages from the orders worker during startup.",
+      "reply": "The worker cannot bind the port because that address is already in use.",
+      "params": {
+        "path": "/run/qa070-demo66dc9e/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:55:23.373Z",
+      "result": "1  listening on port 19112\n2  listen failed on 19112\n3  [Errno 98] Address already in use",
+      "status": "Returned",
+      "start": 72.2,
+      "answer": 76.5,
+      "end": 81.7
+    },
+    {
+      "n": 10,
+      "title": "Verify the right service",
+      "name": "resources/read",
+      "request": "The operator stops the spare and starts the orders worker. I check the original unit.",
+      "reply": "The orders worker is running again.",
+      "params": {
+        "uri": "service://qa070-demo66dc9e.service/status"
+      },
+      "time": "2026-12-28T11:55:25.075Z",
+      "result": "Service excerpt\nname: qa070-demo66dc9e.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 81.7,
+      "answer": 87.5,
+      "end": 90.6
+    },
+    {
+      "n": 11,
+      "title": "Verify the page content",
+      "name": "network/curl",
+      "request": "I repeat the original web request and inspect its body.",
+      "reply": "The response now says orders again. The status alone would have missed this change.",
+      "params": {
+        "url": "http://127.0.0.1:19112/",
+        "timeout": 4
+      },
+      "time": "2026-12-28T11:55:25.313Z",
+      "result": "200 OK\norders",
+      "status": "Returned",
+      "start": 90.6,
+      "answer": 95.0,
+      "end": 100.9
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        services/list:\n          allowed: true",
+    "scope": "The service listing used this grant. The pattern in the request filters the result. It does not limit the grant to those services.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": false
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "id": "VPS-033",
+  "task": "Several writes look slower. Test whether committing each sale separately explains the delay.",
+  "investigation": "Both batches inserted 45 sales. The application switched from one commit to 45, but the second batch completed in 16.6 ms versus 28.2 ms for the first. These samples do not explain the reported delay.",
+  "resolution": "Repeat both transaction patterns under comparable load. Record commit latency and time spent waiting for WAL flushes. Check the slowest requests before changing the transaction boundaries.",
+  "status": "Slowdown unconfirmed",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Compare commits and elapsed time",
+      "finding": "The new batch commits every sale separately. It still finishes faster in this sample. I will check the row counts in Postgres."
+    },
+    {
+      "n": 4,
+      "observation": "Verify that both batches inserted all rows",
+      "finding": "Both batches contain forty five rows. Extra commits are real, but this run did not reproduce the slowdown. Measure commit latency under the same load before changing the code."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find the available MCP tools",
+      "name": "tools/list",
+      "request": "Could extra commits explain the delay? I check the available tools.",
+      "reply": "I can compare the application timings with database counters.",
+      "params": {},
+      "time": "2026-12-28T17:42:19.631+00:00",
+      "result": "17 tools · excerpt\nsystem/execute\nfiles/list\nfiles/read\nfiles/find\nservices/list\nauth/sudo-rules",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.0,
+      "end": 10.1
+    },
+    {
+      "n": 2,
+      "title": "Check the database access rules",
+      "name": "auth/sudo-rules",
+      "request": "Which database checks can I run?",
+      "reply": "This lab allows read only queries through the Postgres client, without sudo.",
+      "params": {
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:42:30.564+00:00",
+      "result": "system/execute · rule excerpt\nAllowed: false\nExecutable: psql\n-X -w -h /run/qa071-lab/case33/socket -U mcp-sudo -d shop33 -c\n\n9 argument patterns",
+      "status": "Returned",
+      "start": 10.1,
+      "answer": 12.8,
+      "end": 18.6
+    },
+    {
+      "n": 3,
+      "title": "Compare commits and elapsed time",
+      "name": "files/read",
+      "request": "I compare the application transaction samples for two batches with the same number of sales.",
+      "reply": "The new batch commits every sale separately. It still finishes faster in this sample. I will check the row counts in Postgres.",
+      "params": {
+        "path": "/run/qa071-lab/case33/app.log"
+      },
+      "time": "2026-12-28T17:42:44.982+00:00",
+      "result": "baseline · 28.2 ms\n45 inserts · 1 commits\nBEGIN;INSERT INTO sale(batch,price) SELECT 'baseline',1 FROM generate_series(1,45);COMMIT;\n\ncurrent · 16.6 ms\n45 inserts · 45 commits\nBEGIN;INSERT INTO sale(batch,price) VALUES('current',1);COMMIT;BEGIN;INSERT INTO sale(batch,p",
+      "status": "Excerpt",
+      "start": 18.6,
+      "answer": 25.2,
+      "end": 34.0
+    },
+    {
+      "n": 4,
+      "title": "Verify that both batches inserted all rows",
+      "name": "system/execute",
+      "request": "I compare each batch count with the table and database counters. The counters include other sessions.",
+      "reply": "Both batches contain forty five rows. Extra commits are real, but this run did not reproduce the slowdown. Measure commit latency under the same load before changing the code.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case33/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop33",
+          "-c",
+          "SELECT d.xact_commit, d.tup_inserted, s.n_tup_ins, b.batch, b.rows_seen FROM pg_stat_database d CROSS JOIN pg_stat_user_tables s CROSS JOIN (SELECT batch, count(*) AS rows_seen FROM public.sale WHERE batch IN ('baseline','current') GROUP BY batch) b WHERE d.datname = 'shop33' AND s.schemaname = 'public' AND s.relname = 'sale' ORDER BY b.batch"
+        ],
+        "privileged": false
+      },
+      "time": "2026-12-28T17:42:50.913+00:00",
+      "result": "xact_commit | tup_inserted | n_tup_ins | batch | rows_seen\n106 | 221 | 90 | baseline | 45\n106 | 221 | 90 | current | 45",
+      "status": "Excerpt",
+      "start": 34.0,
+      "answer": 41.0,
+      "end": 54.3
+    }
+  ],
+  "audit": {
+    "version": "0.7.1 + test-only PostgreSQL extension",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "Each attempt started in a new chat. The agent used MCP only, without SSH or permission to change the system. The video follows the second attempt. The first attempt used the standard 0.7.1 release.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        system/execute:\n          allowed: false\n          executables:\n            /run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql:\n              args:\n              - - -X\n                - -w\n                - -h\n                - /run/qa071-lab/case33/socket\n                - -U\n                - mcp-sudo\n                - -d\n                - shop33\n                - -c\n                - regex: (?i)\\s*(SELECT|SHOW|EXPLAIN|WITH)\\s+[^;\\\\]+;?\\s*",
+    "scope": "This excerpt from mcp-sudo.yaml shows the argument pattern for this database. The test server ran psql without sudo. A separate filter restricted each session to one database and checked each SQL statement. The regular expression alone cannot enforce read-only access. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above.",
+    "failures": [
+      {
+        "version": "0.7.1",
+        "name": "system/execute",
+        "params": {
+          "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+          "args": [
+            "-X",
+            "-w",
+            "-h",
+            "/run/qa071-lab/case33/socket",
+            "-U",
+            "mcp-sudo",
+            "-d",
+            "shop33",
+            "-c",
+            "SELECT datname, xact_commit, xact_rollback, tup_inserted, stats_reset FROM pg_stat_database WHERE datname = 'shop33';"
+          ]
+        },
+        "reason": "MCPD — system/execute executable is not authorized in mcp-sudo.yaml"
+      }
+    ],
+    "change": "The operator enabled psql on a separate test listener and restarted the investigation in a fresh chat. The standard 0.7.1 release does not support this executable. The socket and client paths belong to this temporary lab."
+  }
+}

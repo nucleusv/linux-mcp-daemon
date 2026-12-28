@@ -1,0 +1,228 @@
+{
+  "id": "VPS-001",
+  "task": "The browser cannot open the QA shop over HTTPS. Find out where the connection stops.",
+  "investigation": "The HTTP site answered on port 18081. Port 19443 refused connections. The HTTPS unit was loaded but inactive. Its status does not tell us why it stopped.",
+  "resolution": "The lab operator started the HTTPS unit. MCPd found a listener on port 19443 and the same URL returned 200. This loopback test skipped certificate verification.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Open the shop",
+      "finding": "The connection was refused before the browser could receive an HTTP response."
+    },
+    {
+      "n": 4,
+      "observation": "Check the listening port",
+      "finding": "Only column headings came back. There is no matching listener."
+    },
+    {
+      "n": 5,
+      "observation": "List the lab services",
+      "finding": "The app and site are active. The front end is missing from this list."
+    },
+    {
+      "n": 6,
+      "observation": "Read the front end status",
+      "finding": "The unit is loaded but inactive. This explains the missing listener."
+    },
+    {
+      "n": 7,
+      "observation": "Reach the site directly",
+      "finding": "The site returns two hundred. It can still serve the home page."
+    },
+    {
+      "n": 8,
+      "observation": "Confirm the refusal",
+      "finding": "The port refuses the connection again. The failure precedes any certificate check."
+    },
+    {
+      "n": 9,
+      "observation": "Look for a new listener",
+      "finding": "The socket now accepts connections on the local address."
+    },
+    {
+      "n": 10,
+      "observation": "Open the original URL",
+      "finding": "The shop returns two hundred. This checks availability with certificate verification disabled."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Why does the shop refuse a secure connection? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:25:03.336Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nnetwork/connections\nservices/list\nnetwork/tcp-connect",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.5,
+      "end": 9.2
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:25:03.561Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.2,
+      "answer": 12.2,
+      "end": 16.1
+    },
+    {
+      "n": 3,
+      "title": "Open the shop",
+      "name": "network/curl",
+      "request": "I use the web request tool to open the shop on the local test port.",
+      "reply": "The connection was refused before the browser could receive an HTTP response.",
+      "params": {
+        "url": "https://127.0.0.1:19443/",
+        "timeout": 6,
+        "insecure": true
+      },
+      "time": "2026-12-28T11:25:03.783Z",
+      "result": "http request failed: Get \"https://127.0.0.1:19443/\": dial tcp 127.0.0.1:19443: connect: connection refused",
+      "status": "Error",
+      "start": 16.1,
+      "answer": 21.1,
+      "end": 27.3
+    },
+    {
+      "n": 4,
+      "title": "Check the listening port",
+      "name": "network/connections",
+      "request": "I ask the connections tool what is listening on the secure port.",
+      "reply": "Only column headings came back. There is no matching listener.",
+      "params": {
+        "port": 19443,
+        "state": "listening"
+      },
+      "time": "2026-12-28T11:25:04.012Z",
+      "result": "Netid  State  Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process",
+      "status": "No match",
+      "start": 27.3,
+      "answer": 32.0,
+      "end": 36.9
+    },
+    {
+      "n": 5,
+      "title": "List the lab services",
+      "name": "services/list",
+      "request": "I ask the service tool to list the loaded lab units with elevated read access.",
+      "reply": "The app and site are active. The front end is missing from this list.",
+      "params": {
+        "pattern": "qa070-ten-*",
+        "privileged": true
+      },
+      "time": "2026-12-28T11:25:04.245Z",
+      "result": "Excerpt · matched units\n[active] qa070-ten-app.service\n[active] qa070-ten-site.service\n[active] qa070-ten-dns.service\n[active] qa070-ten-tls.service\n[active] qa070-ten-net.service\n[active] qa070-ten-names.service",
+      "status": "Returned",
+      "start": 36.9,
+      "answer": 42.6,
+      "end": 47.6
+    },
+    {
+      "n": 6,
+      "title": "Read the front end status",
+      "name": "resources/read",
+      "request": "I request the service status directly by its unit name.",
+      "reply": "The unit is loaded but inactive. This explains the missing listener.",
+      "params": {
+        "uri": "service://qa070-ten-front.service/status"
+      },
+      "time": "2026-12-28T11:25:04.489Z",
+      "result": "{\n  \"name\": \"qa070-ten-front.service\",\n  \"description\": \"QA shop HTTPS\",\n  \"load_state\": \"loaded\",\n  \"active_state\": \"inactive\",\n  \"sub_state\": \"dead\",\n  \"fragment_path\": \"/run/systemd/system/qa070-ten-front.service\"\n}",
+      "status": "Returned",
+      "start": 47.6,
+      "answer": 51.8,
+      "end": 57.0
+    },
+    {
+      "n": 7,
+      "title": "Reach the site directly",
+      "name": "network/curl",
+      "request": "I use the web tool to test the site on its own port.",
+      "reply": "The site returns two hundred. It can still serve the home page.",
+      "params": {
+        "url": "http://127.0.0.1:18081/",
+        "timeout": 6
+      },
+      "time": "2026-12-28T11:25:04.748Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nQA shop is ready",
+      "status": "Returned",
+      "start": 57.0,
+      "answer": 60.9,
+      "end": 65.6
+    },
+    {
+      "n": 8,
+      "title": "Confirm the refusal",
+      "name": "network/tcp-connect",
+      "request": "I use the T C P probe to check the front end without sending a web request.",
+      "reply": "The port refuses the connection again. The failure precedes any certificate check.",
+      "params": {
+        "host": "127.0.0.1",
+        "port": 19443,
+        "timeout": 2
+      },
+      "time": "2026-12-28T11:25:04.982Z",
+      "result": "{\n  \"host\": \"127.0.0.1\",\n  \"port\": 19443,\n  \"success\": false,\n  \"latency_ms\": 0.328,\n  \"error\": \"dial tcp 127.0.0.1:19443: connect: connection refused\",\n  \"status\": \"refused\"\n}",
+      "status": "Returned",
+      "start": 65.6,
+      "answer": 71.6,
+      "end": 77.8
+    },
+    {
+      "n": 9,
+      "title": "Look for a new listener",
+      "name": "network/connections",
+      "request": "The operator starts the lab front end. I check the listening port again.",
+      "reply": "The socket now accepts connections on the local address.",
+      "params": {
+        "port": 19443,
+        "state": "listening"
+      },
+      "time": "2026-12-28T11:25:06.418Z",
+      "result": "Netid  State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\ntcp    LISTEN  0       0       127.0.0.1:19443     0.0.0.0:*",
+      "status": "Returned",
+      "start": 77.8,
+      "answer": 83.0,
+      "end": 87.4
+    },
+    {
+      "n": 10,
+      "title": "Open the original URL",
+      "name": "network/curl",
+      "request": "I repeat the first web request with the same test settings.",
+      "reply": "The shop returns two hundred. This checks availability with certificate verification disabled.",
+      "params": {
+        "url": "https://127.0.0.1:19443/",
+        "timeout": 6,
+        "insecure": true
+      },
+      "time": "2026-12-28T11:25:06.649Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nQA shop is ready",
+      "status": "Returned",
+      "start": 87.4,
+      "answer": 91.5,
+      "end": 98.4
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        services/list:\n          allowed: true",
+    "scope": "The service listing used this grant. The pattern in the request filters the result. It does not limit the grant to those services.",
+    "failures": [],
+    "change": "The timeline includes each failed call. Select its number to inspect the arguments and response.",
+    "example": false
+  }
+}

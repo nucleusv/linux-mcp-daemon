@@ -1,0 +1,188 @@
+{
+  "id": "VPS-005",
+  "task": "The browser keeps redirecting when a shopper opens the catalog. Identify the URLs involved.",
+  "investigation": "The web tool stopped after ten redirects. The NGINX rules sent /catalog to /catalog-v2 and /catalog-v2 back to /catalog. The home page worked.",
+  "resolution": "The operator restored the catalog handlers. Both entry points returned 200 and their own page content.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Follow the catalog link",
+      "finding": "The client stops after ten redirects. It never reaches a page."
+    },
+    {
+      "n": 4,
+      "observation": "Open the home page",
+      "finding": "The home page opens. The redirect problem depends on the path."
+    },
+    {
+      "n": 5,
+      "observation": "Trace both destinations",
+      "finding": "Each rule sends the browser back to the other address. Neither route serves a page."
+    },
+    {
+      "n": 6,
+      "observation": "Enter from the second URL",
+      "finding": "The client hits the same limit from this side as well."
+    },
+    {
+      "n": 7,
+      "observation": "Open the catalog again",
+      "finding": "The first route serves the catalog with status two hundred."
+    },
+    {
+      "n": 8,
+      "observation": "Verify the second page",
+      "finding": "The second page also returns its own content. Both entry points work."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Why does the browser keep redirecting? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:25:27.497Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 4.9,
+      "end": 8.6
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:25:27.723Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 8.6,
+      "answer": 11.6,
+      "end": 15.5
+    },
+    {
+      "n": 3,
+      "title": "Follow the catalog link",
+      "name": "network/curl",
+      "request": "I use the web tool to follow redirects from the catalog.",
+      "reply": "The client stops after ten redirects. It never reaches a page.",
+      "params": {
+        "url": "https://127.0.0.1:19443/catalog",
+        "timeout": 6,
+        "insecure": true
+      },
+      "time": "2026-12-28T11:25:27.946Z",
+      "result": "http request failed: Get \"/catalog\": stopped after 10 redirects",
+      "status": "Error",
+      "start": 15.5,
+      "answer": 19.7,
+      "end": 24.8
+    },
+    {
+      "n": 4,
+      "title": "Open the home page",
+      "name": "network/curl",
+      "request": "I check the home page on the same server.",
+      "reply": "The home page opens. The redirect problem depends on the path.",
+      "params": {
+        "url": "https://127.0.0.1:19443/",
+        "timeout": 6,
+        "insecure": true
+      },
+      "time": "2026-12-28T11:25:28.184Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nQA shop is ready",
+      "status": "Returned",
+      "start": 24.8,
+      "answer": 27.8,
+      "end": 33.0
+    },
+    {
+      "n": 5,
+      "title": "Trace both destinations",
+      "name": "files/read",
+      "request": "I ask the file reader for every catalog rule in the active configuration.",
+      "reply": "Each rule sends the browser back to the other address. Neither route serves a page.",
+      "params": {
+        "path": "/run/qa070-ten/nginx.conf",
+        "contains": "/catalog",
+        "privileged": true
+      },
+      "time": "2026-12-28T11:25:28.421Z",
+      "result": "20  location = /catalog { return 302 /catalog-v2; }\n21  location = /catalog-v2 { return 302 /catalog; }",
+      "status": "Returned",
+      "start": 33.0,
+      "answer": 38.6,
+      "end": 44.6
+    },
+    {
+      "n": 6,
+      "title": "Enter from the second URL",
+      "name": "network/curl",
+      "request": "I start a web request at the second address in the loop.",
+      "reply": "The client hits the same limit from this side as well.",
+      "params": {
+        "url": "https://127.0.0.1:19443/catalog-v2",
+        "timeout": 6,
+        "insecure": true
+      },
+      "time": "2026-12-28T11:25:28.651Z",
+      "result": "http request failed: Get \"/catalog-v2\": stopped after 10 redirects",
+      "status": "Error",
+      "start": 44.6,
+      "answer": 48.6,
+      "end": 52.7
+    },
+    {
+      "n": 7,
+      "title": "Open the catalog again",
+      "name": "network/curl",
+      "request": "The operator restores the page handlers. I retry the first address.",
+      "reply": "The first route serves the catalog with status two hundred.",
+      "params": {
+        "url": "https://127.0.0.1:19443/catalog",
+        "timeout": 6,
+        "insecure": true
+      },
+      "time": "2026-12-28T11:25:30.054Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nCatalog",
+      "status": "Returned",
+      "start": 52.7,
+      "answer": 57.9,
+      "end": 62.2
+    },
+    {
+      "n": 8,
+      "title": "Verify the second page",
+      "name": "network/curl",
+      "request": "I check the second address independently.",
+      "reply": "The second page also returns its own content. Both entry points work.",
+      "params": {
+        "url": "https://127.0.0.1:19443/catalog-v2",
+        "timeout": 6,
+        "insecure": true
+      },
+      "time": "2026-12-28T11:25:30.287Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nCatalog v2",
+      "status": "Returned",
+      "start": 62.2,
+      "answer": 65.6,
+      "end": 71.5
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        files/read:\n          allowed: true\n          paths:\n            - /run/qa070-ten/nginx.conf",
+    "scope": "The request used the privileged file reader. This excerpt shows just the configuration path for the test proxy.",
+    "failures": [],
+    "change": "The timeline includes each failed call. Select its number to inspect the arguments and response.",
+    "example": false
+  }
+}

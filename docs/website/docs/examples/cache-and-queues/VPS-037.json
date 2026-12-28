@@ -1,0 +1,155 @@
+{
+  "id": "VPS-037",
+  "task": "The home page still loads, but the cache refuses new product data. Check the write error and the cache policy.",
+  "investigation": "The client completed 91 product writes. The next write hit the Redis memory limit. The home page was still readable. The noeviction policy prevented the server from removing existing entries to make room.",
+  "resolution": "The operator reset the disposable cache and repeated a 22-product batch. Reads and writes worked at the lighter load. The configured limit still applies.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Check the private service",
+      "finding": "The unit is running. I still need to test what the client can do."
+    },
+    {
+      "n": 4,
+      "observation": "Check normal cache use",
+      "finding": "The small batch succeeds. The client can also read the home page."
+    },
+    {
+      "n": 5,
+      "observation": "Read the write failure",
+      "finding": "Redis rejects a new entry after ninety one writes. The home page remains available."
+    },
+    {
+      "n": 6,
+      "observation": "Identify the memory policy",
+      "finding": "The cache is close to its limit. The policy keeps existing keys, so Redis rejects new data."
+    },
+    {
+      "n": 7,
+      "observation": "Retry a smaller batch",
+      "finding": "All twenty two writes succeed. The home page also remains readable."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose a dedicated reader",
+      "name": "tools/list",
+      "request": "Why does the cache reject new entries? I check the available tools.",
+      "reply": "I can use the service resource to check the unit.",
+      "params": {},
+      "time": "2026-12-28T11:51:31.483Z",
+      "result": "65 tools · excerpt\nfiles/read\nfiles/list\nfiles/find\nservices/list",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.0,
+      "end": 8.8
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "I can request service status by name.",
+      "params": {},
+      "time": "2026-12-28T11:51:31.710Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 8.8,
+      "answer": 11.8,
+      "end": 15.1
+    },
+    {
+      "n": 3,
+      "title": "Check the private service",
+      "name": "resources/read",
+      "request": "I use the service resource to check the isolated Redis instance.",
+      "reply": "The unit is running. I still need to test what the client can do.",
+      "params": {
+        "uri": "service://qa070-moviecache.service/status"
+      },
+      "time": "2026-12-28T11:51:31.932Z",
+      "result": "Service excerpt\nname: qa070-moviecache.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 15.1,
+      "answer": 19.7,
+      "end": 24.5
+    },
+    {
+      "n": 4,
+      "title": "Check normal cache use",
+      "name": "files/read",
+      "request": "I read the write result and check whether the home page is still cached.",
+      "reply": "The small batch succeeds. The client can also read the home page.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/37-before-client.txt"
+      },
+      "time": "2026-12-28T11:51:32.282Z",
+      "result": "writes: 22\nhome: True\nlast_set: OK",
+      "status": "Returned",
+      "start": 24.5,
+      "answer": 29.4,
+      "end": 34.5
+    },
+    {
+      "n": 5,
+      "title": "Read the write failure",
+      "name": "files/read",
+      "request": "I check the client report from the larger batch.",
+      "reply": "Redis rejects a new entry after ninety one writes. The home page remains available.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/37-incident-client.txt"
+      },
+      "time": "2026-12-28T11:51:32.624Z",
+      "result": "writes: 91\nhome: True\nlast_set: OOM command not allowed when used memory > 'maxmemory'.",
+      "status": "Returned",
+      "start": 34.5,
+      "answer": 38.0,
+      "end": 44.6
+    },
+    {
+      "n": 6,
+      "title": "Identify the memory policy",
+      "name": "files/read",
+      "request": "I use the file reader to check the memory ceiling and eviction count.",
+      "reply": "The cache is close to its limit. The policy keeps existing keys, so Redis rejects new data.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/37-incident-detail.txt"
+      },
+      "time": "2026-12-28T11:51:32.852Z",
+      "result": "used: 8385800\nlimit: 8388608\nevictions: 0\npolicy: noeviction",
+      "status": "Returned",
+      "start": 44.6,
+      "answer": 49.4,
+      "end": 56.7
+    },
+    {
+      "n": 7,
+      "title": "Retry a smaller batch",
+      "name": "files/read",
+      "request": "The operator resets the test cache. I read the smaller batch results.",
+      "reply": "All twenty two writes succeed. The home page also remains readable.",
+      "params": {
+        "path": "/run/qa070-evidence-2da589/37-after-client.txt"
+      },
+      "time": "2026-12-28T11:51:33.194Z",
+      "result": "writes: 22\nhome: True\nlast_set: OK",
+      "status": "Returned",
+      "start": 56.7,
+      "answer": 61.8,
+      "end": 67.3
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}\n      resources:\n        \"service://\": [\"\"]",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply. The service status resource needs its own permission. The example permits all service names.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

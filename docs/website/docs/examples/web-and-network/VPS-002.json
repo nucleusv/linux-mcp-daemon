@@ -1,0 +1,234 @@
+{
+  "id": "VPS-002",
+  "task": "The shop opens, but the orders page returns 502. Identify which connection fails.",
+  "investigation": "The proxy sent orders to port 18082. That port refused connections. The application on 18083 returned order 101. The health check used a different route.",
+  "resolution": "The operator restored the upstream address to port 18083 and reloaded NGINX. The agent read the new route and received order 101 through the gateway.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Open the orders page",
+      "finding": "The gateway responds with five oh two. It is reachable but cannot serve this request."
+    },
+    {
+      "n": 4,
+      "observation": "Check a second route",
+      "finding": "Health returns two hundred in about ten milliseconds. The gateway can serve other routes."
+    },
+    {
+      "n": 5,
+      "observation": "Read the orders route",
+      "finding": "The proxy sends orders to port eighteen thousand eighty two."
+    },
+    {
+      "n": 6,
+      "observation": "Probe the configured port",
+      "finding": "The connection is refused. A longer read timeout would not fix this failure."
+    },
+    {
+      "n": 7,
+      "observation": "Check the application port",
+      "finding": "Port eighteen thousand eighty three has a local listener."
+    },
+    {
+      "n": 8,
+      "observation": "Ask the app for an order",
+      "finding": "The app returns order one oh one. The proxy points to the wrong port."
+    },
+    {
+      "n": 9,
+      "observation": "Verify the upstream address",
+      "finding": "The orders route now points to the listener that answered our direct request."
+    },
+    {
+      "n": 10,
+      "observation": "Retest through the gateway",
+      "finding": "The gateway returns two hundred and the same order as the application."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Why does the orders page return a bad gateway error? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:25:08.306Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nfiles/read\nnetwork/tcp-connect\nnetwork/connections",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 6.1,
+      "end": 9.8
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:25:08.531Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.8,
+      "answer": 12.8,
+      "end": 16.7
+    },
+    {
+      "n": 3,
+      "title": "Open the orders page",
+      "name": "network/curl",
+      "request": "I call the web tool to reproduce the error on the orders page.",
+      "reply": "The gateway responds with five oh two. It is reachable but cannot serve this request.",
+      "params": {
+        "url": "https://127.0.0.1:19443/orders",
+        "timeout": 6,
+        "insecure": true
+      },
+      "time": "2026-12-28T11:25:08.753Z",
+      "result": "status: 502 Bad Gateway\nstatus_code: 502\nBody excerpt\n<head><title>502 Bad Gateway</title></head>",
+      "status": "Returned",
+      "start": 16.7,
+      "answer": 21.2,
+      "end": 27.4
+    },
+    {
+      "n": 4,
+      "title": "Check a second route",
+      "name": "network/curl",
+      "request": "I time a health check through the same gateway.",
+      "reply": "Health returns two hundred in about ten milliseconds. The gateway can serve other routes.",
+      "params": {
+        "url": "https://127.0.0.1:19443/healthz",
+        "timeout": 6,
+        "insecure": true,
+        "timings": true
+      },
+      "time": "2026-12-28T11:25:08.989Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.313025\nfirst_byte_ms: 10.135716\ntotal_ms: 10.428686\nBody\nready",
+      "status": "Returned",
+      "start": 27.4,
+      "answer": 30.6,
+      "end": 37.1
+    },
+    {
+      "n": 5,
+      "title": "Read the orders route",
+      "name": "files/read",
+      "request": "I use the file reader to find the orders rule in the proxy configuration.",
+      "reply": "The proxy sends orders to port eighteen thousand eighty two.",
+      "params": {
+        "path": "/run/qa070-ten/nginx.conf",
+        "contains": "/orders",
+        "privileged": true
+      },
+      "time": "2026-12-28T11:25:09.230Z",
+      "result": "17  location = /orders { proxy_read_timeout 2s; proxy_pass http://127.0.0.1:18082/orders/; }",
+      "status": "Returned",
+      "start": 37.1,
+      "answer": 42.6,
+      "end": 47.0
+    },
+    {
+      "n": 6,
+      "title": "Probe the configured port",
+      "name": "network/tcp-connect",
+      "request": "I ask the T C P tool to connect to that exact destination.",
+      "reply": "The connection is refused. A longer read timeout would not fix this failure.",
+      "params": {
+        "host": "127.0.0.1",
+        "port": 18082,
+        "timeout": 2
+      },
+      "time": "2026-12-28T11:25:09.457Z",
+      "result": "{\n  \"host\": \"127.0.0.1\",\n  \"port\": 18082,\n  \"success\": false,\n  \"latency_ms\": 0.333,\n  \"error\": \"dial tcp 127.0.0.1:18082: connect: connection refused\",\n  \"status\": \"refused\"\n}",
+      "status": "Returned",
+      "start": 47.0,
+      "answer": 51.9,
+      "end": 57.7
+    },
+    {
+      "n": 7,
+      "title": "Check the application port",
+      "name": "network/connections",
+      "request": "I use the connections tool to check the application port from the lab inventory.",
+      "reply": "Port eighteen thousand eighty three has a local listener.",
+      "params": {
+        "port": 18083,
+        "state": "listening"
+      },
+      "time": "2026-12-28T11:25:09.688Z",
+      "result": "Netid  State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\ntcp    LISTEN  0       0       127.0.0.1:18083     0.0.0.0:*",
+      "status": "Returned",
+      "start": 57.7,
+      "answer": 63.4,
+      "end": 67.8
+    },
+    {
+      "n": 8,
+      "title": "Ask the app for an order",
+      "name": "network/curl",
+      "request": "I call the orders route on that listener directly.",
+      "reply": "The app returns order one oh one. The proxy points to the wrong port.",
+      "params": {
+        "url": "http://127.0.0.1:18083/orders",
+        "timeout": 6,
+        "timings": true
+      },
+      "time": "2026-12-28T11:25:09.920Z",
+      "result": "status: 200 OK\nstatus_code: 200\nconnect_ms: 0.387735\nfirst_byte_ms: 3.288924\ntotal_ms: 3.546668\nBody\norder 101",
+      "status": "Returned",
+      "start": 67.8,
+      "answer": 71.4,
+      "end": 76.8
+    },
+    {
+      "n": 9,
+      "title": "Verify the upstream address",
+      "name": "files/read",
+      "request": "The operator restores the route. I read the same configuration line again.",
+      "reply": "The orders route now points to the listener that answered our direct request.",
+      "params": {
+        "path": "/run/qa070-ten/nginx.conf",
+        "contains": "/orders",
+        "privileged": true
+      },
+      "time": "2026-12-28T11:25:11.333Z",
+      "result": "17  location = /orders { proxy_read_timeout 4s; proxy_pass http://127.0.0.1:18083/orders; }",
+      "status": "Returned",
+      "start": 76.8,
+      "answer": 82.5,
+      "end": 87.9
+    },
+    {
+      "n": 10,
+      "title": "Retest through the gateway",
+      "name": "network/curl",
+      "request": "I request orders through the original gateway again.",
+      "reply": "The gateway returns two hundred and the same order as the application.",
+      "params": {
+        "url": "https://127.0.0.1:19443/orders",
+        "timeout": 6,
+        "insecure": true
+      },
+      "time": "2026-12-28T11:25:11.561Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\norder 101",
+      "status": "Returned",
+      "start": 87.9,
+      "answer": 91.7,
+      "end": 96.9
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        files/read:\n          allowed: true\n          paths:\n            - /run/qa070-ten/nginx.conf",
+    "scope": "The request used the privileged file reader. This excerpt shows just the configuration path for the test proxy.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": false
+  }
+}

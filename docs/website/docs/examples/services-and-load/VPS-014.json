@@ -1,0 +1,180 @@
+{
+  "id": "VPS-014",
+  "task": "The nightly export fails. Check whether the account can create a new file beside an existing report.",
+  "investigation": "The old file was readable. The export directory belonged to user 65534. Its mode was 0555, which gave the owner read and search access but no write permission. The worker ran as that owner and received error 13 when it tried to create next.txt.",
+  "resolution": "The operator restored write permission for the owner of the disposable directory. The same account created next.txt. The agent read the completed export through the file tool.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Check the export job",
+      "finding": "The job failed. I need the file permissions and the worker’s error to explain it."
+    },
+    {
+      "n": 4,
+      "observation": "Read an existing report",
+      "finding": "The old report is readable. This check does not test file creation."
+    },
+    {
+      "n": 5,
+      "observation": "Inspect the parent directory",
+      "finding": "The owner can read and enter the folder. The write bit is missing from all three permission groups."
+    },
+    {
+      "n": 6,
+      "observation": "Match the worker identity",
+      "finding": "The account matches the directory owner. It gets permission denied when creating the next file."
+    },
+    {
+      "n": 7,
+      "observation": "Compare the retry",
+      "finding": "The same account now reports that it created the next file."
+    },
+    {
+      "n": 8,
+      "observation": "Read the new export",
+      "finding": "The new file contains the completion message. The export can write again."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find a native check",
+      "name": "tools/list",
+      "request": "Why can’t the export job write its output? I check the available tools.",
+      "reply": "I can use the service resource to check the unit.",
+      "params": {},
+      "time": "2026-12-28T11:55:45.333Z",
+      "result": "65 tools · excerpt\nfiles/read\nfiles/list",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.4,
+      "end": 9.2
+    },
+    {
+      "n": 2,
+      "title": "Review resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "I can request service status by name.",
+      "params": {},
+      "time": "2026-12-28T11:55:45.559Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.2,
+      "answer": 12.2,
+      "end": 15.5
+    },
+    {
+      "n": 3,
+      "title": "Check the export job",
+      "name": "resources/read",
+      "request": "I read the status of the temporary export service.",
+      "reply": "The job failed. I need the file permissions and the worker’s error to explain it.",
+      "params": {
+        "uri": "service://qa070-demoa45684.service/status"
+      },
+      "time": "2026-12-28T11:55:46.421Z",
+      "result": "Service excerpt\nname: qa070-demoa45684.service\nload_state: loaded\nactive_state: failed\nsub_state: failed",
+      "status": "Returned",
+      "start": 15.5,
+      "answer": 19.6,
+      "end": 25.4
+    },
+    {
+      "n": 4,
+      "title": "Read an existing report",
+      "name": "files/read",
+      "request": "I use the file reader to check whether the old report is accessible.",
+      "reply": "The old report is readable. This check does not test file creation.",
+      "params": {
+        "path": "/run/qa070-demoa45684/exports/old.txt"
+      },
+      "time": "2026-12-28T11:55:46.655Z",
+      "result": "readable",
+      "status": "Returned",
+      "start": 25.4,
+      "answer": 30.3,
+      "end": 35.6
+    },
+    {
+      "n": 5,
+      "title": "Inspect the parent directory",
+      "name": "files/list",
+      "request": "I ask the directory tool for owner numbers and permission bits on the export folder.",
+      "reply": "The owner can read and enter the folder. The write bit is missing from all three permission groups.",
+      "params": {
+        "path": "/run/qa070-demoa45684",
+        "long": true,
+        "numeric_ids": true
+      },
+      "time": "2026-12-28T11:55:46.885Z",
+      "result": "total 12\n-rw-r--r-- 1 0     0       59 Dec 28 12:55 event.log\ndr-xr-xr-x 2 65534 65534   60 Dec 28 12:55 exports\n-rw-r--r-- 1 0     0      735 Dec 28 12:55 job.py\n-rw-r--r-- 1 0     0        0 Dec 28 12:55 standby.log\n-rw-r--r-- 1 0     0     1338 Dec 28 12:55 web.py",
+      "status": "Returned",
+      "start": 35.6,
+      "answer": 41.8,
+      "end": 48.6
+    },
+    {
+      "n": 6,
+      "title": "Match the worker identity",
+      "name": "files/read",
+      "request": "I read the worker’s account number and the path it tried to create.",
+      "reply": "The account matches the directory owner. It gets permission denied when creating the next file.",
+      "params": {
+        "path": "/run/qa070-demoa45684/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:55:47.112Z",
+      "result": "1  uid 65534\n2  [Errno 13] Permission denied: 'exports/next.txt'",
+      "status": "Returned",
+      "start": 48.6,
+      "answer": 53.1,
+      "end": 59.8
+    },
+    {
+      "n": 7,
+      "title": "Compare the retry",
+      "name": "files/read",
+      "request": "The operator restores owner write access. I check the worker’s next message.",
+      "reply": "The same account now reports that it created the next file.",
+      "params": {
+        "path": "/run/qa070-demoa45684/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:55:48.395Z",
+      "result": "1  uid 65534\n2  [Errno 13] Permission denied: 'exports/next.txt'\n3  uid 65534\n4  created next.txt",
+      "status": "Returned",
+      "start": 59.8,
+      "answer": 65.5,
+      "end": 70.2
+    },
+    {
+      "n": 8,
+      "title": "Read the new export",
+      "name": "files/read",
+      "request": "I use the file reader to verify the new file independently.",
+      "reply": "The new file contains the completion message. The export can write again.",
+      "params": {
+        "path": "/run/qa070-demoa45684/exports/next.txt"
+      },
+      "time": "2026-12-28T11:55:48.623Z",
+      "result": "export complete",
+      "status": "Returned",
+      "start": 70.2,
+      "answer": 75.1,
+      "end": 80.7
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}\n      resources:\n        \"service://\": [\"\"]",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply. The service status resource needs its own permission. The example permits all service names.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

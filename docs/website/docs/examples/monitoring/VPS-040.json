@@ -1,0 +1,232 @@
+{
+  "id": "VPS-040",
+  "task": "The shop opens, but the application graphs are blank. Find which target stopped reporting to the test collector.",
+  "investigation": "Prometheus could still scrape the host and itself. The shop returned 200 for the page and 404 for /metrics. The same service exposed its counters at /stats. The scraper still expected /metrics.",
+  "resolution": "The lab operator restored the original metrics path. The counters returned at /metrics and all three targets reported up. The agent only read the endpoint and query results.",
+  "status": "Verified",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Record healthy targets",
+      "finding": "All three targets return one. Each scrape worked."
+    },
+    {
+      "n": 4,
+      "observation": "Open the shop",
+      "finding": "The shop returns two hundred. Customers can still reach the page."
+    },
+    {
+      "n": 5,
+      "observation": "Compare all targets",
+      "finding": "Only the application target drops to zero. The node and collector still report one."
+    },
+    {
+      "n": 6,
+      "observation": "Read the collector status",
+      "finding": "The collector is active. A running collector can still fail to scrape one target."
+    },
+    {
+      "n": 7,
+      "observation": "Test the configured path",
+      "finding": "The application returns four oh four. There is no exporter at this path."
+    },
+    {
+      "n": 8,
+      "observation": "Check the alternate path",
+      "finding": "The same host serves the shop counters here. The exporter moved to a different path."
+    },
+    {
+      "n": 9,
+      "observation": "Read the restored endpoint",
+      "finding": "The old path now returns two hundred and includes the shop counters."
+    },
+    {
+      "n": 10,
+      "observation": "Verify the next scrape",
+      "finding": "All three targets report one. The application scrape has recovered."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose network tools",
+      "name": "tools/list",
+      "request": "Why did only the shop charts stop updating? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:57:53.477Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nnetwork/tcp-connect\nnetwork/connections\nservices/list",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.4,
+      "end": 9.1
+    },
+    {
+      "n": 2,
+      "title": "Review the available resources",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:57:53.702Z",
+      "result": "Templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.1,
+      "answer": 12.1,
+      "end": 16.0
+    },
+    {
+      "n": 3,
+      "title": "Record healthy targets",
+      "name": "network/curl",
+      "request": "I use the web tool to query the up metric before the test change.",
+      "reply": "All three targets return one. Each scrape worked.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=up",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:53.926Z",
+      "result": "Prometheus · result excerpt\nup {job=node}  1\nup {job=collector}  1\nup {job=app}  1",
+      "status": "Returned",
+      "start": 16.0,
+      "answer": 20.7,
+      "end": 24.9
+    },
+    {
+      "n": 4,
+      "title": "Open the shop",
+      "name": "network/curl",
+      "request": "I request the home page while the chart is blank.",
+      "reply": "The shop returns two hundred. Customers can still reach the page.",
+      "params": {
+        "url": "http://127.0.0.1:19641/",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:57.252Z",
+      "result": "200 OK\nshop ready\nrequests 1",
+      "status": "Returned",
+      "start": 24.9,
+      "answer": 28.6,
+      "end": 33.6
+    },
+    {
+      "n": 5,
+      "title": "Compare all targets",
+      "name": "network/curl",
+      "request": "I query the same three targets during the incident.",
+      "reply": "Only the application target drops to zero. The node and collector still report one.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=up",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:57.481Z",
+      "result": "Prometheus · result excerpt\nup {job=node}  1\nup {job=collector}  1\nup {job=app}  0",
+      "status": "Returned",
+      "start": 33.6,
+      "answer": 37.2,
+      "end": 43.9
+    },
+    {
+      "n": 6,
+      "title": "Read the collector status",
+      "name": "resources/read",
+      "request": "I use the service resource to check the private monitoring unit.",
+      "reply": "The collector is active. A running collector can still fail to scrape one target.",
+      "params": {
+        "uri": "service://qa070-films-monitor.service/status"
+      },
+      "time": "2026-12-28T11:57:57.718Z",
+      "result": "Unit status · excerpt\nname: qa070-films-monitor.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 43.9,
+      "answer": 48.4,
+      "end": 54.2
+    },
+    {
+      "n": 7,
+      "title": "Test the configured path",
+      "name": "network/curl",
+      "request": "I call the application metrics path listed in the scrape configuration.",
+      "reply": "The application returns four oh four. There is no exporter at this path.",
+      "params": {
+        "url": "http://127.0.0.1:19641/metrics",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:57.955Z",
+      "result": "404 Not Found\nNo exporter at this path",
+      "status": "Returned",
+      "start": 54.2,
+      "answer": 59.4,
+      "end": 65.0
+    },
+    {
+      "n": 8,
+      "title": "Check the alternate path",
+      "name": "network/curl",
+      "request": "I test the stats path listed in the lab service inventory.",
+      "reply": "The same host serves the shop counters here. The exporter moved to a different path.",
+      "params": {
+        "url": "http://127.0.0.1:19641/stats",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:57:58.185Z",
+      "result": "200 OK\nshop_http_total{service=\"shop\",route=\"home\"} 1\nshop_http_total{service=\"shop\",route=\"orders\"} 0\nshop_http_total{service=\"shop\",route=\"search\"} 0",
+      "status": "Returned",
+      "start": 65.0,
+      "answer": 69.4,
+      "end": 75.3
+    },
+    {
+      "n": 9,
+      "title": "Read the restored endpoint",
+      "name": "network/curl",
+      "request": "The operator restores the original path. I request the metrics again.",
+      "reply": "The old path now returns two hundred and includes the shop counters.",
+      "params": {
+        "url": "http://127.0.0.1:19641/metrics",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:58:01.531Z",
+      "result": "200 OK\nshop_http_total{service=\"shop\",route=\"home\"} 1\nshop_http_total{service=\"shop\",route=\"orders\"} 0\nshop_http_total{service=\"shop\",route=\"search\"} 0",
+      "status": "Returned",
+      "start": 75.3,
+      "answer": 80.6,
+      "end": 85.9
+    },
+    {
+      "n": 10,
+      "title": "Verify the next scrape",
+      "name": "network/curl",
+      "request": "I query the up metric again after the next collection cycle.",
+      "reply": "All three targets report one. The application scrape has recovered.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=up",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:58:01.763Z",
+      "result": "Prometheus · result excerpt\nup {job=node}  1\nup {job=collector}  1\nup {job=app}  1",
+      "status": "Returned",
+      "start": 85.9,
+      "answer": 90.6,
+      "end": 96.0
+    }
+  ],
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}\n      resources:\n        \"service://\": [\"\"]",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply. The service status resource needs its own permission. The example permits all service names.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "id": "VPS-015",
+  "task": "The report worker exits on a larger allocation. Check the worker’s own memory limit before blaming the host.",
+  "investigation": "The first run finished with a 60 MiB address-space limit. The failing run had a 24 MiB limit and requested one 29 MiB buffer. The worker reported MemoryError and its unit failed. The test used a process address-space limit. These calls provide no evidence of a host-wide memory shortage.",
+  "resolution": "The operator restored the 60 MiB limit on the test process. The same 29 MiB request completed successfully. The agent compared the final log entries with the earlier failure.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Read the first worker sample",
+      "finding": "The file has no lines yet. The job may still be preparing its report."
+    },
+    {
+      "n": 4,
+      "observation": "Verify a normal report",
+      "finding": "The first run completes with a sixty mebibyte address space limit."
+    },
+    {
+      "n": 5,
+      "observation": "Check the replacement run",
+      "finding": "Only the original lines are visible. I need the allocation size and the next result."
+    },
+    {
+      "n": 6,
+      "observation": "Read the memory requirement",
+      "finding": "The worker needs a single buffer of twenty nine mebibytes."
+    },
+    {
+      "n": 7,
+      "observation": "Check the failed worker",
+      "finding": "The unit entered the failed state. Its log can tell us why."
+    },
+    {
+      "n": 8,
+      "observation": "Compare the two limits",
+      "finding": "The second limit is twenty four mebibytes. Even the buffer alone exceeds that limit. The allocation failed."
+    },
+    {
+      "n": 9,
+      "observation": "Wait for a fresh result",
+      "finding": "The last entry is still the earlier error. This check is too early to confirm recovery."
+    },
+    {
+      "n": 10,
+      "observation": "Verify the allocation",
+      "finding": "The worker reports the larger limit and finishes the report successfully."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find a native check",
+      "name": "tools/list",
+      "request": "Why does the application stop under load? I check the available tools.",
+      "reply": "I can use the file reader to inspect the recorded evidence.",
+      "params": {},
+      "time": "2026-12-28T11:56:08.544Z",
+      "result": "65 tools · excerpt\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.3,
+      "end": 10.0
+    },
+    {
+      "n": 2,
+      "title": "Review resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:56:08.768Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 10.0,
+      "answer": 13.0,
+      "end": 16.9
+    },
+    {
+      "n": 3,
+      "title": "Read the first worker sample",
+      "name": "files/read",
+      "request": "I use the file reader to check the worker output while the first job starts.",
+      "reply": "The file has no lines yet. The job may still be preparing its report.",
+      "params": {
+        "path": "/run/qa070-demo4e1a74/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:56:09.630Z",
+      "result": "matched_lines: 0",
+      "status": "No match",
+      "start": 16.9,
+      "answer": 22.3,
+      "end": 28.0
+    },
+    {
+      "n": 4,
+      "title": "Verify a normal report",
+      "name": "files/read",
+      "request": "I read the output again after the worker makes its allocation.",
+      "reply": "The first run completes with a sixty mebibyte address space limit.",
+      "params": {
+        "path": "/run/qa070-demo4e1a74/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:56:12.373Z",
+      "result": "1  address space limit = 62914560\n2  report complete",
+      "status": "Returned",
+      "start": 28.0,
+      "answer": 32.5,
+      "end": 37.4
+    },
+    {
+      "n": 5,
+      "title": "Check the replacement run",
+      "name": "files/read",
+      "request": "I read the output just after the operator starts a replacement worker.",
+      "reply": "Only the original lines are visible. I need the allocation size and the next result.",
+      "params": {
+        "path": "/run/qa070-demo4e1a74/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:56:13.646Z",
+      "result": "1  address space limit = 62914560\n2  report complete",
+      "status": "Returned",
+      "start": 37.4,
+      "answer": 42.5,
+      "end": 49.0
+    },
+    {
+      "n": 6,
+      "title": "Read the memory requirement",
+      "name": "files/read",
+      "request": "I use the file tool to check the test report’s buffer size.",
+      "reply": "The worker needs a single buffer of twenty nine mebibytes.",
+      "params": {
+        "path": "/run/qa070-demo4e1a74/plan.txt"
+      },
+      "time": "2026-12-28T11:56:13.875Z",
+      "result": "report requires 29 MiB of data",
+      "status": "Returned",
+      "start": 49.0,
+      "answer": 53.6,
+      "end": 58.1
+    },
+    {
+      "n": 7,
+      "title": "Check the failed worker",
+      "name": "resources/read",
+      "request": "I request the service status after the worker attempts to reserve the buffer.",
+      "reply": "The unit entered the failed state. Its log can tell us why.",
+      "params": {
+        "uri": "service://qa070-demo4e1a74.service/status"
+      },
+      "time": "2026-12-28T11:56:16.607Z",
+      "result": "Service excerpt\nname: qa070-demo4e1a74.service\nload_state: loaded\nactive_state: failed\nsub_state: failed",
+      "status": "Returned",
+      "start": 58.1,
+      "answer": 63.6,
+      "end": 68.4
+    },
+    {
+      "n": 8,
+      "title": "Compare the two limits",
+      "name": "files/read",
+      "request": "I read the recent worker messages and compare the limits in bytes.",
+      "reply": "The second limit is twenty four mebibytes. Even the buffer alone exceeds that limit. The allocation failed.",
+      "params": {
+        "path": "/run/qa070-demo4e1a74/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:56:16.841Z",
+      "result": "1  address space limit = 62914560\n2  report complete\n3  address space limit = 25165824\n4  MemoryError allocating 29 MiB",
+      "status": "Returned",
+      "start": 68.4,
+      "answer": 73.4,
+      "end": 81.4
+    },
+    {
+      "n": 9,
+      "title": "Wait for a fresh result",
+      "name": "files/read",
+      "request": "The operator restores the earlier limit. I look for a new completion message.",
+      "reply": "The last entry is still the earlier error. This check is too early to confirm recovery.",
+      "params": {
+        "path": "/run/qa070-demo4e1a74/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:56:18.119Z",
+      "result": "1  address space limit = 62914560\n2  report complete\n3  address space limit = 25165824\n4  MemoryError allocating 29 MiB",
+      "status": "Returned",
+      "start": 81.4,
+      "answer": 86.9,
+      "end": 93.3
+    },
+    {
+      "n": 10,
+      "title": "Verify the allocation",
+      "name": "files/read",
+      "request": "I read the latest messages after the replacement worker has had time to finish.",
+      "reply": "The worker reports the larger limit and finishes the report successfully.",
+      "params": {
+        "path": "/run/qa070-demo4e1a74/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:56:20.846Z",
+      "result": "3  address space limit = 25165824\n4  MemoryError allocating 29 MiB\n5  address space limit = 62914560\n6  report complete",
+      "status": "Returned",
+      "start": 93.3,
+      "answer": 99.4,
+      "end": 104.7
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}\n      resources:\n        \"service://\": [\"\"]",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply. The service status resource needs its own permission. The example permits all service names.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

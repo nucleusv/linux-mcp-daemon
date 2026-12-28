@@ -1,0 +1,91 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:05.577
+Why did one label create two thousand time series? I check the available tools.
+
+00:00:06.230 --> 00:00:09.067
+I can use the network tools to test the service.
+
+00:00:09.880 --> 00:00:12.291
+Which resources can I read directly?
+
+00:00:12.930 --> 00:00:15.981
+The templates include file paths and service names.
+
+00:00:16.780 --> 00:00:22.135
+I ask Prometheus how many time series represent the shop request counter.
+
+00:00:22.730 --> 00:00:27.423
+The test starts with three active series. I will use this as the baseline.
+
+00:00:28.280 --> 00:00:32.696
+I ask for the total number of series in the active storage block.
+
+00:00:33.330 --> 00:00:37.703
+The collector holds six hundred and seven series across all its jobs.
+
+00:00:38.480 --> 00:00:42.619
+I read the collector process memory before the exporter change.
+
+00:00:43.230 --> 00:00:48.755
+This sample measures resident memory in bytes. It includes more than the storage block.
+
+00:00:49.580 --> 00:00:53.953
+The operator adds a test label. I check all three scrape targets.
+
+00:00:54.630 --> 00:00:59.601
+Every target responds. We can compare the series counts under this new setting.
+
+00:01:00.380 --> 00:01:03.516
+I count the active request series after the change.
+
+00:01:04.130 --> 00:01:09.485
+The counter now has two thousand and three series. That is two thousand more than before.
+
+00:01:10.280 --> 00:01:13.267
+I ask the collector to group these series by route.
+
+00:01:13.930 --> 00:01:18.943
+Orders accounts for almost every series. Home and search still have one each.
+
+00:01:19.780 --> 00:01:25.177
+I count the groups that appear when I group the request metric by request identifier.
+
+00:01:25.830 --> 00:01:31.846
+There are two thousand extra groups. The original routes without this label share a single group.
+
+00:01:32.680 --> 00:01:36.413
+I check the total series count in the storage block again.
+
+00:01:37.030 --> 00:01:42.811
+The head grew by exactly two thousand series. That matches the increase in the shop metric.
+
+00:01:43.580 --> 00:01:47.463
+I read resident memory after the series count rises.
+
+00:01:48.130 --> 00:01:54.317
+Memory rose over the same period. Two readings alone cannot tell us the cost of each series.
+
+00:01:55.080 --> 00:01:59.709
+The operator removes the new label. I repeat the active series query.
+
+00:02:00.330 --> 00:02:03.167
+The shop metric is back to three active series.
+
+00:02:03.980 --> 00:02:06.924
+I repeat the grouping check after the new scrape.
+
+00:02:07.530 --> 00:02:13.610
+Only one group remains. It includes the original routes without any request identifier.
+
+00:02:14.380 --> 00:02:18.455
+I check whether the storage block has already dropped the old series.
+
+00:02:19.130 --> 00:02:25.210
+The head count is still high. Older samples can remain after they disappear from the current query.
+
+00:02:25.980 --> 00:02:29.393
+I read the resident memory counter one last time.
+
+00:02:30.030 --> 00:02:37.475
+Memory is still above the baseline. We confirmed the series fix, but memory needs a longer observation window.

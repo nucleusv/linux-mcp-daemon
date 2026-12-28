@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.404
+New connections fail intermittently. I check the available tools.
+
+00:00:05.030 --> 00:00:08.507
+I can read the connection errors and inspect the service.
+
+00:00:09.280 --> 00:00:11.435
+Which database checks can I run?
+
+00:00:12.030 --> 00:00:16.979
+This lab allows read only queries through the Postgres client, without sudo.
+
+00:00:17.780 --> 00:00:22.473
+I look for a database error code that explains why the health checks fail.
+
+00:00:23.130 --> 00:00:30.426
+Postgres reserves the remaining slots for special roles. All twelve entries in this sample show a connection failure.
+
+00:00:31.280 --> 00:00:35.269
+I check the service for this database before I try a query.
+
+00:00:35.930 --> 00:00:41.093
+The service is running. I still need to check what happens when the application connects.
+
+00:00:41.880 --> 00:00:47.832
+I check the maximum, both reserved limits, and the sessions that use the remaining slots.
+
+00:00:48.430 --> 00:00:58.585
+Twelve slots minus three reserved slots leaves nine ordinary slots. Nine client sessions are sleeping. I will check why my own connection worked.
+
+00:00:59.380 --> 00:01:02.239
+I check which roles can use reserved slots.
+
+00:01:02.830 --> 00:01:07.502
+The filter rejects the combined query. I will check the roles separately.
+
+00:01:08.280 --> 00:01:12.269
+I check which accounts have access to reserved database connections.
+
+00:01:12.930 --> 00:01:22.018
+My diagnostic account can use a reserved connection. A successful check with this role does not prove an ordinary client can connect.
+
+00:01:22.780 --> 00:01:28.455
+I group the other client sessions by wait event and check how long their queries have been open.
+
+00:01:29.130 --> 00:01:37.642
+Nine sessions have been sleeping for over fifteen minutes. Check why they keep their connections. A retry can work once one of them disconnects.

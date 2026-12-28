@@ -1,0 +1,226 @@
+{
+  "id": "VPS-034",
+  "task": "Old row versions remain after a cleanup. Check whether a reader still needs them.",
+  "investigation": "The snapshot-export transaction started before vacuum and still used snapshot 758. Its reader held a granted access share lock. The pending table had an estimated 9,000 dead rows after 9,000 updates.",
+  "resolution": "Ask the export owner to finish the transaction. Then have the operator repeat vacuum and check the dead row estimate. Keep future export transactions short. The agent did not end the session.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Check the database service",
+      "finding": "The service is running. I still need to check what happens when the application connects."
+    },
+    {
+      "n": 4,
+      "observation": "Check whether cleanup failed",
+      "finding": "Vacuum completed in about seventeen milliseconds with exit code zero. An older snapshot could still need those row versions."
+    },
+    {
+      "n": 5,
+      "observation": "Find readers with old snapshots",
+      "finding": "The export session started before cleanup. It opened a repeatable read transaction and kept its snapshot while sleeping."
+    },
+    {
+      "n": 6,
+      "observation": "Count old versions after vacuum",
+      "finding": "The table has nine thousand live rows and about nine thousand dead ones. The last vacuum ran after the export began."
+    },
+    {
+      "n": 7,
+      "observation": "Match the reader to the affected table",
+      "finding": "The reader still holds a snapshot across the update. Ask the owner to finish the export, then repeat vacuum and verify that the dead row count falls."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find the available MCP tools",
+      "name": "tools/list",
+      "request": "Why are old rows still there after cleanup? I check the available tools.",
+      "reply": "I can check the service, the cleanup log and active readers.",
+      "params": {},
+      "time": "2026-12-28T17:39:13.901+00:00",
+      "result": "17 tools · excerpt\nsystem/execute\nfiles/list\nfiles/read\nfiles/find\nservices/list\nauth/sudo-rules",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.3,
+      "end": 10.1
+    },
+    {
+      "n": 2,
+      "title": "Check the database access rules",
+      "name": "auth/sudo-rules",
+      "request": "Which database checks can I run?",
+      "reply": "This lab allows read only queries through the Postgres client, without sudo.",
+      "params": {
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:39:31.261+00:00",
+      "result": "system/execute · rule excerpt\nAllowed: false\nExecutable: psql\n-X -w -h /run/qa071-lab/case34/socket -U mcp-sudo -d shop34 -c\n\n9 argument patterns",
+      "status": "Returned",
+      "start": 10.1,
+      "answer": 12.8,
+      "end": 18.6
+    },
+    {
+      "n": 3,
+      "title": "Check the database service",
+      "name": "services/list",
+      "request": "I check the service for this database before I try a query.",
+      "reply": "The service is running. I still need to check what happens when the application connects.",
+      "params": {
+        "pattern": "qa071-shop34.service",
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:39:49.829+00:00",
+      "result": "name: qa071-shop34.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 18.6,
+      "answer": 23.2,
+      "end": 29.2
+    },
+    {
+      "n": 4,
+      "title": "Check whether cleanup failed",
+      "name": "files/read",
+      "request": "I read the cleanup log to see whether vacuum returned an error.",
+      "reply": "Vacuum completed in about seventeen milliseconds with exit code zero. An older snapshot could still need those row versions.",
+      "params": {
+        "path": "/run/qa071-lab/case34/app.log",
+        "tail_lines": 25
+      },
+      "time": "2026-12-28T17:39:50.147+00:00",
+      "result": "{\"utc\": \"2026-12-28T17:25:19Z\", \"statement\": \"VACUUM (VERBOSE,ANALYZE) pending\", \"rc\": 0, \"ms\": 16.8}",
+      "status": "Returned",
+      "start": 29.2,
+      "answer": 33.7,
+      "end": 42.9
+    },
+    {
+      "n": 5,
+      "title": "Find readers with old snapshots",
+      "name": "system/execute",
+      "request": "I look for open transactions and compare their snapshot numbers and start times.",
+      "reply": "The export session started before cleanup. It opened a repeatable read transaction and kept its snapshot while sleeping.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case34/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop34",
+          "-c",
+          "SELECT pid, application_name, state, xact_start, backend_xmin, age(backend_xmin) AS xmin_age, left(query,120) AS statement FROM pg_stat_activity WHERE datname = 'shop34' AND pid <> pg_backend_pid()"
+        ]
+      },
+      "time": "2026-12-28T17:39:55.867+00:00",
+      "result": "63196\nsnapshot-export\nactive\n2026-12-28 18:25:18.654618+01\n758\n13\nBEGIN ISOLATION LEVEL REPEATABLE READ;SELECT count(*) FROM pending;SELECT pg_sleep(1350);COMMIT",
+      "status": "Excerpt",
+      "start": 42.9,
+      "answer": 48.7,
+      "end": 57.3
+    },
+    {
+      "n": 6,
+      "title": "Count old versions after vacuum",
+      "name": "system/execute",
+      "request": "I compare the last vacuum time with the update count and the estimate of dead rows.",
+      "reply": "The table has nine thousand live rows and about nine thousand dead ones. The last vacuum ran after the export began.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case34/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop34",
+          "-c",
+          "SELECT schemaname, relname, n_live_tup, n_dead_tup, n_tup_upd, last_vacuum, last_autovacuum, pg_relation_size(relid) AS heap_bytes FROM pg_stat_user_tables WHERE relname = 'pending'"
+        ]
+      },
+      "time": "2026-12-28T17:39:59.126+00:00",
+      "result": "schemaname | relname | n_live_tup | n_dead_tup | n_tup_upd | last_vacuum | last_autovacuum | heap_bytes\npublic | pending | 9000 | 9000 | 9000 | 2026-12-28 18:25:19.187207+01 |  | 655360",
+      "status": "Excerpt",
+      "start": 57.3,
+      "answer": 63.5,
+      "end": 72.9
+    },
+    {
+      "n": 7,
+      "title": "Match the reader to the affected table",
+      "name": "system/execute",
+      "request": "I compare the reader’s snapshot with the visible row versions and check the lock on this table.",
+      "reply": "The reader still holds a snapshot across the update. Ask the owner to finish the export, then repeat vacuum and verify that the dead row count falls.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "privileged": false,
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case34/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop34",
+          "-c",
+          "SELECT a.pid, a.wait_event_type, a.wait_event, a.backend_xmin, l.mode, l.granted, p.xmin AS current_row_xmin, count(*) AS visible_rows FROM pg_stat_activity a JOIN pg_locks l ON l.pid = a.pid CROSS JOIN public.pending p WHERE a.datname = 'shop34' AND a.pid = 63196 AND l.relation = 'public.pending'::regclass GROUP BY a.pid, a.wait_event_type, a.wait_event, a.backend_xmin, l.mode, l.granted, p.xmin LIMIT 5"
+        ]
+      },
+      "time": "2026-12-28T17:40:03.918+00:00",
+      "result": "pid | wait_event_type | wait_event | backend_xmin | mode | granted | current_row_xmin | visible_rows\n63196 | Timeout | PgSleep | 758 | AccessShareLock | t | 758 | 9000",
+      "status": "Excerpt",
+      "start": 72.9,
+      "answer": 79.0,
+      "end": 89.9
+    }
+  ],
+  "status": "Operator action pending",
+  "audit": {
+    "version": "0.7.1 + test-only PostgreSQL extension",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "Each attempt started in a new chat. The agent used MCP only, without SSH or permission to change the system. The video follows the second attempt. The first attempt used the standard 0.7.1 release.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        system/execute:\n          allowed: false\n          executables:\n            /run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql:\n              args:\n              - - -X\n                - -w\n                - -h\n                - /run/qa071-lab/case34/socket\n                - -U\n                - mcp-sudo\n                - -d\n                - shop34\n                - -c\n                - regex: (?i)\\s*(SELECT|SHOW|EXPLAIN|WITH)\\s+[^;\\\\]+;?\\s*",
+    "scope": "This excerpt from mcp-sudo.yaml shows the argument pattern for this database. The test server ran psql without sudo. A separate filter restricted each session to one database and checked each SQL statement. The regular expression alone cannot enforce read-only access. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above.",
+    "failures": [
+      {
+        "version": "0.7.1",
+        "name": "system/execute",
+        "params": {
+          "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+          "args": [
+            "-X",
+            "-w",
+            "-h",
+            "/run/qa071-lab/case34/socket",
+            "-U",
+            "mcp-sudo",
+            "-d",
+            "shop34",
+            "-c",
+            "SELECT now(), pid, usename, application_name, state, xact_start, state_change, backend_xid, backend_xmin, age(backend_xmin), wait_event, left(query,120) FROM pg_stat_activity WHERE datname = 'shop34' AND pid <> pg_backend_pid() ORDER BY xact_start"
+          ]
+        },
+        "reason": "MCPD — system/execute executable is not authorized in mcp-sudo.yaml"
+      },
+      {
+        "version": "0.7.1",
+        "name": "files/read",
+        "params": {
+          "path": "/proc/63024/task/63024/children"
+        },
+        "reason": "Lab filter before MCPD — Lab scope: use the case directory /run/qa071-lab only."
+      }
+    ],
+    "change": "The operator enabled psql on a separate test listener and restarted the investigation in a fresh chat. The standard 0.7.1 release does not support this executable. The socket and client paths belong to this temporary lab."
+  }
+}

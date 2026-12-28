@@ -1,0 +1,267 @@
+{
+  "id": "VPS-011",
+  "task": "The shop service stops immediately after a configuration change. Find out what the new process tries to open.",
+  "investigation": "The original endpoint returned 200. The replacement refused connections. Its unit failed, and its startup message named missing.ini. The folder contained shop.ini, while the deployment profile selected missing.ini.",
+  "resolution": "The operator restored shop.ini in the test profile and started the service again. The service resource showed a running unit. The same client received 200 and the original response.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Check the working page",
+      "finding": "The page returns two hundred with the word ready."
+    },
+    {
+      "n": 4,
+      "observation": "Read the original unit",
+      "finding": "The unit is active and running. I can compare this with the next start."
+    },
+    {
+      "n": 5,
+      "observation": "Test the changed service",
+      "finding": "The connection is refused. The server cannot return a web response."
+    },
+    {
+      "n": 6,
+      "observation": "Find the matching unit",
+      "finding": "The shop worker is listed as failed."
+    },
+    {
+      "n": 7,
+      "observation": "Confirm the failure state",
+      "finding": "The unit loaded, but the process failed. I need the startup evidence."
+    },
+    {
+      "n": 8,
+      "observation": "Read the deployment profile",
+      "finding": "The profile asks for missing dot I N I. I will check that name against the directory."
+    },
+    {
+      "n": 9,
+      "observation": "List the settings files",
+      "finding": "The shop settings file is present. The file selected by the new profile is missing."
+    },
+    {
+      "n": 10,
+      "observation": "Read the startup message",
+      "finding": "The worker reports the same missing file. That explains why the new process exited."
+    },
+    {
+      "n": 11,
+      "observation": "Check the restarted service",
+      "finding": "The worker is active and running again."
+    },
+    {
+      "n": 12,
+      "observation": "Repeat the original request",
+      "finding": "The page returns two hundred and the original ready message."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find a native check",
+      "name": "tools/list",
+      "request": "Why does a healthy service stop after startup? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:55:12.046Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nservices/list\nfiles/read\nfiles/list",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.4,
+      "end": 9.1
+    },
+    {
+      "n": 2,
+      "title": "Review resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:55:12.270Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.1,
+      "answer": 12.1,
+      "end": 16.0
+    },
+    {
+      "n": 3,
+      "title": "Check the working page",
+      "name": "network/curl",
+      "request": "I use the web tool to capture a normal reply before the lab change.",
+      "reply": "The page returns two hundred with the word ready.",
+      "params": {
+        "url": "http://127.0.0.1:19111/",
+        "timeout": 4
+      },
+      "time": "2026-12-28T11:55:13.107Z",
+      "result": "200 OK\nready",
+      "status": "Returned",
+      "start": 16.0,
+      "answer": 21.3,
+      "end": 25.3
+    },
+    {
+      "n": 4,
+      "title": "Read the original unit",
+      "name": "resources/read",
+      "request": "I ask for the status of the service that owns the page.",
+      "reply": "The unit is active and running. I can compare this with the next start.",
+      "params": {
+        "uri": "service://qa070-demo6dad51.service/status"
+      },
+      "time": "2026-12-28T11:55:13.336Z",
+      "result": "Service excerpt\nname: qa070-demo6dad51.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 25.3,
+      "answer": 29.4,
+      "end": 34.6
+    },
+    {
+      "n": 5,
+      "title": "Test the changed service",
+      "name": "network/curl",
+      "request": "The operator switches the startup profile. I request the same page.",
+      "reply": "The connection is refused. The server cannot return a web response.",
+      "params": {
+        "url": "http://127.0.0.1:19111/",
+        "timeout": 4
+      },
+      "time": "2026-12-28T11:55:14.611Z",
+      "result": "http request failed: Get \"http://127.0.0.1:19111/\": dial tcp 127.0.0.1:19111: connect: connection refused",
+      "status": "Error",
+      "start": 34.6,
+      "answer": 39.7,
+      "end": 45.1
+    },
+    {
+      "n": 6,
+      "title": "Find the matching unit",
+      "name": "services/list",
+      "request": "I use the service list to check the units for this test.",
+      "reply": "The shop worker is listed as failed.",
+      "params": {
+        "pattern": "qa070-demo6dad51*",
+        "privileged": true
+      },
+      "time": "2026-12-28T11:55:14.838Z",
+      "result": "Matched units · excerpt\n[failed] qa070-demo6dad51.service",
+      "status": "Returned",
+      "start": 45.1,
+      "answer": 49.0,
+      "end": 52.0
+    },
+    {
+      "n": 7,
+      "title": "Confirm the failure state",
+      "name": "resources/read",
+      "request": "I read the individual service resource to distinguish a missing unit from a failed start.",
+      "reply": "The unit loaded, but the process failed. I need the startup evidence.",
+      "params": {
+        "uri": "service://qa070-demo6dad51.service/status"
+      },
+      "time": "2026-12-28T11:55:15.082Z",
+      "result": "Service excerpt\nname: qa070-demo6dad51.service\nload_state: loaded\nactive_state: failed\nsub_state: failed",
+      "status": "Returned",
+      "start": 52.0,
+      "answer": 58.2,
+      "end": 63.4
+    },
+    {
+      "n": 8,
+      "title": "Read the deployment profile",
+      "name": "files/read",
+      "request": "I ask the file reader which settings file the new profile selects.",
+      "reply": "The profile asks for missing dot I N I. I will check that name against the directory.",
+      "params": {
+        "path": "/run/qa070-demo6dad51/profile.txt"
+      },
+      "time": "2026-12-28T11:55:15.319Z",
+      "result": "missing.ini",
+      "status": "Returned",
+      "start": 63.4,
+      "answer": 68.0,
+      "end": 74.6
+    },
+    {
+      "n": 9,
+      "title": "List the settings files",
+      "name": "files/list",
+      "request": "I use the directory tool to check the available names.",
+      "reply": "The shop settings file is present. The file selected by the new profile is missing.",
+      "params": {
+        "path": "/run/qa070-demo6dad51",
+        "long": true,
+        "numeric_ids": true
+      },
+      "time": "2026-12-28T11:55:15.547Z",
+      "result": "total 20\n-rw-r--r-- 1 0 0   75 Dec 28 12:55 event.log\n-rw-r--r-- 1 0 0  735 Dec 28 12:55 job.py\n-rw-r--r-- 1 0 0   12 Dec 28 12:55 profile.txt\n-rw-r--r-- 1 0 0    6 Dec 28 12:55 shop.ini\n-rw-r--r-- 1 0 0    0 Dec 28 12:55 standby.log\n-rw-r--r-- 1 0 0 1338 Dec 28 12:55 web.py",
+      "status": "Returned",
+      "start": 74.6,
+      "answer": 78.8,
+      "end": 85.1
+    },
+    {
+      "n": 10,
+      "title": "Read the startup message",
+      "name": "files/read",
+      "request": "I read the last messages written by the lab worker at startup.",
+      "reply": "The worker reports the same missing file. That explains why the new process exited.",
+      "params": {
+        "path": "/run/qa070-demo6dad51/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:55:15.776Z",
+      "result": "1  listening on port 19111\n2  [Errno 2] No such file or directory: 'missing.ini'",
+      "status": "Returned",
+      "start": 85.1,
+      "answer": 89.9,
+      "end": 96.2
+    },
+    {
+      "n": 11,
+      "title": "Check the restarted service",
+      "name": "resources/read",
+      "request": "The operator restores the shop profile and starts the unit. I read the service status.",
+      "reply": "The worker is active and running again.",
+      "params": {
+        "uri": "service://qa070-demo6dad51.service/status"
+      },
+      "time": "2026-12-28T11:55:17.070Z",
+      "result": "Service excerpt\nname: qa070-demo6dad51.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 96.2,
+      "answer": 102.4,
+      "end": 105.5
+    },
+    {
+      "n": 12,
+      "title": "Repeat the original request",
+      "name": "network/curl",
+      "request": "I request the same page using the web tool.",
+      "reply": "The page returns two hundred and the original ready message.",
+      "params": {
+        "url": "http://127.0.0.1:19111/",
+        "timeout": 4
+      },
+      "time": "2026-12-28T11:55:17.308Z",
+      "result": "200 OK\nready",
+      "status": "Returned",
+      "start": 105.5,
+      "answer": 109.0,
+      "end": 113.8
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        services/list:\n          allowed: true",
+    "scope": "The service listing used this grant. The pattern in the request filters the result. It does not limit the grant to those services.",
+    "failures": [],
+    "change": "The timeline includes each failed call. Select its number to inspect the arguments and response.",
+    "example": false
+  }
+}

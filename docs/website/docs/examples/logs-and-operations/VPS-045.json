@@ -1,0 +1,160 @@
+{
+  "id": "VPS-045",
+  "task": "Find yesterday’s failed shop request order-7512 at 23:17 UTC. The active log has no matching entry.",
+  "investigation": "The current file held a later request. The compressed log recorded order-7512 at 23:17:22 UTC with status 502 and an unavailable upstream. These timestamps come from a rotation test.",
+  "resolution": "The agent found the request by searching the compressed segment directly. It confirmed the time independently. The log explains the missing entry but cannot tell us why the upstream failed.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Search for the order",
+      "finding": "It scanned one line and found no match. The request may be in an earlier file."
+    },
+    {
+      "n": 4,
+      "observation": "Look for rotated logs",
+      "finding": "There is a compressed copy alongside the active log."
+    },
+    {
+      "n": 5,
+      "observation": "Read the compressed segment",
+      "finding": "The archived line shows a five oh two. The upstream was unavailable."
+    },
+    {
+      "n": 6,
+      "observation": "Cross-check the time",
+      "finding": "The same line appears at twenty three seventeen and twenty two seconds, universal time."
+    },
+    {
+      "n": 7,
+      "observation": "Check the active file",
+      "finding": "This file starts on the next day. Rotation explains why the original search missed the request."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Where is the error for yesterday’s failed order? I check the available tools.",
+      "reply": "I can use the file reader to inspect the recorded evidence.",
+      "params": {},
+      "time": "2026-12-28T11:55:21.987Z",
+      "result": "65 tools · excerpt\nfiles/read\nfiles/list",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.4,
+      "end": 10.1
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:55:22.211Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 10.1,
+      "answer": 13.1,
+      "end": 17.0
+    },
+    {
+      "n": 3,
+      "title": "Search for the order",
+      "name": "files/read",
+      "request": "I ask the file reader to find our request in the current shop log.",
+      "reply": "It scanned one line and found no match. The request may be in an earlier file.",
+      "params": {
+        "path": "/var/tmp/qa070-report-ry0nfq6c/shop.log",
+        "contains": "order-7512"
+      },
+      "time": "2026-12-28T11:55:22.434Z",
+      "result": "Matched lines: 0",
+      "status": "Returned",
+      "start": 17.0,
+      "answer": 21.8,
+      "end": 27.4
+    },
+    {
+      "n": 4,
+      "title": "Look for rotated logs",
+      "name": "files/list",
+      "request": "I list the directory to check for older segments.",
+      "reply": "There is a compressed copy alongside the active log.",
+      "params": {
+        "path": "/var/tmp/qa070-report-ry0nfq6c"
+      },
+      "time": "2026-12-28T11:55:22.662Z",
+      "result": "total 8\n-rw-r--r-- 1 root root  51 Dec 28 12:55 shop.log\n-rw-r--r-- 1 root root 103 Dec 28 12:55 shop.log.1.gz",
+      "status": "Returned",
+      "start": 27.4,
+      "answer": 31.0,
+      "end": 35.3
+    },
+    {
+      "n": 5,
+      "title": "Read the compressed segment",
+      "name": "files/read",
+      "request": "I search that archive directly for the same request identifier.",
+      "reply": "The archived line shows a five oh two. The upstream was unavailable.",
+      "params": {
+        "path": "/var/tmp/qa070-report-ry0nfq6c/shop.log.1.gz",
+        "compression": "gzip",
+        "contains": "order-7512"
+      },
+      "time": "2026-12-28T11:55:22.889Z",
+      "result": "Matched lines: 1\n1  2026-12-27T23:17:22Z request=order-7512 status=502 upstream unavailable",
+      "status": "Returned",
+      "start": 35.3,
+      "answer": 40.2,
+      "end": 45.5
+    },
+    {
+      "n": 6,
+      "title": "Cross-check the time",
+      "name": "files/read",
+      "request": "I search the archive again using only the time from the ticket.",
+      "reply": "The same line appears at twenty three seventeen and twenty two seconds, universal time.",
+      "params": {
+        "path": "/var/tmp/qa070-report-ry0nfq6c/shop.log.1.gz",
+        "compression": "gzip",
+        "contains": "23:17:22"
+      },
+      "time": "2026-12-28T11:55:23.118Z",
+      "result": "Matched lines: 1\n1  2026-12-27T23:17:22Z request=order-7512 status=502 upstream unavailable",
+      "status": "Returned",
+      "start": 45.5,
+      "answer": 50.2,
+      "end": 56.8
+    },
+    {
+      "n": 7,
+      "title": "Check the active file",
+      "name": "files/read",
+      "request": "I read the current file to compare its date with the failure.",
+      "reply": "This file starts on the next day. Rotation explains why the original search missed the request.",
+      "params": {
+        "path": "/var/tmp/qa070-report-ry0nfq6c/shop.log"
+      },
+      "time": "2026-12-28T11:55:23.345Z",
+      "result": "2026-12-28T11:55:22Z request=order-7580 status=200",
+      "status": "Returned",
+      "start": 56.8,
+      "answer": 61.1,
+      "end": 68.1
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

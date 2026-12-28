@@ -1,0 +1,427 @@
+{
+  "id": "VPS-035",
+  "task": "The application sends extra database queries for the same cart. Check whether it reuses a cached result.",
+  "investigation": "For cart 12, the previous version reused one key and ran one query for 24 requests. The current version appended a request number to each key. All 24 requests missed the cache. Both versions returned 17.",
+  "resolution": "Check the cache key builder. Remove the request-specific suffix while preserving the tenant, user and cart scope. Repeat the 24 reads, count misses and confirm that changing the cart invalidates the cached value.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Compare both releases for one cart",
+      "finding": "The previous release reused one key. The current release adds a different suffix to every request. I will check what the database recorded."
+    },
+    {
+      "n": 4,
+      "observation": "Look for a separate query trace",
+      "finding": "The directory contains the application log and the database directories. I will check whether Postgres collects statement counts."
+    },
+    {
+      "n": 5,
+      "observation": "Find the cart table",
+      "finding": "The database has carts and orders. I will look for statement counters for the cart table."
+    },
+    {
+      "n": 6,
+      "observation": "Check the final requests in the batch",
+      "finding": "The last requests still use different keys for the same cart. Every one reports a cache miss and one query."
+    },
+    {
+      "n": 7,
+      "observation": "Ask for per-statement query counts",
+      "finding": "This database has no statement statistics view. I will check the logging settings and table counters."
+    },
+    {
+      "n": 8,
+      "observation": "Check which SQL statements are logged",
+      "finding": "Statement logging is off. The logs cannot provide an independent count of each query."
+    },
+    {
+      "n": 9,
+      "observation": "Count scans of the cart table",
+      "finding": "The counters show twenty five scans and twelve hundred and fifty rows read. That matches the application totals, but other clients can also affect these counters."
+    },
+    {
+      "n": 10,
+      "observation": "Check the columns used by the lookup",
+      "finding": "The table contains the cart identifier and total. I can compare both values with the application log."
+    },
+    {
+      "n": 11,
+      "observation": "Check for queries still in progress",
+      "finding": "No other matching session appears in this snapshot. I will use the completed request logs to compare keys."
+    },
+    {
+      "n": 12,
+      "observation": "Trace the request number in each key",
+      "finding": "All twenty four requests use a different key for the same cart. Each request number appears at the end of its key."
+    },
+    {
+      "n": 13,
+      "observation": "Compare the stored total with the log",
+      "finding": "The total is seventeen in both places. Check the request suffix in the key builder, preserve the user scope, and verify that repeated requests share a result."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find the available MCP tools",
+      "name": "tools/list",
+      "request": "The same cart keeps triggering queries. I check the available tools.",
+      "reply": "I can compare cache keys in the log and check database activity.",
+      "params": {},
+      "time": "2026-12-28T17:41:50.603+00:00",
+      "result": "17 tools · excerpt\nsystem/execute\nfiles/list\nfiles/read\nfiles/find\nservices/list\nauth/sudo-rules",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.0,
+      "end": 9.8
+    },
+    {
+      "n": 2,
+      "title": "Check the database access rules",
+      "name": "auth/sudo-rules",
+      "request": "Which database checks can I run?",
+      "reply": "This lab allows read only queries through the Postgres client, without sudo.",
+      "params": {
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:42:08.359+00:00",
+      "result": "system/execute · rule excerpt\nAllowed: false\nExecutable: psql\n-X -w -h /run/qa071-lab/case35/socket -U mcp-sudo -d shop35 -c\n\n9 argument patterns",
+      "status": "Returned",
+      "start": 9.8,
+      "answer": 12.5,
+      "end": 18.3
+    },
+    {
+      "n": 3,
+      "title": "Compare both releases for one cart",
+      "name": "files/read",
+      "request": "I read the request log and compare how the application identifies the same cart across releases.",
+      "reply": "The previous release reused one key. The current release adds a different suffix to every request. I will check what the database recorded.",
+      "params": {
+        "path": "/run/qa071-lab/case35/app.log"
+      },
+      "time": "2026-12-28T17:42:22.667+00:00",
+      "result": "version · request · cache key · hit · queries\nprevious · 0 · cart:12 · False · 1\nprevious · 1 · cart:12 · True · 0\ncurrent · 0 · cart:12:0 · False · 1\ncurrent · 1 · cart:12:1 · False · 1\ncurrent · 2 · cart:12:2 · False · 1",
+      "status": "Excerpt",
+      "start": 18.3,
+      "answer": 25.6,
+      "end": 35.6
+    },
+    {
+      "n": 4,
+      "title": "Look for a separate query trace",
+      "name": "files/list",
+      "request": "I look for a database trace that could confirm the query count in the application log.",
+      "reply": "The directory contains the application log and the database directories. I will check whether Postgres collects statement counts.",
+      "params": {
+        "path": "/run/qa071-lab/case35"
+      },
+      "time": "2026-12-28T17:42:23.292+00:00",
+      "result": "app.log\ndb\nsocket",
+      "status": "Excerpt",
+      "start": 35.6,
+      "answer": 41.8,
+      "end": 51.0
+    },
+    {
+      "n": 5,
+      "title": "Find the cart table",
+      "name": "system/execute",
+      "request": "I list the application tables so I can check the correct relation.",
+      "reply": "The database has carts and orders. I will look for statement counters for the cart table.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case35/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop35",
+          "-c",
+          "SELECT schemaname, relname FROM pg_stat_user_tables ORDER BY 1, 2"
+        ],
+        "privileged": false
+      },
+      "time": "2026-12-28T17:42:29.080+00:00",
+      "result": "schemaname | relname\npublic | carts\npublic | orders",
+      "status": "Excerpt",
+      "start": 51.0,
+      "answer": 56.0,
+      "end": 62.4
+    },
+    {
+      "n": 6,
+      "title": "Check the final requests in the batch",
+      "name": "files/read",
+      "request": "I read the last seven requests to see whether the key eventually stabilizes.",
+      "reply": "The last requests still use different keys for the same cart. Every one reports a cache miss and one query.",
+      "params": {
+        "path": "/run/qa071-lab/case35/app.log",
+        "start_line": 42,
+        "end_line": 48
+      },
+      "time": "2026-12-28T17:42:33.976+00:00",
+      "result": "version · request · cache key · hit · queries\ncurrent · 20 · cart:12:20 · False · 1\ncurrent · 21 · cart:12:21 · False · 1\ncurrent · 22 · cart:12:22 · False · 1\ncurrent · 23 · cart:12:23 · False · 1",
+      "status": "Excerpt",
+      "start": 62.4,
+      "answer": 68.2,
+      "end": 75.9
+    },
+    {
+      "n": 7,
+      "title": "Ask for per-statement query counts",
+      "name": "system/execute",
+      "request": "Can statement statistics confirm the query count?",
+      "reply": "That view is missing. I will check what the database logs.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case35/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop35",
+          "-c",
+          "SELECT calls, rows, query FROM pg_stat_statements WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database()) AND query ILIKE '%carts%' ORDER BY calls DESC LIMIT 5"
+        ],
+        "privileged": false
+      },
+      "time": "2026-12-28T17:42:36.457+00:00",
+      "result": "ERROR:  relation \"pg_stat_statements\" does not exist\nLINE 1: SELECT calls, rows, query FROM pg_stat_statements WHERE dbid...\n                                       ^",
+      "status": "SQL error",
+      "start": 75.9,
+      "answer": 79.4,
+      "end": 84.1
+    },
+    {
+      "n": 8,
+      "title": "Check which SQL statements are logged",
+      "name": "system/execute",
+      "request": "I check whether the database records each statement or logs its duration.",
+      "reply": "Statement logging is off. The logs cannot provide an independent count of each query.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case35/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop35",
+          "-c",
+          "SELECT name, setting FROM pg_settings WHERE name IN ('log_destination','logging_collector','log_directory','log_statement','log_min_duration_statement')"
+        ],
+        "privileged": false
+      },
+      "time": "2026-12-28T17:42:41.207+00:00",
+      "result": "name | setting\nlog_destination | stderr\nlog_min_duration_statement | -1\nlog_statement | none\nlogging_collector | off",
+      "status": "Excerpt",
+      "start": 84.1,
+      "answer": 89.5,
+      "end": 96.1
+    },
+    {
+      "n": 9,
+      "title": "Count scans of the cart table",
+      "name": "system/execute",
+      "request": "I check how many times Postgres scanned the cart table and how many rows it read.",
+      "reply": "The counters show twenty five scans and twelve hundred and fifty rows read. That matches the application totals, but other clients can also affect these counters.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case35/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop35",
+          "-c",
+          "SELECT seq_scan, seq_tup_read, idx_scan, idx_tup_fetch, n_live_tup FROM pg_stat_user_tables WHERE schemaname = 'public' AND relname = 'carts'"
+        ],
+        "privileged": false
+      },
+      "time": "2026-12-28T17:42:46.691+00:00",
+      "result": "seq_scan | seq_tup_read | idx_scan | idx_tup_fetch | n_live_tup\n25 | 1250 |  |  | 50",
+      "status": "Excerpt",
+      "start": 96.1,
+      "answer": 102.0,
+      "end": 113.6
+    },
+    {
+      "n": 10,
+      "title": "Check the columns used by the lookup",
+      "name": "system/execute",
+      "request": "I check which columns identify the cart and its total before I read the row.",
+      "reply": "The table contains the cart identifier and total. I can compare both values with the application log.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case35/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop35",
+          "-c",
+          "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name <> 'orders' ORDER BY table_name, ordinal_position"
+        ],
+        "privileged": false
+      },
+      "time": "2026-12-28T17:42:50.908+00:00",
+      "result": "table_name | column_name\ncarts | id\ncarts | total",
+      "status": "Excerpt",
+      "start": 113.6,
+      "answer": 119.5,
+      "end": 127.3
+    },
+    {
+      "n": 11,
+      "title": "Check for queries still in progress",
+      "name": "system/execute",
+      "request": "I look for active queries from other sessions to see whether a request is still waiting.",
+      "reply": "No other matching session appears in this snapshot. I will use the completed request logs to compare keys.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case35/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop35",
+          "-c",
+          "SELECT application_name, state, query FROM pg_stat_activity WHERE datname = 'shop35' AND pid <> pg_backend_pid() AND query ILIKE '%carts%' LIMIT 3"
+        ],
+        "privileged": false
+      },
+      "time": "2026-12-28T17:42:51.236+00:00",
+      "result": "application_name | state | query \n------------------+-------+-------\n(0 rows)",
+      "status": "Returned",
+      "start": 127.3,
+      "answer": 133.2,
+      "end": 140.9
+    },
+    {
+      "n": 12,
+      "title": "Trace the request number in each key",
+      "name": "files/read",
+      "request": "I read the entire current batch and compare each request number with its cache key.",
+      "reply": "All twenty four requests use a different key for the same cart. Each request number appears at the end of its key.",
+      "params": {
+        "path": "/run/qa071-lab/case35/app.log",
+        "start_line": 25,
+        "end_line": 48
+      },
+      "time": "2026-12-28T17:42:56.043+00:00",
+      "result": "version · request · cache key · hit · queries\ncurrent · 0 · cart:12:0 · False · 1\ncurrent · 1 · cart:12:1 · False · 1\ncurrent · 22 · cart:12:22 · False · 1\ncurrent · 23 · cart:12:23 · False · 1",
+      "status": "Excerpt",
+      "start": 140.9,
+      "answer": 146.8,
+      "end": 154.9
+    },
+    {
+      "n": 13,
+      "title": "Compare the stored total with the log",
+      "name": "system/execute",
+      "request": "I read the total for cart twelve and compare it with the value in both releases.",
+      "reply": "The total is seventeen in both places. Check the request suffix in the key builder, preserve the user scope, and verify that repeated requests share a result.",
+      "params": {
+        "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+        "args": [
+          "-X",
+          "-w",
+          "-h",
+          "/run/qa071-lab/case35/socket",
+          "-U",
+          "mcp-sudo",
+          "-d",
+          "shop35",
+          "-c",
+          "SELECT id, total FROM public.carts WHERE id = 12"
+        ],
+        "privileged": false
+      },
+      "time": "2026-12-28T17:42:56.383+00:00",
+      "result": "id | total\n12 | 17",
+      "status": "Excerpt",
+      "start": 154.9,
+      "answer": 160.7,
+      "end": 172.4
+    }
+  ],
+  "status": "Operator action pending",
+  "audit": {
+    "version": "0.7.1 + test-only PostgreSQL extension",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "Each attempt started in a new chat. The agent used MCP only, without SSH or permission to change the system. The video follows the second attempt. The first attempt used the standard 0.7.1 release.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        system/execute:\n          allowed: false\n          executables:\n            /run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql:\n              args:\n              - - -X\n                - -w\n                - -h\n                - /run/qa071-lab/case35/socket\n                - -U\n                - mcp-sudo\n                - -d\n                - shop35\n                - -c\n                - regex: (?i)\\s*(SELECT|SHOW|EXPLAIN|WITH)\\s+[^;\\\\]+;?\\s*",
+    "scope": "This excerpt from mcp-sudo.yaml shows the argument pattern for this database. The test server ran psql without sudo. A separate filter restricted each session to one database and checked each SQL statement. The regular expression alone cannot enforce read-only access. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above. The directory name in the psql path identifies the shared PostgreSQL installation. The server version is listed above.",
+    "failures": [
+      {
+        "version": "0.7.1",
+        "name": "system/execute",
+        "params": {
+          "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+          "args": [
+            "-X",
+            "-w",
+            "-h",
+            "/run/qa071-lab/case35/socket",
+            "-U",
+            "mcp-sudo",
+            "-d",
+            "shop35",
+            "-c",
+            "SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name"
+          ]
+        },
+        "reason": "MCPD — system/execute executable is not authorized in mcp-sudo.yaml"
+      },
+      {
+        "version": "0.7.1",
+        "name": "system/execute",
+        "params": {
+          "path": "/run/mcp070-shop/postgres/usr/lib/postgresql/18/bin/psql",
+          "args": [
+            "-X",
+            "-w",
+            "-h",
+            "/run/qa071-lab/case35/socket",
+            "-U",
+            "mcp-sudo",
+            "-d",
+            "shop35",
+            "-c",
+            "SELECT query, calls, rows FROM pg_stat_statements WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database()) AND query ILIKE '%cart%' ORDER BY calls DESC"
+          ]
+        },
+        "reason": "MCPD — system/execute executable is not authorized in mcp-sudo.yaml"
+      },
+      {
+        "version": "0.7.1",
+        "name": "files/find",
+        "params": {
+          "path": "/var/log",
+          "name": "*shop35*"
+        },
+        "reason": "Lab filter before MCPD — Lab scope: use the case directory /run/qa071-lab only."
+      }
+    ],
+    "change": "The operator enabled psql on a separate test listener and restarted the investigation in a fresh chat. The standard 0.7.1 release does not support this executable. The socket and client paths belong to this temporary lab."
+  }
+}

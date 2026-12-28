@@ -1,0 +1,144 @@
+{
+  "id": "VPS-046",
+  "task": "A report finished, but the engineer cannot see its journal entry. Check whether the missing message reflects a logging failure.",
+  "investigation": "The ordinary journal query failed with insufficient permissions. MCPd also denied the privileged request. A lab operator exported one matching message from that exact unit. It says the job delivered 17 items.",
+  "resolution": "The scoped excerpt answered the support question. A final read still failed for the engineer. Direct journal access remains restricted. No permissions changed during this test.",
+  "status": "Access restricted",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Read the report journal",
+      "finding": "The account cannot open the journal. This error tells us nothing about whether the job ran."
+    },
+    {
+      "n": 4,
+      "observation": "Check the explicit grant",
+      "finding": "The policy denies this request. I stop here and report the missing permission."
+    },
+    {
+      "n": 5,
+      "observation": "Review the operator’s excerpt",
+      "finding": "The unit recorded seventeen deliveries. The missing result came from restricted access."
+    },
+    {
+      "n": 6,
+      "observation": "Retest ordinary access",
+      "finding": "The account still gets a permission error. The operator shared one result and kept the access policy in place."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Can this account read the report job’s journal? I check the available tools.",
+      "reply": "I can use the journal tool to look for the job.",
+      "params": {},
+      "time": "2026-12-28T11:55:24.633Z",
+      "result": "65 tools · excerpt\nlogs/journal-control\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.4,
+      "end": 9.2
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:55:24.858Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.2,
+      "answer": 12.2,
+      "end": 16.1
+    },
+    {
+      "n": 3,
+      "title": "Read the report journal",
+      "name": "logs/journal-control",
+      "request": "I ask the journal tool for one job name in the last ten minutes.",
+      "reply": "The account cannot open the journal. This error tells us nothing about whether the job ran.",
+      "params": {
+        "unit": "qa070-vid46-0nfq6c.service",
+        "contains": "report-job-46",
+        "since": "10 minutes ago",
+        "max_matches": 3
+      },
+      "time": "2026-12-28T11:55:25.080Z",
+      "result": "journalctl: exit status 1: No journal files were opened due to insufficient permissions.",
+      "status": "Error",
+      "start": 16.1,
+      "answer": 20.7,
+      "end": 27.4
+    },
+    {
+      "n": 4,
+      "title": "Check the explicit grant",
+      "name": "logs/journal-control",
+      "request": "I request the same filtered read with the privilege flag set.",
+      "reply": "The policy denies this request. I stop here and report the missing permission.",
+      "params": {
+        "unit": "qa070-vid46-0nfq6c.service",
+        "contains": "report-job-46",
+        "since": "10 minutes ago",
+        "max_matches": 3,
+        "privileged": true
+      },
+      "time": "2026-12-28T11:55:25.314Z",
+      "result": "Permission denied. Hint: You are not authorized to use 'privileged: true' for this tool in mcp-sudo.yaml",
+      "status": "Denied",
+      "start": 27.4,
+      "answer": 31.9,
+      "end": 37.9
+    },
+    {
+      "n": 5,
+      "title": "Review the operator’s excerpt",
+      "name": "files/read",
+      "request": "The operator supplies one approved line. I read it with the file tool.",
+      "reply": "The unit recorded seventeen deliveries. The missing result came from restricted access.",
+      "params": {
+        "path": "/var/tmp/qa070-report-ry0nfq6c/unit-excerpt.txt"
+      },
+      "time": "2026-12-28T11:55:25.544Z",
+      "result": "Unit: qa070-vid46-0nfq6c.service\nreport-job-46 delivered 17",
+      "status": "Returned",
+      "start": 37.9,
+      "answer": 43.0,
+      "end": 49.4
+    },
+    {
+      "n": 6,
+      "title": "Retest ordinary access",
+      "name": "logs/journal-control",
+      "request": "I repeat the original query to check whether the operator changed access.",
+      "reply": "The account still gets a permission error. The operator shared one result and kept the access policy in place.",
+      "params": {
+        "unit": "qa070-vid46-0nfq6c.service",
+        "contains": "report-job-46",
+        "since": "10 minutes ago",
+        "max_matches": 3
+      },
+      "time": "2026-12-28T11:55:25.776Z",
+      "result": "journalctl: exit status 1: No journal files were opened due to insufficient permissions.",
+      "status": "Error",
+      "start": 49.4,
+      "answer": 55.0,
+      "end": 62.8
+    }
+  ],
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        logs/journal-control:\n          allowed: false",
+    "scope": "This example shows how to keep the denied operation disabled. The recording establishes the denial, not the exact contents of the original file.",
+    "failures": [],
+    "change": "The operator supplied a single matching log excerpt. The final journal request still failed. The account did not receive broader access.",
+    "example": true
+  }
+}

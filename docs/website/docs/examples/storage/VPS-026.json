@@ -1,0 +1,197 @@
+{
+  "id": "VPS-026",
+  "task": "The same report opens quickly on some requests and slowly on others. Compare elapsed time and storage reads for the same 16 MiB file.",
+  "investigation": "The lab reader asked Linux to discard cached pages for this file only. Two reads then fetched 16 MiB each from storage and took 23.79 and 16.91 ms. Immediate repeats fetched zero bytes from storage and took 14.12 and 6.30 ms.",
+  "resolution": "A final warm read took 6.97 ms with no storage reads. This test shows a cache effect. For a production comparison, record request times and bytes read together and avoid clearing the host cache.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Check the report filesystem",
+      "finding": "The volume has room. We still need to measure actual reads."
+    },
+    {
+      "n": 4,
+      "observation": "Identify the report size",
+      "finding": "The test report is sixteen mebibytes. Every trial reads that entire file."
+    },
+    {
+      "n": 5,
+      "observation": "Measure the first uncached read",
+      "finding": "The first read took almost twenty four milliseconds. Storage supplied sixteen mebibytes."
+    },
+    {
+      "n": 6,
+      "observation": "Repeat immediately",
+      "finding": "The same read took about fourteen milliseconds and fetched no bytes from storage."
+    },
+    {
+      "n": 7,
+      "observation": "Repeat the cold test",
+      "finding": "Storage supplied sixteen mebibytes again. The reader took nearly seventeen milliseconds."
+    },
+    {
+      "n": 8,
+      "observation": "Compare the second warm read",
+      "finding": "The time fell to about six milliseconds. The storage read count returned to zero."
+    },
+    {
+      "n": 9,
+      "observation": "Verify a further cached read",
+      "finding": "This read took about seven milliseconds. It also fetched no additional bytes from storage."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Why do the same report reads sometimes take longer? I check the available tools.",
+      "reply": "I can use the disk tools to measure available space.",
+      "params": {},
+      "time": "2026-12-28T11:57:46.233Z",
+      "result": "65 tools · excerpt\ndisks/free\nfiles/list\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 5.9,
+      "end": 10.0
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:57:46.458Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 10.0,
+      "answer": 13.0,
+      "end": 16.9
+    },
+    {
+      "n": 3,
+      "title": "Check the report filesystem",
+      "name": "disks/free",
+      "request": "I check free space on the file system that holds the report.",
+      "reply": "The volume has room. We still need to measure actual reads.",
+      "params": {
+        "path": "/var/tmp/qa070-report-f1itfep9"
+      },
+      "time": "2026-12-28T11:57:46.682Z",
+      "result": "Filesystem space on /var/tmp/qa070-report-f1itfep9\nTotal:     119881531392\nUsed:      4237697024 (3.7%)\nAvailable: 109506940928",
+      "status": "Returned",
+      "start": 16.9,
+      "answer": 21.5,
+      "end": 26.3
+    },
+    {
+      "n": 4,
+      "title": "Identify the report size",
+      "name": "files/list",
+      "request": "I list the report directory to establish the file size.",
+      "reply": "The test report is sixteen mebibytes. Every trial reads that entire file.",
+      "params": {
+        "path": "/var/tmp/qa070-report-f1itfep9"
+      },
+      "time": "2026-12-28T11:57:46.910Z",
+      "result": "total 16384\n-rw-r--r-- 1 root root 16777216 Dec 28 12:57 report.dat",
+      "status": "Returned",
+      "start": 26.3,
+      "answer": 30.5,
+      "end": 36.6
+    },
+    {
+      "n": 5,
+      "title": "Measure the first uncached read",
+      "name": "files/read",
+      "request": "I read the probe after the operator requests eviction of this file’s cached pages.",
+      "reply": "The first read took almost twenty four milliseconds. Storage supplied sixteen mebibytes.",
+      "params": {
+        "path": "/var/tmp/qa070-report-f1itfep9/cold-0.txt"
+      },
+      "time": "2026-12-28T11:57:47.165Z",
+      "result": "23.79 ms   16777216 B read from storage",
+      "status": "Returned",
+      "start": 36.6,
+      "answer": 42.7,
+      "end": 49.3
+    },
+    {
+      "n": 6,
+      "title": "Repeat immediately",
+      "name": "files/read",
+      "request": "I read the next measurement without any change to the file.",
+      "reply": "The same read took about fourteen milliseconds and fetched no bytes from storage.",
+      "params": {
+        "path": "/var/tmp/qa070-report-f1itfep9/warm-0.txt"
+      },
+      "time": "2026-12-28T11:57:47.407Z",
+      "result": "14.12 ms   0 B read from storage",
+      "status": "Returned",
+      "start": 49.3,
+      "answer": 53.6,
+      "end": 59.5
+    },
+    {
+      "n": 7,
+      "title": "Repeat the cold test",
+      "name": "files/read",
+      "request": "I check the read after a second eviction request for this file only.",
+      "reply": "Storage supplied sixteen mebibytes again. The reader took nearly seventeen milliseconds.",
+      "params": {
+        "path": "/var/tmp/qa070-report-f1itfep9/cold-1.txt"
+      },
+      "time": "2026-12-28T11:57:47.654Z",
+      "result": "16.91 ms   16777216 B read from storage",
+      "status": "Returned",
+      "start": 59.5,
+      "answer": 64.5,
+      "end": 71.1
+    },
+    {
+      "n": 8,
+      "title": "Compare the second warm read",
+      "name": "files/read",
+      "request": "I read the immediate repeat from the same reader.",
+      "reply": "The time fell to about six milliseconds. The storage read count returned to zero.",
+      "params": {
+        "path": "/var/tmp/qa070-report-f1itfep9/warm-1.txt"
+      },
+      "time": "2026-12-28T11:57:47.890Z",
+      "result": "6.30 ms   0 B read from storage",
+      "status": "Returned",
+      "start": 71.1,
+      "answer": 74.6,
+      "end": 81.0
+    },
+    {
+      "n": 9,
+      "title": "Verify a further cached read",
+      "name": "files/read",
+      "request": "I check one more read with the cached pages still available.",
+      "reply": "This read took about seven milliseconds. It also fetched no additional bytes from storage.",
+      "params": {
+        "path": "/var/tmp/qa070-report-f1itfep9/repeat.txt"
+      },
+      "time": "2026-12-28T11:57:48.124Z",
+      "result": "6.97 ms   0 B read from storage",
+      "status": "Returned",
+      "start": 81.0,
+      "answer": 85.5,
+      "end": 92.1
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

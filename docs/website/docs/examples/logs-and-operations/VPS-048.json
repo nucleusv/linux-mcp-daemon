@@ -1,0 +1,248 @@
+{
+  "id": "VPS-048",
+  "task": "The host site opens, but the container site has stopped responding. Compare the endpoints before trying a restart.",
+  "investigation": "Both endpoints initially returned 200. When the operator stopped the test container, its port refused connections. The host page still worked. MCPd denied access to Docker metadata, so the agent could locate the failure but could not identify who stopped the container.",
+  "resolution": "The operator recreated the disposable container with the same image and port mapping. Both sites returned 200. The experiment used two loopback addresses on different ports.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Open the host page",
+      "finding": "The host serves the catalog."
+    },
+    {
+      "n": 4,
+      "observation": "Open the container page",
+      "finding": "It serves the same content. Both paths work at the start."
+    },
+    {
+      "n": 5,
+      "observation": "Recheck the control site",
+      "finding": "The host page still opens."
+    },
+    {
+      "n": 6,
+      "observation": "Reproduce the refusal",
+      "finding": "The connection is refused. We have no web response on this port."
+    },
+    {
+      "n": 7,
+      "observation": "Inspect the published port",
+      "finding": "Only the header came back. The host shows no matching listener."
+    },
+    {
+      "n": 8,
+      "observation": "Compare the host socket",
+      "finding": "The host still has a local listener. The two paths differ at the socket."
+    },
+    {
+      "n": 9,
+      "observation": "Check container visibility",
+      "finding": "Access is denied. I cannot infer the exit reason from the socket alone."
+    },
+    {
+      "n": 10,
+      "observation": "Confirm the control response",
+      "finding": "The host continues to serve the same page."
+    },
+    {
+      "n": 11,
+      "observation": "Confirm the restored endpoint",
+      "finding": "The container page now returns two hundred. Both paths work again."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose dedicated tools",
+      "name": "tools/list",
+      "request": "Why does the container site fail while the host still works? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:55:28.870Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nnetwork/connections\ndocker/containers",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 6.0,
+      "end": 9.7
+    },
+    {
+      "n": 2,
+      "title": "Check resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:55:29.096Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 9.7,
+      "answer": 12.7,
+      "end": 16.6
+    },
+    {
+      "n": 3,
+      "title": "Open the host page",
+      "name": "network/curl",
+      "request": "I use the web tool to check the host before the test interruption.",
+      "reply": "The host serves the catalog.",
+      "params": {
+        "url": "http://127.0.0.1:19847/",
+        "timeout": 3
+      },
+      "time": "2026-12-28T11:55:29.319Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nQA catalogue ready",
+      "status": "Returned",
+      "start": 16.6,
+      "answer": 21.0,
+      "end": 23.6
+    },
+    {
+      "n": 4,
+      "title": "Open the container page",
+      "name": "network/curl",
+      "request": "I test the published container port as a second baseline.",
+      "reply": "It serves the same content. Both paths work at the start.",
+      "params": {
+        "url": "http://127.0.0.1:19848/",
+        "timeout": 3
+      },
+      "time": "2026-12-28T11:55:29.558Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nQA catalogue ready",
+      "status": "Returned",
+      "start": 23.6,
+      "answer": 27.8,
+      "end": 32.3
+    },
+    {
+      "n": 5,
+      "title": "Recheck the control site",
+      "name": "network/curl",
+      "request": "The operator stops the test container. I repeat the host request.",
+      "reply": "The host page still opens.",
+      "params": {
+        "url": "http://127.0.0.1:19847/",
+        "timeout": 3
+      },
+      "time": "2026-12-28T11:55:32.033Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nQA catalogue ready",
+      "status": "Returned",
+      "start": 32.3,
+      "answer": 37.1,
+      "end": 39.9
+    },
+    {
+      "n": 6,
+      "title": "Reproduce the refusal",
+      "name": "network/curl",
+      "request": "I call the published port with the same web tool.",
+      "reply": "The connection is refused. We have no web response on this port.",
+      "params": {
+        "url": "http://127.0.0.1:19848/",
+        "timeout": 3
+      },
+      "time": "2026-12-28T11:55:32.262Z",
+      "result": "http request failed: Get \"http://127.0.0.1:19848/\": dial tcp 127.0.0.1:19848: connect: connection refused",
+      "status": "Error",
+      "start": 39.9,
+      "answer": 43.2,
+      "end": 48.2
+    },
+    {
+      "n": 7,
+      "title": "Inspect the published port",
+      "name": "network/connections",
+      "request": "I check the container port for a listening socket.",
+      "reply": "Only the header came back. The host shows no matching listener.",
+      "params": {
+        "port": 19848,
+        "state": "listening"
+      },
+      "time": "2026-12-28T11:55:32.490Z",
+      "result": "Netid  State  Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process \nNo matching socket rows.",
+      "status": "No match",
+      "start": 48.2,
+      "answer": 51.7,
+      "end": 56.5
+    },
+    {
+      "n": 8,
+      "title": "Compare the host socket",
+      "name": "network/connections",
+      "request": "I look for a listener on the working port.",
+      "reply": "The host still has a local listener. The two paths differ at the socket.",
+      "params": {
+        "port": 19847,
+        "state": "listening"
+      },
+      "time": "2026-12-28T11:55:32.722Z",
+      "result": "Netid  State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\ntcp    LISTEN  0       0       127.0.0.1:19847     0.0.0.0:*",
+      "status": "Returned",
+      "start": 56.5,
+      "answer": 59.6,
+      "end": 64.7
+    },
+    {
+      "n": 9,
+      "title": "Check container visibility",
+      "name": "docker/containers",
+      "request": "I ask the container tool for the named test container.",
+      "reply": "Access is denied. I cannot infer the exit reason from the socket alone.",
+      "params": {
+        "pattern": "qa070-review-0nfq6c",
+        "all": true
+      },
+      "time": "2026-12-28T11:55:32.953Z",
+      "result": "Error excerpt\nuser mcp-sudo is not authorized to run docker/containers",
+      "status": "Denied",
+      "start": 64.7,
+      "answer": 68.8,
+      "end": 74.9
+    },
+    {
+      "n": 10,
+      "title": "Confirm the control response",
+      "name": "network/curl",
+      "request": "The operator recreates the test container. I check the host first.",
+      "reply": "The host continues to serve the same page.",
+      "params": {
+        "url": "http://127.0.0.1:19847/",
+        "timeout": 3
+      },
+      "time": "2026-12-28T11:55:34.418Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nQA catalogue ready",
+      "status": "Returned",
+      "start": 74.9,
+      "answer": 79.8,
+      "end": 83.2
+    },
+    {
+      "n": 11,
+      "title": "Confirm the restored endpoint",
+      "name": "network/curl",
+      "request": "I request the published container address again.",
+      "reply": "The container page now returns two hundred. Both paths work again.",
+      "params": {
+        "url": "http://127.0.0.1:19848/",
+        "timeout": 3
+      },
+      "time": "2026-12-28T11:55:34.650Z",
+      "result": "status: 200 OK\nstatus_code: 200\nBody\nQA catalogue ready",
+      "status": "Returned",
+      "start": 83.2,
+      "answer": 86.5,
+      "end": 91.8
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        docker/containers:\n          allowed: false",
+    "scope": "This example shows how to keep the denied operation disabled. The recording establishes the denial, not the exact contents of the original file.",
+    "failures": [],
+    "change": "The operator checked the container separately. The MCP client could test the two endpoints but could not list containers.",
+    "example": true
+  }
+}

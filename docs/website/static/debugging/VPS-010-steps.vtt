@@ -1,0 +1,79 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.895
+Which part of the orders request takes longer? I check the available tools.
+
+00:00:05.530 --> 00:00:08.367
+I can use the network tools to test the service.
+
+00:00:09.180 --> 00:00:11.591
+Which resources can I read directly?
+
+00:00:12.230 --> 00:00:15.281
+The templates include file paths and service names.
+
+00:00:16.080 --> 00:00:19.600
+I use the web tool to time the health check through the gateway.
+
+00:00:20.230 --> 00:00:23.025
+The service is ready in about eight milliseconds.
+
+00:00:23.880 --> 00:00:27.165
+I make a timed request for orders on the same host.
+
+00:00:27.830 --> 00:00:32.438
+The page succeeds but takes about six hundred and fifty eight milliseconds.
+
+00:00:33.280 --> 00:00:37.781
+I repeat the orders request to check whether the first call was unusual.
+
+00:00:38.430 --> 00:00:43.657
+The second request takes almost as long. Most of the wait precedes the first byte.
+
+00:00:44.480 --> 00:00:47.872
+I ask the file reader where the proxy sends orders.
+
+00:00:48.530 --> 00:00:54.738
+The rule points to the local application. Its four second timeout allows this request to finish.
+
+00:00:55.580 --> 00:00:59.569
+I time the same orders request directly at the application.
+
+00:01:00.230 --> 00:01:04.881
+The application takes about six hundred and fifty three milliseconds on its own.
+
+00:01:05.680 --> 00:01:09.221
+I run the direct request again to confirm the delay.
+
+00:01:09.830 --> 00:01:12.881
+The wait repeats even with the gateway out of the path.
+
+00:01:13.680 --> 00:01:17.861
+I use the same application port to time its health endpoint.
+
+00:01:18.530 --> 00:01:23.415
+Health responds in about two milliseconds. The delay depends on the handler.
+
+00:01:24.180 --> 00:01:28.660
+I time the gateway once more before the operator changes the fixture.
+
+00:01:29.330 --> 00:01:35.047
+The order still takes over six hundred milliseconds. We can compare this with the next request.
+
+00:01:35.880 --> 00:01:40.616
+The operator removes the simulated wait. I repeat the gateway test.
+
+00:01:41.230 --> 00:01:44.729
+The same order now arrives in about eight milliseconds.
+
+00:01:45.580 --> 00:01:48.801
+I time the application directly after the change.
+
+00:01:49.430 --> 00:01:54.038
+The direct request takes about two milliseconds. The extra wait is gone.
+
+00:01:54.880 --> 00:01:57.952
+I finish by timing the original health check again.
+
+00:01:58.630 --> 00:02:03.643
+Health still responds quickly. The order now takes about as long as the health check.

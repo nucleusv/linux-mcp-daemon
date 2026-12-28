@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.041
+What happened to the host metrics? I check the available tools.
+
+00:00:04.730 --> 00:00:07.567
+I can use the network tools to test the service.
+
+00:00:08.380 --> 00:00:10.791
+Which resources can I read directly?
+
+00:00:11.430 --> 00:00:14.481
+The templates include file paths and service names.
+
+00:00:15.280 --> 00:00:18.651
+I query the up metric for the three private targets.
+
+00:00:19.330 --> 00:00:23.063
+The application, host probe and collector all respond.
+
+00:00:23.880 --> 00:00:27.613
+I call the shop home page while the host charts are empty.
+
+00:00:28.230 --> 00:00:32.475
+The page still loads. That tells us about the application only.
+
+00:00:33.280 --> 00:00:36.053
+I query the same scrape results again.
+
+00:00:36.730 --> 00:00:41.167
+The node target is down. The application and collector still answer.
+
+00:00:41.980 --> 00:00:46.439
+I ask the dedicated connection tool to test the host probe port.
+
+00:00:47.030 --> 00:00:51.915
+The connection is refused. The collector cannot fetch a sample from this address.
+
+00:00:52.680 --> 00:00:56.115
+I ask the socket tool for listeners on that same port.
+
+00:00:56.730 --> 00:01:01.914
+No listener matches the port. The connection failed before any metrics could be read.
+
+00:01:02.680 --> 00:01:06.541
+I request the host probe status using the service resource.
+
+00:01:07.230 --> 00:01:13.054
+The temporary unit is no longer loaded. This status alone cannot say why it stopped.
+
+00:01:13.880 --> 00:01:18.104
+I use the web tool to fetch the shop counters on the neighboring port.
+
+00:01:18.730 --> 00:01:23.210
+The shop still serves its own metrics. The failure affects the host probe.
+
+00:01:23.980 --> 00:01:27.948
+The operator starts the host probe again. I ask it for metrics.
+
+00:01:28.630 --> 00:01:33.046
+It returns a sample over the same connection that was refused earlier.
+
+00:01:33.880 --> 00:01:37.400
+I check whether Prometheus can scrape all three targets now.
+
+00:01:38.030 --> 00:01:42.809
+All three return one. The collector is receiving host samples again.

@@ -1,0 +1,203 @@
+{
+  "id": "VPS-017",
+  "task": "Small requests still work, but batch requests fail. Check the file limit on the running process.",
+  "investigation": "The test batch needs 40 simultaneous handles. With a soft limit of 24, opening one file still worked. The larger request returned HTTP 503 and error 24, “Too many open files”. The service remained active.",
+  "resolution": "The lab operator restored the worker’s original soft limit of 96. The batch opened all 40 files and returned HTTP 200. The temporary handles were closed after each check.",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Test the original batch",
+      "finding": "The original worker opens all forty files and returns two hundred."
+    },
+    {
+      "n": 4,
+      "observation": "Try a smaller operation",
+      "finding": "The new worker can still open one file."
+    },
+    {
+      "n": 5,
+      "observation": "Compare the larger request",
+      "finding": "The response is five oh three. The worker reports too many open files."
+    },
+    {
+      "n": 6,
+      "observation": "Check whether the unit exited",
+      "finding": "The service is still running. A single failing request did not bring the process down."
+    },
+    {
+      "n": 7,
+      "observation": "Compare the file limit",
+      "finding": "The batch needs forty handles. The entire process can have only twenty four open at once."
+    },
+    {
+      "n": 8,
+      "observation": "Retry the full batch",
+      "finding": "The worker opens all forty handles and returns two hundred."
+    },
+    {
+      "n": 9,
+      "observation": "Verify the new limit",
+      "finding": "The limit is back to ninety six. The worker confirms all forty opens succeeded."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find a native check",
+      "name": "tools/list",
+      "request": "Why do only larger batches fail? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:55:42.220Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nfiles/read",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 4.8,
+      "end": 8.5
+    },
+    {
+      "n": 2,
+      "title": "Review resource templates",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:55:42.445Z",
+      "result": "Resource templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 8.5,
+      "answer": 11.5,
+      "end": 15.4
+    },
+    {
+      "n": 3,
+      "title": "Test the original batch",
+      "name": "network/curl",
+      "request": "I use the web client to request a batch that opens forty temporary handles.",
+      "reply": "The original worker opens all forty files and returns two hundred.",
+      "params": {
+        "url": "http://127.0.0.1:19117/batch",
+        "timeout": 4
+      },
+      "time": "2026-12-28T11:55:43.292Z",
+      "result": "200 OK\nfiles opened: 40",
+      "status": "Returned",
+      "start": 15.4,
+      "answer": 21.2,
+      "end": 26.8
+    },
+    {
+      "n": 4,
+      "title": "Try a smaller operation",
+      "name": "network/curl",
+      "request": "I test a single file after the operator starts the replacement worker.",
+      "reply": "The new worker can still open one file.",
+      "params": {
+        "url": "http://127.0.0.1:19117/sample",
+        "timeout": 4
+      },
+      "time": "2026-12-28T11:55:44.556Z",
+      "result": "200 OK\nfiles opened: 1",
+      "status": "Returned",
+      "start": 26.8,
+      "answer": 31.9,
+      "end": 35.2
+    },
+    {
+      "n": 5,
+      "title": "Compare the larger request",
+      "name": "network/curl",
+      "request": "I repeat the batch request against the replacement worker.",
+      "reply": "The response is five oh three. The worker reports too many open files.",
+      "params": {
+        "url": "http://127.0.0.1:19117/batch",
+        "timeout": 4
+      },
+      "time": "2026-12-28T11:55:44.785Z",
+      "result": "503 Service Unavailable\n[Errno 24] Too many open files: '/dev/null'",
+      "status": "Returned",
+      "start": 35.2,
+      "answer": 39.5,
+      "end": 45.0
+    },
+    {
+      "n": 6,
+      "title": "Check whether the unit exited",
+      "name": "resources/read",
+      "request": "I use the service resource to check whether the error stopped the worker.",
+      "reply": "The service is still running. A single failing request did not bring the process down.",
+      "params": {
+        "uri": "service://qa070-demof06c62.service/status"
+      },
+      "time": "2026-12-28T11:55:45.020Z",
+      "result": "Service excerpt\nname: qa070-demof06c62.service\nload_state: loaded\nactive_state: active\nsub_state: running",
+      "status": "Returned",
+      "start": 45.0,
+      "answer": 49.8,
+      "end": 56.2
+    },
+    {
+      "n": 7,
+      "title": "Compare the file limit",
+      "name": "files/read",
+      "request": "I read the worker’s soft limit and the number of files requested by this batch.",
+      "reply": "The batch needs forty handles. The entire process can have only twenty four open at once.",
+      "params": {
+        "path": "/run/qa070-demof06c62/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:55:45.255Z",
+      "result": "8  files opened: 1\n9  fd soft limit = 24\n10  requested files = 40\n11  [Errno 24] Too many open files: '/dev/null'",
+      "status": "Returned",
+      "start": 56.2,
+      "answer": 61.9,
+      "end": 68.6
+    },
+    {
+      "n": 8,
+      "title": "Retry the full batch",
+      "name": "network/curl",
+      "request": "The operator restores the original limit. I repeat the request for forty files.",
+      "reply": "The worker opens all forty handles and returns two hundred.",
+      "params": {
+        "url": "http://127.0.0.1:19117/batch",
+        "timeout": 4
+      },
+      "time": "2026-12-28T11:55:46.535Z",
+      "result": "200 OK\nfiles opened: 40",
+      "status": "Returned",
+      "start": 68.6,
+      "answer": 74.7,
+      "end": 79.5
+    },
+    {
+      "n": 9,
+      "title": "Verify the new limit",
+      "name": "files/read",
+      "request": "I read the operator’s replacement worker output for the same batch.",
+      "reply": "The limit is back to ninety six. The worker confirms all forty opens succeeded.",
+      "params": {
+        "path": "/run/qa070-demof06c62/event.log",
+        "tail_lines": 4
+      },
+      "time": "2026-12-28T11:55:46.764Z",
+      "result": "12  listening on port 19117\n13  fd soft limit = 96\n14  requested files = 40\n15  files opened: 40",
+      "status": "Returned",
+      "start": 79.5,
+      "answer": 84.3,
+      "end": 90.5
+    }
+  ],
+  "status": "Investigated",
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}\n      resources:\n        \"service://\": [\"\"]",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply. The service status resource needs its own permission. The example permits all service names.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

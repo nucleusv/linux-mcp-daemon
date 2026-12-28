@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.511
+Why did the scheduled reports stop? I check the available tools.
+
+00:00:05.130 --> 00:00:08.351
+I can use the timer list to check when the job runs.
+
+00:00:09.180 --> 00:00:11.591
+Which resources can I read directly?
+
+00:00:12.230 --> 00:00:15.281
+The templates include file paths and service names.
+
+00:00:16.080 --> 00:00:20.197
+I use the timer list to find the report job and its interval.
+
+00:00:20.830 --> 00:00:26.099
+The test timer runs every two seconds. Its last and next run times are visible.
+
+00:00:26.880 --> 00:00:30.613
+I read the last two report timestamps from the worker output.
+
+00:00:31.230 --> 00:00:35.753
+The two timestamps are about two seconds apart. They match the schedule.
+
+00:00:36.580 --> 00:00:40.505
+I ask the timer tool for the same name after reports stop.
+
+00:00:41.130 --> 00:00:45.887
+No timer matches the name. The agent received a valid empty result.
+
+00:00:46.680 --> 00:00:50.499
+I read the worker output to mark the last completed report.
+
+00:00:51.130 --> 00:00:54.949
+The file still has only the two entries from the first check.
+
+00:00:55.780 --> 00:00:59.897
+I wait through two scheduled runs and read the same file again.
+
+00:01:00.530 --> 00:01:04.775
+Neither timestamp has changed. The periodic job has stopped.
+
+00:01:05.580 --> 00:01:10.764
+The operator runs the same report worker separately. I read its output file.
+
+00:01:11.430 --> 00:01:16.678
+The worker records a later time. It can still generate a report without the timer.
+
+00:01:17.480 --> 00:01:22.045
+The operator recreates the lab timer. I check its interval and state.
+
+00:01:22.730 --> 00:01:26.762
+The timer is active again with the original two second interval.
+
+00:01:27.580 --> 00:01:31.484
+I read the scheduled output again after the next two runs.
+
+00:01:32.130 --> 00:01:36.183
+Two new timestamps appear. Scheduled reports have resumed.

@@ -1,0 +1,254 @@
+{
+  "id": "VPS-041",
+  "task": "The web page loads. The host graphs are empty. Test the loopback exporter that supplies those graphs to Prometheus.",
+  "investigation": "Only the host target went down. A direct connection to port 19642 was refused and the socket check found no listener. The application still exported its own metrics. This lab probe stands in for the host exporter.",
+  "resolution": "The lab operator started the host probe on the original port. Its endpoint returned a sample and Prometheus scraped it successfully. Check the exporter unit and listener first if this happens on a host.",
+  "status": "Verified",
+  "highlights": [
+    {
+      "n": 3,
+      "observation": "Check the original scrape results",
+      "finding": "The application, host probe and collector all respond."
+    },
+    {
+      "n": 4,
+      "observation": "Open the shop",
+      "finding": "The page still loads. That tells us about the application only."
+    },
+    {
+      "n": 5,
+      "observation": "Identify the missing target",
+      "finding": "The node target is down. The application and collector still answer."
+    },
+    {
+      "n": 6,
+      "observation": "Probe the host exporter",
+      "finding": "The connection is refused. The collector cannot fetch a sample from this address."
+    },
+    {
+      "n": 7,
+      "observation": "Check listening sockets",
+      "finding": "No listener matches the port. The connection failed before any metrics could be read."
+    },
+    {
+      "n": 8,
+      "observation": "Read the transient unit",
+      "finding": "The temporary unit is no longer loaded. This status alone cannot say why it stopped."
+    },
+    {
+      "n": 9,
+      "observation": "Compare the app exporter",
+      "finding": "The shop still serves its own metrics. The failure affects the host probe."
+    },
+    {
+      "n": 10,
+      "observation": "Check for a new sample",
+      "finding": "It returns a sample over the same connection that was refused earlier."
+    },
+    {
+      "n": 11,
+      "observation": "Verify the collector result",
+      "finding": "All three return one. The collector is receiving host samples again."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Choose network tools",
+      "name": "tools/list",
+      "request": "What happened to the host metrics? I check the available tools.",
+      "reply": "I can use the network tools to test the service.",
+      "params": {},
+      "time": "2026-12-28T11:55:43.089Z",
+      "result": "65 tools · excerpt\nnetwork/curl\nnetwork/tcp-connect\nnetwork/connections\nservices/list",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 4.5,
+      "end": 8.2
+    },
+    {
+      "n": 2,
+      "title": "Review the available resources",
+      "name": "resources/templates/list",
+      "request": "Which resources can I read directly?",
+      "reply": "The templates include file paths and service names.",
+      "params": {},
+      "time": "2026-12-28T11:55:43.312Z",
+      "result": "Templates · excerpt\nfile:///{path}\ndevices://{type}\nnetwork://interfaces/{name}\nservice://{name}/status",
+      "status": "Returned",
+      "start": 8.2,
+      "answer": 11.2,
+      "end": 15.1
+    },
+    {
+      "n": 3,
+      "title": "Check the original scrape results",
+      "name": "network/curl",
+      "request": "I query the up metric for the three private targets.",
+      "reply": "The application, host probe and collector all respond.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=up",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:55:43.534Z",
+      "result": "Prometheus · result excerpt\nup {job=node}  1\nup {job=collector}  1\nup {job=app}  1",
+      "status": "Returned",
+      "start": 15.1,
+      "answer": 19.1,
+      "end": 23.7
+    },
+    {
+      "n": 4,
+      "title": "Open the shop",
+      "name": "network/curl",
+      "request": "I call the shop home page while the host charts are empty.",
+      "reply": "The page still loads. That tells us about the application only.",
+      "params": {
+        "url": "http://127.0.0.1:19641/",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:55:46.914Z",
+      "result": "200 OK\nshop ready\nrequests 2",
+      "status": "Returned",
+      "start": 23.7,
+      "answer": 28.0,
+      "end": 33.1
+    },
+    {
+      "n": 5,
+      "title": "Identify the missing target",
+      "name": "network/curl",
+      "request": "I query the same scrape results again.",
+      "reply": "The node target is down. The application and collector still answer.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=up",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:55:47.144Z",
+      "result": "Prometheus · result excerpt\nup {job=node}  0\nup {job=collector}  1\nup {job=app}  1",
+      "status": "Returned",
+      "start": 33.1,
+      "answer": 36.5,
+      "end": 41.8
+    },
+    {
+      "n": 6,
+      "title": "Probe the host exporter",
+      "name": "network/tcp-connect",
+      "request": "I ask the dedicated connection tool to test the host probe port.",
+      "reply": "The connection is refused. The collector cannot fetch a sample from this address.",
+      "params": {
+        "host": "127.0.0.1",
+        "port": 19642,
+        "timeout": 2
+      },
+      "time": "2026-12-28T11:55:47.381Z",
+      "result": "{\n  \"host\": \"127.0.0.1\",\n  \"port\": 19642,\n  \"success\": false,\n  \"latency_ms\": 0.3,\n  \"error\": \"dial tcp 127.0.0.1:19642: connect: connection refused\",\n  \"status\": \"refused\"\n}",
+      "status": "Returned",
+      "start": 41.8,
+      "answer": 46.8,
+      "end": 52.5
+    },
+    {
+      "n": 7,
+      "title": "Check listening sockets",
+      "name": "network/connections",
+      "request": "I ask the socket tool for listeners on that same port.",
+      "reply": "No listener matches the port. The connection failed before any metrics could be read.",
+      "params": {
+        "port": 19642,
+        "state": "listening"
+      },
+      "time": "2026-12-28T11:55:47.609Z",
+      "result": "Netid  State  Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process",
+      "status": "No match",
+      "start": 52.5,
+      "answer": 56.5,
+      "end": 62.5
+    },
+    {
+      "n": 8,
+      "title": "Read the transient unit",
+      "name": "resources/read",
+      "request": "I request the host probe status using the service resource.",
+      "reply": "The temporary unit is no longer loaded. This status alone cannot say why it stopped.",
+      "params": {
+        "uri": "service://qa070-films-node.service/status"
+      },
+      "time": "2026-12-28T11:55:47.840Z",
+      "result": "Unit status · excerpt\nname: qa070-films-node.service\nload_state: not-found\nactive_state: inactive\nsub_state: dead",
+      "status": "Returned",
+      "start": 62.5,
+      "answer": 67.0,
+      "end": 73.7
+    },
+    {
+      "n": 9,
+      "title": "Compare the app exporter",
+      "name": "network/curl",
+      "request": "I use the web tool to fetch the shop counters on the neighboring port.",
+      "reply": "The shop still serves its own metrics. The failure affects the host probe.",
+      "params": {
+        "url": "http://127.0.0.1:19641/metrics",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:55:48.077Z",
+      "result": "200 OK\nshop_http_total{service=\"shop\",route=\"home\"} 2\nshop_http_total{service=\"shop\",route=\"orders\"} 0\nshop_http_total{service=\"shop\",route=\"search\"} 0",
+      "status": "Returned",
+      "start": 73.7,
+      "answer": 78.5,
+      "end": 83.8
+    },
+    {
+      "n": 10,
+      "title": "Check for a new sample",
+      "name": "network/curl",
+      "request": "The operator starts the host probe again. I ask it for metrics.",
+      "reply": "It returns a sample over the same connection that was refused earlier.",
+      "params": {
+        "url": "http://127.0.0.1:19642/metrics",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:55:51.438Z",
+      "result": "200 OK\nnode_probe_time_seconds 4458343.03",
+      "status": "Returned",
+      "start": 83.8,
+      "answer": 88.4,
+      "end": 93.7
+    },
+    {
+      "n": 11,
+      "title": "Verify the collector result",
+      "name": "network/curl",
+      "request": "I check whether Prometheus can scrape all three targets now.",
+      "reply": "All three return one. The collector is receiving host samples again.",
+      "params": {
+        "url": "http://127.0.0.1:19640/api/v1/query?query=up",
+        "timeout": 5,
+        "max_body": 1200
+      },
+      "time": "2026-12-28T11:55:51.668Z",
+      "result": "Prometheus · result excerpt\nup {job=node}  1\nup {job=collector}  1\nup {job=app}  1",
+      "status": "Returned",
+      "start": 93.7,
+      "answer": 97.8,
+      "end": 103.4
+    }
+  ],
+  "audit": {
+    "version": "0.7.0",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "This video replays recorded MCP requests and responses from the 0.7.0 lab. Each call uses the diagnostic account. The operator controlled the fault and any recovery steps. English narration follows each request and response.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools: {}\n      resources:\n        \"service://\": [\"\"]",
+    "scope": "This minimal example grants no elevated tools. No recorded tool call requested elevation. Ordinary file permissions, resource rules and service access still apply. The service status resource needs its own permission. The example permits all service names.",
+    "failures": [],
+    "change": "The recorded calls completed without a tool error.",
+    "example": true
+  }
+}

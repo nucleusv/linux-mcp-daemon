@@ -4,7 +4,7 @@ slug: /introduction
 sidebar_position: 1
 ---
 
-<p align="center"><img src={require('@site/static/img/mcpd-badge.png').default} alt="mcpd: a penguin in sunglasses" width="240" /></p>
+<p align="center"><img src={require('@site/static/img/mcpd-badge.webp').default} alt="mcpd: a penguin in sunglasses" width="240" height="240" fetchPriority="high" /></p>
 
 # Introduction
 
@@ -21,6 +21,8 @@ The usual setup is a daemon over HTTPS. A client can also start [`mcpd stdio`](c
 | If you want to | Start here |
 |---|---|
 | Set up the server or install the CLI on a Mac | [Installation](installation) |
+| Follow an agent through a Linux incident, one MCP call at a time | [50 debugging cases and videos](examples/debugging-cases.mdx) |
+| Start an investigation from a Grafana alert group | [Grafana OnCall](integrations/grafana-oncall/index.md) |
 | Run a command and see the output | [`linuxctl` command reference](linuxctl/command-reference) |
 | See the available tools and resources | [MCP API reference](mcp-api/overview) |
 | Understand which account runs a tool | [Architecture](architecture/ephemeral-workers) |

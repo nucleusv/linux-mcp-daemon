@@ -1,0 +1,125 @@
+{
+  "id": "VPS-025",
+  "task": "The operator enlarged the test device. The application still reports its old capacity. Check which layer has grown.",
+  "investigation": "The mount reports 85.94 MiB. Its backing device, /dev/loop1, holds 176 MiB. The device grew, but the filesystem still reports the smaller capacity.",
+  "resolution": "Confirm the ext4 block count and block size. If the filesystem is still smaller, have the operator expand it and repeat the capacity checks. The agent made no changes.",
+  "highlights": [
+    {
+      "n": 1,
+      "observation": "Find the available tools",
+      "finding": "The client lists 17 tools available in this session. Three of them can measure the filesystem, identify its mount and inspect the device."
+    },
+    {
+      "n": 2,
+      "observation": "Inspect the active grants",
+      "finding": "The disk usage grant covers /var/log. All three measurements below ran without elevation."
+    },
+    {
+      "n": 3,
+      "observation": "Measure the application mount",
+      "finding": "The filesystem reports 90,116,096 bytes in total and 82,919,424 bytes available. Low free space does not explain the capacity mismatch."
+    },
+    {
+      "n": 4,
+      "observation": "Identify the filesystem",
+      "finding": "The application path is an ext4 mount on /dev/loop1. This ties the two capacity checks to the same volume."
+    },
+    {
+      "n": 5,
+      "observation": "Compare the two capacities",
+      "finding": "The backing device holds 184,549,376 bytes (176 MiB). The operator should check whether ext4 was expanded after the resize."
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "title": "Find the available MCP tools",
+      "name": "tools/list",
+      "request": "The M C P client asks for the tools available in this new session. I need to check both the file system and the device.",
+      "reply": "The client lists seventeen tools. I can measure free space, look up the mount, and check the block device. First I will check my permissions.",
+      "params": {},
+      "time": "2026-12-28T17:21:31.930+00:00",
+      "result": "17 tools · excerpt\ndisks/free\ndisks/usage\ndisks/list\ndisks/mounts\ndisks/partitions\nauth/sudo-rules",
+      "status": "Returned",
+      "start": 0.0,
+      "answer": 8.7,
+      "end": 18.8
+    },
+    {
+      "n": 2,
+      "title": "Check the active MCPD grants",
+      "name": "auth/sudo-rules",
+      "request": "I start with a fresh chat. I ask MCPD which disk checks this account can run with elevated access.",
+      "reply": "The only elevated disk check covers directory usage under var log. I can measure the test volume with my regular account.",
+      "params": {
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:21:47.405+00:00",
+      "result": "Disk grants · excerpt\ndisks/usage\n  allowed: true\n  paths: [\"/var/log\"]",
+      "status": "Returned",
+      "start": 18.8,
+      "answer": 26.9,
+      "end": 36.2
+    },
+    {
+      "n": 3,
+      "title": "Measure the space the application sees",
+      "name": "disks/free",
+      "request": "I ask for the total and available space on the application mount. This measures the file system.",
+      "reply": "The file system reports about eighty six mebibytes in total. Seventy nine are available. The application has plenty of free space.",
+      "params": {
+        "path": "/run/qa071-lab/www",
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:21:55.150+00:00",
+      "result": "path: /run/qa071-lab/www\ntotal_bytes: 90116096\nfree_bytes: 82919424\nused_bytes: 155648\nuse_percent: 0.18735824869342274",
+      "status": "Returned",
+      "start": 36.2,
+      "answer": 43.0,
+      "end": 52.9
+    },
+    {
+      "n": 4,
+      "title": "Identify the device behind the mount",
+      "name": "disks/mounts",
+      "request": "I look up the mount in the live mount table. I need the device name to compare the two sizes.",
+      "reply": "The application uses an ext four file system on loop one. I will match that device and the same mount path in the next call.",
+      "params": {
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:21:55.454+00:00",
+      "result": "Mount table · excerpt\ndevice: /dev/loop1\nmount_point: /run/qa071-lab/www\nfs_type: ext4\noptions: rw,nosuid,nodev,noexec,relatime",
+      "status": "Returned",
+      "start": 52.9,
+      "answer": 59.7,
+      "end": 69.3
+    },
+    {
+      "n": 5,
+      "title": "Compare the device with the filesystem",
+      "name": "disks/list",
+      "request": "I ask MCPD for the size of loop one. The mount path must match the previous result.",
+      "reply": "Loop one now holds a hundred and seventy six mebibytes. The file system still reports about eighty six. The operator should check the file system size before expanding it.",
+      "params": {
+        "output_format": "json"
+      },
+      "time": "2026-12-28T17:21:55.764+00:00",
+      "result": "Block devices · excerpt\nname: loop1\ntype: loop\nsize_bytes: 184549376\nmountpoints: ['/run/qa071-lab/www']",
+      "status": "Returned",
+      "start": 69.3,
+      "answer": 76.6,
+      "end": 89.0
+    }
+  ],
+  "status": "Operator action pending",
+  "audit": {
+    "version": "0.7.1",
+    "user": "mcp-sudo",
+    "date": "2026-12-28",
+    "policy": "A fresh agent chat used read-only MCP calls. The agent had no SSH access. It could not change the host, resize the filesystem or edit its own grants.",
+    "rules": "users:\n  mcp-sudo:\n    privileged:\n      tools:\n        disks/usage:\n          allowed: true\n          paths:\n          - /var/log",
+    "scope": "Only the disk-related rule is shown. It covers directory usage under /var/log. None of the four diagnostic calls required elevated access.",
+    "failures": [],
+    "change": "Tool discovery and all four calls succeeded. The operator did not need to grant any additional access."
+  }
+}

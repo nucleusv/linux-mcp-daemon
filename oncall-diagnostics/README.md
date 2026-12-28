@@ -8,19 +8,26 @@ Open [the demo directory on main](https://github.com/nucleusv/linux-mcp-daemon/t
 
 [Install and verify](docs/install.md) · [Run an investigation](#run-an-investigation) · [Configure the worker](#configure-the-worker) · [Deploy on Kubernetes](#deploy-on-kubernetes) · [Test a diagnosis](docs/replay.md) · [Developer and AI agent guide](AGENTS.md)
 
-![Numbered investigation flow from a Grafana OnCall webhook through the Node.js worker, MCP checks and OpenAI to the report archive. The Node.js reader checks Grafana access before serving HTML.](docs/flow.svg)
+![Grafana OnCall sends a webhook to a Node.js worker. The model selects checks, the worker collects evidence and posts report links, and a separate reader verifies access.](docs/flow.svg)
 
-The worker starts with the alert labels and the checks in the runbook. When the model needs more evidence, it selects checks by name. The worker verifies each selection, queries the sources and sends the results back to the model. The model drafts the findings and recovery steps. The worker validates the draft and renders the HTML. The [Grafana](https://github.com/grafana/grafana/blob/main/public/img/grafana_icon.svg) and [OpenAI](https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/openai.svg) marks identify the services used in this demo.
+## How the worker and model investigate an alert
+
+1. **Start the investigation (1–4).** The worker verifies the webhook, fetches the alert group and posts a start note. It uses the alert labels and runbook to collect the first measurements.
+2. **Choose follow-up checks (5–7).** The worker sends the evidence and a list of allowed checks to the OpenAI Responses API. The model can select checks by name or return an empty list. The worker validates each selection and runs the checks. For host alerts, it can send the results back for a second round of checks. It queries Prometheus for metrics and VictoriaLogs for logs. For Kubernetes, it asks MCPD to run a read-only `kubectl get` command on the host.
+3. **Analyze the results (8–9).** The worker asks the model to write a report from the collected evidence. Some alerts, such as low disk space, follow a fixed runbook and go straight from step 4 to step 8. The model explains the likely cause, cites the evidence and suggests actions and recovery checks in English and Russian.
+4. **Publish the report (10–11).** The worker validates the draft, renders the HTML and saves it on the shared volume. It posts links to the report and incident history in the alert group.
+
+The [Grafana](https://github.com/grafana/grafana/blob/main/public/img/grafana_icon.svg) and [OpenAI](https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/openai.svg) marks identify the services used in this demo.
 
 **The operator decides what to change.** The worker reads host and monitoring data. It writes its own archive and resolution notes. It leaves service changes, file cleanup, acknowledgments and resolution to the operator. Use a dedicated MCP credential with read-only grants so the daemon enforces this boundary too.
 
 ## How the browser opens a report
 
-The Node.js worker receives the outgoing webhook. A separate Node.js reader serves the HTML archive. The numbered arrows show the usual investigation path (1–7) and the browser requests that follow (8–10).
+The Node.js worker receives the outgoing webhook. A separate Node.js reader serves the HTML archive. The numbered arrows show the usual investigation path (1–11) and the browser requests that follow (12–14).
 
-1. **Open the link (8).** The reader redirects the browser to an access check on the Grafana host. The browser sends its Grafana session cookie only to that host.
-2. **Check group access (9).** The reader forwards only the `grafana_session` cookie to the internal Grafana service. Once Grafana confirms access, the browser submits a single-use ticket to the report host. The ticket expires after 15 seconds.
-3. **Read the report (10).** The reader consumes the ticket and sets its own `__Host-oncall-report` cookie for two minutes. It keeps the access grant in memory and reads the HTML from the shared volume. A new session requires another access check.
+1. **Open the link (12).** The reader redirects the browser to an access check on the Grafana host. The browser sends its Grafana session cookie only to that host.
+2. **Check group access (13).** The reader forwards only the `grafana_session` cookie to the internal Grafana service. Once Grafana confirms access, the browser submits a single-use ticket to the report host. The ticket expires after 15 seconds.
+3. **Read the report (14).** The reader consumes the ticket and sets its own `__Host-oncall-report` cookie for two minutes. It keeps the access grant in memory and reads the HTML from the shared volume. A new session requires another access check.
 
 ## Run an investigation
 
