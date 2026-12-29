@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import useBaseUrl from '@docusaurus/useBaseUrl';
+import badgePreview from './mcpd-badge-preview.webp';
 
 const lifetime = 48 * 60 * 60 * 1000;
 
@@ -23,11 +24,11 @@ async function readBadge(url, cacheName) {
   return image;
 }
 
-/** Render the navigation mark immediately, then swap in the larger cached badge. */
+/** Use the full emblem in the initial HTML while the high-resolution copy loads. */
 export default function ProjectBadge({size, alt = ''}) {
   const {siteConfig} = useDocusaurusContext();
   const url = useBaseUrl('/img/mcpd-badge.webp?v=' + siteConfig.customFields.badgeVersion);
-  const [source, setSource] = useState(siteConfig.themeConfig.navbar.logo.src);
+  const [source, setSource] = useState(badgePreview);
 
   useEffect(() => {
     let active = true;
