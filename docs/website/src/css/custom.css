@@ -97,6 +97,11 @@ html .theme-doc-sidebar-container {
 
   .navbar__search .navbar__search-input {
     width: var(--search-width);
+  }
+
+  /* Local search wraps the input in an inline block on first use. */
+  .navbar__search > span,
+  .navbar__search .navbar__search-input {
     max-width: 100%;
   }
 }
